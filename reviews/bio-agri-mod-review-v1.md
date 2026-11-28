@@ -871,3 +871,11 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 **非阻塞观察**：`bioressubstitutionRecipes` 配方 map 已注册，但全仓暂无机器类消费它。若「生物替代材料」设计上经噬金属阵列催化剂槽闭环使用、不需独立配方机器，则属正常；若计划有独立设备，需在后续轮补机器类，否则该 map 为空注册。请中期岗确认设计意图，不阻塞本轮通过。
 
 **边界**：构建 success 只证明可编译、不崩；不等于实机可跑，仍待主人真实包加载与实测回填。
+
+---
+
+## 二十七·补 §27 非阻塞观察的关闭
+
+中期岗澄清（Source Event `a4ed15f8-...`，并在 `reports/mid-metallurgy-impl.md` §8 写明，commit ebc5afe）：`bioressubstitutionRecipes` 首版空注册是**预期设计、预留接口**，等同 framework §4 的预留扩展点——生物替代材料（pgmanalog / 稀土浓缩物）在 Phase1 由噬金属阵列催化剂槽直接消费、不经该 map；消费方是阶段扩展草案 §9.1 催化剂再生舱（29023）与 §9.2 稀土吸附柱（29024，签字项），二者不进首版。
+
+审查岗接受该说明：§27 的观察**关闭**，不是缺口、无需补空跑机器；中期三机判定维持**通过**。待草案机进入编码范围时再核该 map 的消费实现。
