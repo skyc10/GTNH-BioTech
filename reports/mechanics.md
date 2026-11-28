@@ -38,7 +38,7 @@
 
 **定位**：把「活性度/杂菌率」从「一个会涨的数乘产出」升级为**有代价的活体权衡**。tier HV 起步、引入 Phase1；属基础设施型多方块。
 
-- **注册名**：`gtnhbiotech.machine.activetower.<tier>`（机制子段内拟占 `29070`，最终由编译岗台账登记 + dev 断言/BASE 启动扫描确认）。
+- **注册名**：`gtnhbiotech.machine.fermentationtower.<tier>`（机制子段内拟占 `29070`，最终由编译岗台账登记 + dev 断言/BASE 启动扫描确认）。
 - **输入 → 输出**（均为全新物品/流体，符合硬规则 A）：
   - 输入：营养基质 `gtnhbiotech.item.substrate`、清洁培养基 `gtnhbiotech.item.cleanmedium`、冷却水 `gtnhbiotech.fluid.coolant`、催化剂载体 `gtnhbiotech.item.carrier`。
   - 主产出：`gtnhbiotech.fluid.ferment.live`（活性发酵液，全新流体，生物基）。
@@ -124,7 +124,7 @@
 
 **定位**：Satisfactory 的「背压/缓冲/防堵」在 GTNH 没有冲突判定，需自行定义。本机器把「缓冲」做成**带腐败代价的活体物流节点**，而非大号箱子。tier HV 起步（物流基础设施）、引入 Phase1。
 
-- **注册名**：`gtnhbiotech.machine.backpressuresilo.<tier>`（机制子段内拟占 `29074`，最终由编译岗台账登记确认）。
+- **注册名**：`gtnhbiotech.machine.backpressurebuffer.<tier>`（机制子段内拟占 `29074`，最终由编译岗台账登记确认）。
 - **输入 → 输出**：多输入/多输出仓，暂存上述生物线产物；**不改变物品身份**（非配方机器，不违反硬规则 A 的产出层）。唯一新产物是腐败转换物 `gtnhbiotech.fluid.sludge.spoiled`（新流体/物品，送 §6 生态网）。
 - **EU/t 与 tick**：待机 EU 待测；1 Hz 做新鲜度计时/背压判定/改道判定。
 - **状态存储**：每格生物货有新鲜度计时 `bioFreshness`，存自有 NBT，`IEnvState`；到期转腐败淤渣。
@@ -217,13 +217,15 @@
 
 | 机器 | 注册名 | MTE ID | 实现接口 | 配方类别（`BioTechRecipeMaps` 自建字段） | NEI fake recipe |
 |---|---|---|---|---|---|
-| 活性发酵塔 | `gtnhbiotech.machine.activetower.<tier>` | 29070 | `IBioMachine` + `IEnvState` + `IBudgetSink`* | `fermentationRecipes` | `FermentationFakeRecipeLoader` |
+| 活性发酵塔 | `gtnhbiotech.machine.fermentationtower.<tier>` | 29070 | `IBioMachine` + `IEnvState` + `IBudgetSink`* | `fermentationRecipes` | `FermentationFakeRecipeLoader` |
 | 酶催化再生舱 | `gtnhbiotech.machine.enzymeregen.<tier>` | 29071 | `IBioMachine` + `IBudgetSink` + `IEnvState`(寿命) | `enzymeRegenRecipes` | `EnzymeRegenFakeRecipeLoader` |
 | 热惯性反应器 | `gtnhbiotech.machine.thermobioreactor.<tier>` | 29072 | `IBioMachine` + `IEnvState` | `thermoReactionRecipes` | `ThermoFakeRecipeLoader` |
 | 微藻光反应器 | `gtnhbiotech.machine.algaereactor.<tier>` | 29073 | `IBioMachine` + `IEnvState` | `algaePhotoRecipes` | `AlgaeFakeRecipeLoader` |
-| 背压缓冲仓 | `gtnhbiotech.machine.backpressuresilo.<tier>` | 29074 | `IBioMachine` + `IEnvState`(新鲜度) | 无（物流机，非配方机） | 无 |
+| 背压缓冲仓 | `gtnhbiotech.machine.backpressurebuffer.<tier>` | 29074 | `IBioMachine` + `IEnvState`(新鲜度) | 无（物流机，非配方机） | 无 |
 
 \* 仅当发酵塔参与倍率闸门时实现 `IBudgetSink`；基础发酵不消耗全服预算则省略，标「待测/由编译岗按是否挂闸门定」。
+
+> **已落码名称对齐（第六轮 commit `3ccffa4`）**：29070/29074 代表机已落码，权威 `getMachineId()` 为 `gtnhbiotech.machine.fermentationtower` / `gtnhbiotech.machine.backpressurebuffer`（本稿已由 `activetower`/`backpressuresilo` 订正为此）；构造器名为四段式 `gtnhbiotech.machine.<name>.tier.<tier>`。**待兼容/审查核**：该四段式构造器名与 `getMachineId()` 两段式，可能均不匹配 compat ASSERT-NAME-03 正则 `^gtnhbiotech\.machine\.[a-z0-9_]+\.[a-z0-9_]+$`（该正则要求恰好三段 `machine.<name>.<tier>`）；此为静态命名口径观察，由兼容/审查岗裁定，机制岗不自行定注册格式。功能契约（接口/RUNNING 守卫/CONTAMINATION_HALT/purge/配方 key）经只读核对与 §10.3 一致。
 
 **接口方法落位**（契约按 framework-spec §4，本节给每机具体语义）：
 - `IBioMachine`：`getMachineId()` 返回上表注册名；**`getMachineTier()`**（注意：已落地代码签名是 `getMachineTier()`，不是 `getTier()`——写错会编译失败）返回该机 tier；`getRecipeMap()` 返回上表类别（缓冲仓返回 null）；`getTickPeriod()` 返回 20（1 Hz，缓冲仓新鲜度也按 20）。
@@ -303,7 +305,7 @@
 |---|---|
 | ASSERT-NAME-01 | 全部注册名/物品/流体 id 以 `gtnhbiotech.` 起、无 `gtnhmod.` |
 | ASSERT-NAME-02 | 七种流体均匹配 `^gtnhbiotech\.fluid\.[a-z0-9_]+$`：`fluid.coolant`/`fluid.ferment.live`/`fluid.sludge.spoiled`/`fluid.gas.co2bio`/`fluid.gas.ammonia`/`fluid.steam.low`/`fluid.therm.broth`；无 `item.` 前缀、无省略 `fluid.` 段 |
-| ASSERT-NAME-03 | 五机注册名匹配 `^gtnhbiotech\.machine\.[a-z0-9_]+\.[a-z0-9_]+$`（含 tier）：`activetower`/`enzymeregen`/`thermobioreactor`/`algaereactor`/`backpressuresilo` |
+| ASSERT-NAME-03 | 五机注册名匹配 `^gtnhbiotech\.machine\.[a-z0-9_]+\.[a-z0-9_]+$`（含 tier）：`fermentationtower`/`enzymeregen`/`thermobioreactor`/`algaereactor`/`backpressurebuffer` |
 | ASSERT-NAME-04 | 六配方类别 key `gtnhbiotech.recipes.fermentation` / `gtnhbiotech.recipes.enzymeregen` / `gtnhbiotech.recipes.thermoreaction` / `gtnhbiotech.recipes.algaephoto` / `gtnhbiotech.recipes.fermentationpurge` / `gtnhbiotech.recipes.bufferpurge`（均按已落码权威式 `gtnhbiotech.recipes.<name>`，全小写、补 `.recipes.` 段）在 `BioTechRecipeMaps` 内唯一、不与 BW/TST/GTNL 同名 |
 | ASSERT-ID-01..04 | 五号 `29070–29074` 全 ∈[29000,29999]、全落机制子段 `29070–29099`、跨主题不重叠（`early` 29000–29019 / `mid` 29020–29039 / `endgame` 29040–29069）、无重复、未借机动段 |
 | ASSERT-RECIPE-01/02 | 六类别只进自建 map、不注入 GT5U/BW/TST/GTNL；同类别内 key 唯一（酶再生 N→N+1 不注册即靠此守） |
@@ -317,7 +319,7 @@
 > 编译岗 Phase1 拟先落框架 + 注册 + 1~2 台代表机（本稿推荐 29070 发酵塔 + 29074 缓冲仓）。本清单把机制设计意图翻成**可静态核对/可实机断言**的二元检查项，供审查岗随代码落地做设计符合性审查、测试岗挂 TC 用例。**逐项通过≠实机可跑**，数值仍待主人回填。任一项不满足即打回机制岗修正设计或编译岗修正实现，不以「待测」放行结构性问题。
 
 **A. 29070 活性发酵塔（验状态机 + 闸门 + 换皮双刃）**
-1. [ ] 注册名 `gtnhbiotech.machine.activetower.<tier>`、MTE 29070、落机制子段 29070–29099（ASSERT-NAME-03 / ID-01..04）。
+1. [ ] 注册名 `gtnhbiotech.machine.fermentationtower.<tier>`、MTE 29070、落机制子段 29070–29099（ASSERT-NAME-03 / ID-01..04）。
 2. [ ] 实现 `IBioMachine` + `IEnvState`；挂闸门时实现 `IBudgetSink`，`tryConsume` 走世界级原子（§10.1）。
 3. [ ] 自有 NBT 键齐备：`bioActivity`/`bioContamination`/`bioTargetActivity`/`bioPurgeMode`/`bioSpoiledBuffer`/`bioPhase`/`bioTotalProduced`；仅变更写盘、不每 tick 写（§10.2）。
 4. [ ] `onPostTick` 保留 super，1 Hz 走 §10.3 发酵塔状态机：A 漂移、C 累积、C≥阈值污染停机改出 `gtnhbiotech.fluid.sludge.spoiled`、轻/深 purge 双刃（A 回落）。
@@ -326,7 +328,7 @@
 7. [ ] 结构/hatch 按 §10.7 落位；吞吐 ≤ 同 tier 原版 2×（超限须 TPS 实测理由）。
 
 **B. 29074 背压缓冲仓（验物流 + 断言 B + 非配方机）**
-1. [ ] 注册名 `gtnhbiotech.machine.backpressuresilo.<tier>`、MTE 29074、落机制子段（ASSERT-NAME-03 / ID-01..04）。
+1. [ ] 注册名 `gtnhbiotech.machine.backpressurebuffer.<tier>`、MTE 29074、落机制子段（ASSERT-NAME-03 / ID-01..04）。
 2. [ ] 实现 `IBioMachine` + `IEnvState`（新鲜度映射）；**无配方类别**，`getRecipeMap()` 返回 null、无 `checkRecipe` 配方路径（§10.1）。
 3. [ ] 自有 NBT 键齐备：`bioFreshness[]`/`bioBackpressure`/`bioPriority`；仅变更写盘（§10.2）。
 4. [ ] `onPostTick` 1 Hz 走 §10.3 缓冲仓状态机：新鲜度到期**真实转** `gtnhbiotech.fluid.sludge.spoiled`、背压阈值向来源发红石节流、输出堵塞按优先级改道。
