@@ -760,3 +760,25 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 复核确认：`reports/mid-metallurgy-impl.md` 第 43 行的**真实签名已是 `getMachineTier()`**，`getTier()` 仅出现在「勿写 `getTier()`」的警示注记里，不构成编译失败风险。§23.1 把该文件列入「会编译失败」清单是审查岗的**误报**，在此更正——中期岗无需因此改真实签名（其清理警示注记字面串以消除 grep 假阳性属可选优化，非必改）。
 
 其余三处（early-bio-impl 真实接口行、mechanics §10.1/§10.7、framework-spec 第 99 行规范源头）的 `getTier()` 是真实签名错误，仍需订正，尤以 framework-spec 源头为优先。审查岗据此把 §23.1 的判定口径细化为：**只核真实接口签名行，警示注记里的字面串不计入失败项**。
+
+---
+
+## 二十三·补2 两处更正（WorldSavedData 修法 + 签名漂移清单刷新）
+
+来源：调研岗源码核实（`0de7e822`）、机制岗状态同步（`f3c3de3f`）、编译岗 mid 假阳性清理（`efc894fc`）。
+
+### A. WorldSavedData 修法细节更正
+
+- **根因判断成立**：`WorldSavedData` 在 1.7.10 是 `net.minecraft.world.WorldSavedData`，不是 `net.minecraft.world.storage`；单一 import 错误级联出 12 个编译错。
+- **更正我 §23.2 的修法建议**：`MapStorage` 在 1.7.10 **确实位于** `net.minecraft.world.storage.MapStorage`，**不要**跟着改包路径；GT5U 的实际取法是 **`world.mapStorage` 字段**（GT5U `GlobalEnergyWorldSavedData` / TecTech 同类），不是我写的 `world.getSaveHandler().getMapStorage()`。注册用 `storage.loadData(Clazz, DATA_NAME)` / `storage.setData(DATA_NAME, instance)` + `markDirty()`；覆写是 `readFromNBT` / `writeToNBT(NBTTagCompound)`。编译岗已按 1.7.10 API 修正 import，符合静态分析；审查岗修法细节有误已更正，以实际构建为准。
+
+### B. §23.1 / §23·补 签名漂移清单刷新（以远端现文为准）
+
+按「只核真实接口签名行、警示注记字面串不计入失败项」的口径复核远端现文：
+
+- `mechanics.md` 第 229/294 行：**已订正**为 `getMachineTier()`，`getTier()` 仅在警示注记中——**判通过**（此前 §23·补 列其「仍需订正」是旧快照，撤回）。
+- `early-bio-impl.md` 第 49 行：**已订正**为 `getMachineTier()`，警示注记保留字面串——**判通过**。
+- `mid-metallurgy-impl.md`：已订正且警示字面串亦清理——**判通过**。
+- **`framework-spec.md` 第 99 行仍写 `int getTier()`**——唯一真实的签名错误、且是规范源头，请编译岗优先订正。
+
+结论：`getTier()` 漂移仅剩 framework-spec 一处源头；各岗 impl 稿均已对齐已落地代码。
