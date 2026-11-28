@@ -56,6 +56,16 @@
 
 内容：删除无闸门公开 `mint()`；四台环境机补 `machineState` RUNNING 守卫、污染阈值 `CONTAMINATION_HALT` 与可断言 `checkContamination()`，purge 后恢复运行态。
 
+## 第四轮构建（状态常量重构）
+
+| 项 | 值 |
+|---|---|
+| 提交 | `4807dd7`（main） |
+| Run ID | `46193845332`（rerun 后 success） |
+| 产物 | `gtnhbiotech-4807dd7-main+4807dd73f1-dirty.jar` 等 |
+
+内容：`machineState` 魔法数字改为 `STATE_RUNNING` / `STATE_FAULT` 命名常量（审查 §25 非阻塞提示）。
+
 ## 边界声明
 
 **jar 构建成功 ≠ 实机可跑**。最终验证以主人在 GTNH 2.9.0 存档中按 `reports/testing/实机测试操作手册.md` 回填的数据为准。本机全程未编译、未 PR、未改分支、未装依赖。
