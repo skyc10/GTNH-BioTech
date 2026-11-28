@@ -88,6 +88,9 @@ public class PerfusionBioreactor extends MTEBasicMachine implements IBioMachine,
         int phase = TickPhase
             .phase20(base.getWorld().provider.dimensionId, base.getXCoord(), base.getYCoord(), base.getZCoord());
         if (tick % 20 == phase) {
+            int signal = getBaseMetaTileEntity().getWorld().getRedstonePowerFromNeighbours(
+                getBaseMetaTileEntity().getXCoord(), getBaseMetaTileEntity().getYCoord(), getBaseMetaTileEntity().getZCoord());
+            if (signal > 0) setFlowRate(10 + signal);
             decay();
             markDirty();
         }
@@ -167,4 +170,35 @@ public class PerfusionBioreactor extends MTEBasicMachine implements IBioMachine,
         }
         return BioTechCheckResult.OK;
     }
+
+    /** Wires production into MTEBasicMachine's recipe pipeline (review section 29). */
+    @Override
+    public int checkRecipe(boolean skipOC) {
+        if (machineState != STATE_RUNNING || isFailed()) return DID_NOT_FIND_RECIPE;
+        if (!checkContamination().isSuccess()) return DID_NOT_FIND_RECIPE;
+        ItemStack[] output = produceOutput();
+        if (output == null || output.length == 0) return DID_NOT_FIND_RECIPE;
+        System.arraycopy(output, 0, mOutputItems, 0, Math.min(output.length, mOutputItems.length));
+        mEUt = 32;
+        mProgresstime = 0;
+        mMaxProgresstime = 100;
+        return FOUND_AND_SUCCESSFULLY_USED_RECIPE;
+    }
+
+    @Override
+    protected ItemStack[] produceOutput() {
+        return computeYield();
+    }
+
+    /** World/player input path: redstone signal sets the perfusion flow rate. */
+    public void setFlowRate(int value) {
+        this.flowRate = Math.max(1, Math.min(25, value));
+        markDirty();
+    }
+
+    public void setWasteRatio(int value) {
+        this.wasteRatio = Math.max(0, Math.min(50, value));
+        markDirty();
+    }
+
 }

@@ -1,9 +1,11 @@
 package com.skyc10.gtnhbiotech.machines.early;
 
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 
 import com.skyc10.gtnhbiotech.api.IBioMachine;
 import com.skyc10.gtnhbiotech.api.IBreedingModifier;
+import com.skyc10.gtnhbiotech.registry.BioTechItems;
 import com.skyc10.gtnhbiotech.registry.BioTechRecipeMaps;
 import com.skyc10.gtnhbiotech.util.TickPhase;
 
@@ -89,4 +91,25 @@ public class SeedSoaker extends MTEBasicMachine implements IBioMachine, IBreedin
         super.loadNBTData(nbt);
         boostedTier = nbt.hasKey("bioBoostedTier", 3) ? nbt.getInteger("bioBoostedTier") : 1;
     }
+
+    /** Wires production into MTEBasicMachine's recipe pipeline (review section 29). */
+    @Override
+    public int checkRecipe(boolean skipOC) {
+        if (machineState != STATE_RUNNING || isFailed()) return DID_NOT_FIND_RECIPE;
+        if (!checkContamination().isSuccess()) return DID_NOT_FIND_RECIPE;
+        ItemStack[] output = produceOutput();
+        if (output == null || output.length == 0) return DID_NOT_FIND_RECIPE;
+        System.arraycopy(output, 0, mOutputItems, 0, Math.min(output.length, mOutputItems.length));
+        mEUt = 32;
+        mProgresstime = 0;
+        mMaxProgresstime = 100;
+        return FOUND_AND_SUCCESSFULLY_USED_RECIPE;
+    }
+
+    protected ItemStack[] produceOutput() {
+        if (BioTechItems.bioProtein == null) return new ItemStack[0];
+        int count = Math.max(1, activity / 50);
+        return new ItemStack[] { new ItemStack(BioTechItems.bioProtein, count) };
+    }
+
 }
