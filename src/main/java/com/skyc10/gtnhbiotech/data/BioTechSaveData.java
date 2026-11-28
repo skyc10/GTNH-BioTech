@@ -7,8 +7,8 @@ import com.skyc10.gtnhbiotech.api.BioTechCheckResult;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldSavedData;
 import net.minecraft.world.storage.MapStorage;
-import net.minecraft.world.storage.WorldSavedData;
 
 /**
  * World-level authoritative state. Implements review section 21:
@@ -37,7 +37,7 @@ public class BioTechSaveData extends WorldSavedData {
     }
 
     public static BioTechSaveData get(World world) {
-        MapStorage storage = world.getMapStorage();
+        MapStorage storage = world.mapStorage;
         BioTechSaveData data = (BioTechSaveData) storage.loadData(BioTechSaveData.class, KEY);
         if (data == null) {
             data = new BioTechSaveData(KEY);
@@ -112,7 +112,8 @@ public class BioTechSaveData extends WorldSavedData {
         catalystLedger.clear();
         if (nbt.hasKey("catalystLedger", 10)) { // 10 = NBTTagCompound
             NBTTagCompound ledger = nbt.getCompoundTag("catalystLedger");
-            for (String key : ledger.getKeySet()) {
+            for (Object keyObj : ledger.func_150296_c()) {
+                String key = String.valueOf(keyObj);
                 if (!ledger.hasKey(key, 10)) continue;
                 NBTTagCompound entry = ledger.getCompoundTag(key);
                 catalystLedger.put(key, new long[] { readLong(entry, "minted"), readLong(entry, "consumed") });
