@@ -10,6 +10,8 @@ import com.skyc10.gtnhbiotech.machines.early.CompostFermenter;
 import com.skyc10.gtnhbiotech.machines.early.EnzymeRefinery;
 import com.skyc10.gtnhbiotech.machines.early.SeedCracker;
 import com.skyc10.gtnhbiotech.machines.early.SeedSoaker;
+import com.skyc10.gtnhbiotech.machines.mid.MetallophageArray;
+import com.skyc10.gtnhbiotech.machines.mid.MicroalgaePhotobioreactor;
 
 import cpw.mods.fml.common.registry.GameRegistry;
 
@@ -24,6 +26,9 @@ public final class BioTechItems {
     public static ItemStack breedingAcceleratorLv;
     public static ItemStack enzymeRefineryMv;
     public static ItemStack bioleachVatHv;
+    public static ItemStack metallophageEv;
+    public static ItemStack metallophageIv;
+    public static ItemStack microalgaeEv;
 
     private static boolean initialized = false;
 
@@ -46,5 +51,8 @@ public final class BioTechItems {
         breedingAcceleratorLv = new BreedingAccelerator(BioTechMTEIDs.EARLY_BREEDING_ACCEL_LV, 1).getStackForm(1L);
         enzymeRefineryMv = new EnzymeRefinery(BioTechMTEIDs.EARLY_ENZYME_REFINERY_MV, 2).getStackForm(1L);
         bioleachVatHv = new BioleachVat(BioTechMTEIDs.EARLY_BIOLEACH_VAT_HV, 3).getStackForm(1L);
+        metallophageEv = new MetallophageArray(BioTechMTEIDs.MID_METALLOPHAGE_EV, 4).getStackForm(1L);
+        metallophageIv = new MetallophageArray(BioTechMTEIDs.MID_METALLOPHAGE_IV, 5).getStackForm(1L);
+        microalgaeEv = new MicroalgaePhotobioreactor(BioTechMTEIDs.MID_MICROALGAE_EV, 4).getStackForm(1L);
     }
 }

@@ -35,6 +35,21 @@ public final class BioTechRecipeMaps {
         .maxIO(2, 1, 1, 0)
         .build();
 
+    public static final RecipeMap<RecipeMapBackend> metallophageRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.metallophage")
+        .maxIO(2, 1, 1, 0)
+        .build();
+
+    public static final RecipeMap<RecipeMapBackend> photobioreactorRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.photobioreactor")
+        .maxIO(2, 1, 2, 0)
+        .build();
+
+    public static final RecipeMap<RecipeMapBackend> bioressubstitutionRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.bioressubstitution")
+        .maxIO(2, 1, 1, 0)
+        .build();
+
     private BioTechRecipeMaps() {}
 
     public static void init() {}
