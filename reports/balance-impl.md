@@ -1,0 +1,224 @@
+# 数值平衡实现 spec v1（编码可用粒度）
+
+- 作者：GTNH 数值平衡　日期：2026-11-29
+- 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」指令，把 `reports/balance.md` v2.1 的曲线族推进到**编译岗可直接落代码的数值粒度**：给出常量名 / 类型 / 默认值 / 单位 / 约束断言 / 实测回填入口。本文件只写方案与字段意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
+- 数值纪律：所有 EU/t、耗时、倍率、吞吐、G/GI、概率 / 状态参数均标【方案目标】或【待测】，**默认值是可调起点不是实测结论，禁止当实测值填表**；实测由测试岗手册回填。
+- 来源与基线：`reports/balance.md` v2.1（曲线族与保底窗口终裁②）、`reports/tech/framework-spec.md`（包结构 / 命名 / 扩展接口 / ID 台账）、`reports/tech/spec-budget-and-tick.md`（分频 / 持久化 / 权威层 / catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6/§14/§17/§18、`reports/testing/GTNH-测试验证方案.md`（TC 用例）、三岗 `*-impl.md` / spec 卡。
+
+---
+
+## 0. 本岗在编码阶段交付什么（先说清楚）
+
+不写死数值、不编造实测。交付三样东西：
+1. **数值配置结构**：数值分三层载体——`Config.java` 可调参数（Forge `Configuration`）、配方 I/O 数量（RecipeMap 常量）、运行时状态（WorldSavedData / TE NBT）。给出每层字段名与落位。
+2. **约束断言清单**：可写成 dev-only 启动断言 / 单测的数值不变量（硬规则 A/B、G/GI、保底红线），编译岗落代码时即埋点。
+3. **回填映射表**：每个待测字段 ↔ 测试 TC 用例 ↔ 手册数据格，实测到位后直接改 config / 常量，不改逻辑。
+
+---
+
+## 1. 落地范围与分期
+
+- **Phase1 首版数值范围**（本 spec 覆盖）：全局常量（tier 电压 / 分频 / 红线 / 软上限 / γ）、通用参数族字段、早期生物 6 台 + 中期冶金 3 类 + 代表机（SeedCracker / 噬金属阵列 EV）的逐机数值字段表、硬规则 B 闸门数值、保底数值落位。
+- **阶段扩展（草案，不进首版编码）**：终局三台（灌流 / 矿化 / 生态奇点）、机制岗五机的数值字段，见 §9，编号 / 字段仅预留。
+- 星门前置、稀土链接入原版分支、每玩家 / 可配置预算池为**签字项**，本 spec 不定义其数值。
+
+---
+
+## 2. 数值配置架构（落位到 framework）
+
+### 2.1 三层数值载体
+
+| 层 | 载体 | 放什么 | 谁改 |
+|---|---|---|---|
+| 可调参数 | `Config.java`（Forge `Configuration`，`CATEGORY_BALANCE`） | tier 无关的策略 / 标定参数：红线圈数、软上限、γ、ρ 上限、分频、状态衰减速率初值 | 数值岗给默认，测试实测后调 config |
+| 配方常量 | `BioTechRecipeMaps` 各配方 I/O 数量与 `EU/t`、`duration` | 每台机器的 EU/t、耗时、输入 / 输出件数、催化剂消耗 | 数值岗给【方案目标】区间，编译岗写成常量，实测后校 |
+| 运行时状态 | WorldSavedData（权威层）+ TE NBT（本地） | `used`/`cap`/`catalystLedger`、活性 / 杂菌 / 催化寿命 / 分频相位 | 代码维护，数值岗定义字段结构与不变量 |
+
+### 2.2 Config 键命名规范
+
+`balance.<域>.<字段>`，域：`tier` / `gate` / `breed` / `map` / `env` / `thermal`。数值岗给默认值（标注等级），编译岗按 `configuration.getFloat/getInt/getDouble(键, CATEGORY_BALANCE, 默认, 最小, 最大, 说明)` 落位。
+
+---
+
+## 3. 全局常量表（编译岗可直接落 Config / 常量类）
+
+| 常量名 / Config 键 | 类型 | 默认值 | 单位 | 等级 | 约束断言 |
+|---|---|---|---|---|---|
+| `TIER_VOLTAGE[0..13]` | int[14] | `8,32,128,512,2048,8192,32768,131072,524288,2097152,8388608,33554432,134217728,536870912` | EU/t | A（编译核实 GTValues.java） | `V(v)=8·4^v`，v∈[0,13]；V[14]=Integer.MAX_VALUE-7 越界保护 |
+| `BAND_LO` / `BAND_HI` | float | `0.5` / `2.0` | ×V(v) | B（审查 §17 采纳） | EU/t∈[0.5,2]·V(v)，超出须独占产出理由 |
+| `tickHeavy` (`balance.tick.heavy`) | int | `20` | tick | A | `aTick % tickHeavy == 0` 为 1 Hz 重活 |
+| `tickLight` (`balance.tick.light`) | int | `100` | tick | A | `aTick % tickLight == 0` 为 0.2 Hz 重活 |
+| `BUDGET_FRACTION` (`balance.gate.fraction`) | double | `0.10` | — | A（硬规则 B） | `cap = fraction·M`，M 按单一具体资源 |
+| `SOFT_CAP` (`balance.breed.softCap`) | int | `28` | 性状点 | A（审查 §6.3） | 保底只在 s<28 作用；29→31 仅杂交 |
+| `BREED_WINDOW_LO/HI` | int | `24` / `28` | 性状点 | A（终裁②） | 保底窗口 [24,28]，1→24 由浸种台承担 |
+| `gamma` (`balance.breed.gamma`) | double | `1.0e-4` | UUM 当量 | B（待对齐） | `Δ(s)=gamma·2^s`；须满足严格劣于 Synthesizer 不等式 |
+| `rhoMax` (`balance.map.rhoMax`) | double | `0.30` | — | A（审查 §17） | 单维 ρ≤0.30 |
+| `combinedGainMax` | double | `1.30` | × | A（审查 §17） | 三维加法不连乘，31/31/31 综合增益≤1.30× |
+| `S_CAP_RATIO` | double | `0.70` / `0.50` | — | A（终裁②） | 1→24 浸种段≤原版 70%；24→28 保底段<原版 50% |
+| `GI_LIMIT` | double | `0.60` | — | A | G≤25、GI≤0.6 为总闸门 |
+
+---
+
+## 4. 通用参数族字段表（编译岗留槽，不填实测）
+
+### 4.1 IEnvState 活性 / 杂菌族（`balance.env.*`）
+
+| 字段 | 类型 | 默认 | 单位 | 等级 | 用途 / 约束 | 回填 |
+|---|---|---|---|---|---|---|
+| `activityGain` | float | 待测 | /s | C | `da/dt=−λa·a+μa·u` 的 μa | TC-COMP |
+| `activityDecay` | float | 待测 | /s | C | λa | TC-COMP |
+| `contamGain` | float | 待测 | /s | C | `dm/dt=λm·(1−m)·a−μm·p` 的 λm | TC-COMP |
+| `purgeEff` | float | 待测 | — | C | μm，purge 效率 | TC-COMP |
+| `qualityContamK` | float | 待测 | — | C | `Q=Q0·a·(1−κ·m)` 的 κ | TC-COMP |
+| `contamLimit` | float | 待测 | — | C | `m>m_crit` 停机失败态 | TC-COMP |
+| `strategyDiffMin` | double | `0.10` | — | A | 不同 purge 策略产出 / 能耗差≥10%（深度下限） | TC-DEPTH-01 |
+
+### 4.2 热惯性族（`balance.thermal.*`）
+
+| 字段 | 类型 | 默认 | 单位 | 等级 | 用途 / 约束 | 回填 |
+|---|---|---|---|---|---|---|
+| `heatIn` / `heatLoss` | float | 待测 | — | C | `dT/dt=[P_in−k_loss(T−T_env)+Q_recyc]/C_th` | TC-COMP-02 |
+| `heatCap` (`C_th`) | float | 待测 | — | C | 热容 | TC-COMP-02 |
+| `Topt` / `Tsigma` | float | 待测 | K | C | `f(T)=exp[−(T−T*)²/(2σ²)]` | TC-COMP-02 |
+| `Tcrit` | float | 待测 | K | C | 超温停机失败态 | TC-COMP-02 |
+| `recycleEta` | double | 待测 | — | C | `E_recyc=η·Q_recyc`，η≤1，真回供非负数倍率 | TC-DEPTH-01 |
+
+### 4.3 三维映射族（SeedCracker，`balance.map.*`）
+
+| 字段 | 类型 | 默认 | 单位 | 等级 | 用途 / 约束 | 回填 |
+|---|---|---|---|---|---|---|
+| `rhoGain` / `rhoGrowth` / `rhoResistance` | float | 待测 | — | C（上限 A：≤0.30） | `Q(g),t(gr),L(r)` 增益系数 | TC-SEED-01 |
+| `baseOutputQ0` | int | 待测 | 件 | C | 产出基数 | TC-COMP-01 |
+| `baseTimeT0` | int | 待测 | tick | C | 耗时基数 | TC-COMP-01 |
+| `carrierYield` | float | 待测 | — | C | 菌株载体副产率，净产出价值<投入（§6.4） | TC-SEED-02 / 账本 |
+
+### 4.4 催化价值递减 / 概率偏置
+
+| 字段 | 类型 | 默认 | 单位 | 等级 | 用途 / 约束 | 回填 |
+|---|---|---|---|---|---|---|
+| `catalystValueRatio` ρ | double | 待测 | — | C | `V_out=ρ·V_in`，ρ<1，禁向上 bootstrap | TC-GATE-SUPPLY |
+| `enzymeMaxTier` | int | =机器 tier v | — | A | 酶阶 j≤v | spec |
+| `soakBeta` | float | 待测 | [0,1] | C | `Pβ(v)∝U(v)·e^{βv}`，1→24 段减负 | TC-BREED-SEEDBED |
+
+---
+
+## 5. 逐机器数值字段表（Phase1 可编码部分）
+
+> 每机给：EU/t【方案目标/待测】、耗时、倍率 k、催化剂 c / 生命周期、关键参数槽、约束、回填 TC。默认 EU/t 由 tier 常规带 `[0.5,2]·V(v)` 夹逼；方案目标值仅作起点，不进实测表。
+
+### 5.1 早期生物（来源 early-bio / balance v2 §7.1）
+
+| 机器 | tier | EU/t | 耗时 | k | 催化剂 / 生命周期 | 关键字段槽 | 约束 | 回填 |
+|---|---|---|---|---|---|---|---|---|
+| SeedCracker | LV–HV | 待测（带 [0.5,2]·V(v)） | `t0/[1+ρt(gr−1)/30]` | 1 | 菌株载体净产出<投入 | ρGain/ρGrowth/ρResistance, Q0, t0, carrierYield | 三维≤1.30×、消耗不返还、供给链三闸门 | TC-SEED-01/02 |
+| CompostFermenter | ULV–LV | 待测 | 随活性 | 1 | 清洁培养基 / 冷却水 purge | §4.1 全部 | 不写已有 OreDict；purge 差≥10% | TC-COMP |
+| SeedSoaker | ULV–LV | 低耗待测 | 短待测 | 1 | 营养液净消耗 | soakBeta | 只改概率分布不直写 NBT；1→24 ≤70% | TC-BREED-SEEDBED |
+| BreedingAccelerator | LV–HV | 待测 | 严格慢于 Synthesizer | 1 | 独特菌株载体，早期不可再生 | gamma, softCap=28, window [24,28] | Δ(s)=γ·2^s；24→28 <50%；三不等式严格劣于 Synthesizer | TC-BREED-INFERIOR |
+| EnzymeRefinery | MV–HV | 待测 | 随酶活性 | 1 | 酶净消耗、寿命天花板递减 | catalystValueRatio ρ, enzymeMaxTier | ρ<1 禁 bootstrap；多副流体口容量核 | TC-GATE-SUPPLY |
+| BioleachVat | HV | 待测 | 严格慢于原版浸出 | 1 | 菌株载体净消耗 | §4.1 全部 | 严格劣于原版 + 原版专属前置；禁 Naquadah/Naquadria/Neutronium/Radox | TC-COMP-01 |
+
+### 5.2 中期冶金（来源 mid-metallurgy-impl）
+
+| 机器 | tier | EU/t【目标】 | V(v) | α | k | 关键字段槽 | 约束 | 回填 |
+|---|---|---|---|---|---|---|---|---|
+| MetallophageArray | EV/IV | 192–384 / 768–1536【目标，非实测】 | 2048/8192 | 0.094–0.188 | 1 | §4.1 + 废酸分支 key + 三组股 I/O q₁/q₂/q₃【待测】 | 不直出金属；G≤25/GI≤0.6；后段接入签字 | TC-COMP-01 / TPS |
+| 生物替代材料 | — | — | — | — | — | κ_bio<κ_orig【待测】 | 只在闭环、禁注册原版 PGM 配方 | TC-COMP-01 |
+| MicroalgaePhotobioreactor | EV | 64–128【目标，非实测】 | 2048 | 0.031–0.063 | 1 | §4.2 热惯性 + 光周期字段 | 真需 CO₂/氨气（断气停产断言）；余热回供 η | TC-DEPTH-01-A |
+
+### 5.3 终局星门（草案，不进首版编码）
+
+| 机器 | tier | EU/t | k | 关键字段槽 | 约束 | 回填 |
+|---|---|---|---|---|---|---|
+| PerfusionBioreactor | LuV–UV | 待测 | 1 | 营养 / 灌流速率 / 排废比 + §4.1 | 不改 BW 50% 倍率；双环策略差≥10% | TC-COMP |
+| BiomineralMatrix | UHV–UEV | 待测 | 1 | 结晶速率 r、`d0`、寿命 L0/`κd` | 不碰 Radox/Naquadah/Naquadria/Neutronium；接入签字 | TC-COMP |
+| EcologicalSingularity | UIV–UXV | 待测 | >1 | k/x/c【待测】、母种世代、M=6656 单资源 | R2 闸门 `N<0.1M/g`；母种不可复用；接入签字 | TC-GATE-M-CALC |
+
+---
+
+## 6. 硬规则 B 闸门数值落位
+
+### 6.1 权威层字段（WorldSavedData，spec-budget §2）
+
+| 字段 | 类型 | 语义 | 不变量 |
+|---|---|---|---|
+| `used` | long | 全服累计已用预算 | 原子累加，拆机 / 重启 / 多机并联不回退 |
+| `cap` | long | `= BUDGET_FRACTION·M`，M 单一具体资源 | `used < cap` 方可增殖 |
+| `motherGeneration` | int | 母种世代（与 N 同层） | 拆机重建不刷新（TC-PERSIST-04） |
+| `catalystLedger[machine]` | struct | 每类 minted/consumed | 原子更新 |
+
+### 6.2 程序化闸门（编译岗可实现表达）
+
+```
+g = (k-1)*x - c
+require(x > c/(k-1))              // 正收益
+require(c > 0)                     // 净消耗，c=0 否决
+N_max = floor(BUDGET_FRACTION * M / g)
+require(used < N_max)              // 全服累计闸门
+for each catalyst j:
+    require(sum_consumed[j] > sum_minted[j])   // §5.3 网络级真净消耗
+```
+M 由测试 TC-GATE-M-CALC 递归求值、不手填、不用演示值 1000、多资源取最严。
+
+---
+
+## 7. 保底数值落位（终裁②）
+
+| 字段 | 落位 | 默认 | 约束断言（可写成单测） |
+|---|---|---|---|
+| 窗口 | config | [24,28] | `if (s>=28) 保底不作用`; 29→31 仅杂交 |
+| 单步成本 | 方法 `deltaCost(s)` | `gamma * 2^s` | 单调递增；`deltaCost(s+1)/deltaCost(s)==2` |
+| 累计成本 | 方法 `totalCost(s0,S)` | `gamma*(2^S−2^s0)` | 与逐步求和相等 |
+| 严格劣于 | 启动断言 | — | `gamma*(2^28−2^24) > 750*v+8400`（同 tier UUM 当量），否则报错 |
+| 分段判据 | 测试 | — | 24→28 段 <原版同段 50%；1→24 浸种段 ≤70%；整体 G≤25/GI≤0.6 |
+
+> 终裁①（下移窗口到 15）已被审查驳回、数值岗撤回，**不落代码**；如未来启用须先获设计变更批准。
+
+---
+
+## 8. 约束断言清单（dev-only 启动 / 单测埋点）
+
+1. `V(v)==8·4^v`，v∈[0,13]；
+2. 每台 EU/t∈[0.5,2]·V(v)，超出须有 `justification` 字段非空；
+3. 新产物命名空间 `gtnhbiotech.`（物品 `.item.`、流体 `.fluid.`），禁 `item.` 前缀流体、禁省略 `fluid.`；
+4. 倍率机必须 `c>0` 且按 §6.2 账本真净消耗，c=0 直接抛错；
+5. 保底 `s<28` 才作用、`Δ(s)=γ·2^s`、严格劣于 Synthesizer 不等式成立；
+6. 三维 `ρ≤0.30`、加法不连乘、综合增益≤1.30×；
+7. 活性 / 杂菌 / 温度超阈值进入可读失败态，不静默吞料；
+8. 指纹：配方 key 唯一，dev-only 重复 key / 重复 MTE ID 抛错（CB-REG / TC-REG-07）。
+
+---
+
+## 9. 阶段扩展草案（不进首版编码）
+
+- 终局三机、机制岗五机（29070–29074）的数值字段按 §4 / §5 同格式挂卡，编号 / 字段仅预留；
+- 新机先经编译岗登记 ID 台账、审查岗 spec 卡通过，再按本 spec 出数值表，不先定通用倍率（§14.3）。
+
+---
+
+## 10. 给编译岗的落地顺序
+
+1. 先把 §3 全局常量落入 `Config.java` 的 `CATEGORY_BALANCE`，默认即用本表值（带等级标注的注释）；
+2. 按 §2.1 三层载体建数值字段骨架：Config 参数、配方常量、WorldSavedData / TE NBT 状态字段；
+3. 埋 §8 约束断言（dev-only 启动 / 单测）；
+4. 落代表机（SeedCracker / 噬金属阵列 EV）的数值槽，按 §5.1/5.2 字段表留空待测、填【目标】区间；
+5. 实测回填时只改 config / 常量，不改逻辑； §11 映射表逐格对 TC。
+
+---
+
+## 11. 实测回填映射表
+
+| 数值字段 | 测试 TC | 手册章节 | 状态 |
+|---|---|---|---|
+| 各机 EU/t / 吞吐 / t / q | TC-COMP-01 / TPS 系列 | 手册 §4 | 待测 |
+| 活性 / 杂菌 / 光周期 / 热惯性参数 | TC-COMP-02 | 手册 §4 | 待测 |
+| ρGain/Growth/Resistance、综合增益 | TC-SEED-01 | 手册 §4.15 | 上限 A，具体待测 |
+| gamma / tau / 保底窗口 | TC-BREED-INFERIOR / SEEDBED | 手册 §4.13 | 窗口 A，gamma/tau 待测 |
+| 完整 M / cap / used | TC-GATE-M-CALC | 手册 §4 | 下界 A，完整待测 |
+| 催化账本 minted/consumed | TC-GATE-SUPPLY（网络级） | 手册 §4 | 结构 A，数据待测 |
+| κ_bio/κ_orig | TC-COMP-01 | 手册 §4 | 待测 |
+| G / GI 基线 | TC-G-01'/02 / GI-PATCH | 手册 §4 | 待测 |
+
+---
+
+## 12. 本轮未做
+- 未写业务代码、未本机编译、未 PR / 改分支 / 装依赖；星门前置等签字项不碰；所有数值标【方案目标/待测】，不编造实测；jar 构建成功≠实机可跑，最终以主人实测为准。
