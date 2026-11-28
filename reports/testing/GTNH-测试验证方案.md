@@ -1,4 +1,4 @@
-# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v1.0，合入调研岗事实修正与量化输入）
+# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v1.1，解除育种后端可见性待测）
 
 - 作者：GTNH 测试
 - 日期：2026-11-29
@@ -471,4 +471,24 @@ N 作用域已终裁为**全服/全周目累计**、权威层为世界级持久�
 | TC-GATE-M-CALC | 脚本递归求单一稀缺资源完整 M | 不手填、不混材料；得出可代入闸门的 M | P1 |
 | TC-REG-06 | 配方类别与 key 独立性 | 不覆盖 BW/TST/GTNL 已有配方，无抢触发/NEI 错乱 | P0 |
 | TC-COMP-02 | BioVat 液位偏离陡峭度实测 | 得到 1%/5%/10% 偏离的实际倍率基线 | P2 |
+
+---
+
+## 16. v1.1 追加：育种后端可见性解除待测（2026-11-29）
+
+来源：调研岗直接回补（并入 reports/research/GTNH-fact-check-v1.md，commit `e864ffa`）。
+
+### 16.1 TC-BREED-BACKEND 解除「待测」
+
+调研岗已查实 `CropBreederBackend` 为 `public class`，构造器、`cropIndex` / `cached` / `usageRecipeCache` / `craftingRecipeCache` 字段、`containsInput` 均 public（仅 `addToItemMap` 为 protected）；`MTECropBreeder` 同为 `public class`，静态常量与 `getFluidAmount` / `getCustomFluidCapacity` / `init` 均 public。
+
+**结论：技术上附属可访问**，TC-BREED-BACKEND 不再因可见性待定而挂起，可验证「保底走 CropBreederBackend 受控扩展、不另造平行属性系统」。
+
+### 16.2 必须写进用例的兼容边界
+
+两个类**不在 `cropsnh.api` 包、无 `@API` 声明**，org 内除 CropsNH 自身外无第三方使用先例——属于「可用但无稳定兼容承诺」。因此：
+
+- 测试断言**不得依赖 protected 方法 `addToItemMap`**，只用 public 入口；若实现依赖了 protected 方法，判为设计违规退回。
+- 新增 **TC-UPSTREAM-DRIFT**：记录当前 cropIndex / containsInput 等 public 签名与字段，作为基线；每次上游 CropsNH 版本变动后复测，签名变更即判上游风险并报协调员，不自行适配。
+- 「任何签名变更视为上游风险」写入回归清单，避免把上游改动误判为我方回归失败。
 
