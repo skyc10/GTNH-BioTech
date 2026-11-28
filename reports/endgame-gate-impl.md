@@ -1,4 +1,4 @@
-# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.4）
+# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.5）
 
 - 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」与「自循环」指令（Source Event `84aabda5` / `31eda70e`），把 `reports/endgame-gate.md` v2.0 §9 的实现级 spec 再推进到**编译岗可直接落码的粒度**。本文件只写方案与签名意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
@@ -6,6 +6,7 @@
 - **修订 v1.2**：按审查 §21 终裁把 §8 账本闸门改为非严格不等式 `Σminted ≤ Σconsumed + S`（净零通过/净正拒绝/严格式降审计告警），对齐拒绝返回 CheckRecipeResult；主报告 v2.3 同步 BioVat 液位解析解旁证。
 - **修订 v1.3（自循环·配置键映射）**：新增 §10.4 配置键权威映射，把灌流/矿化/奇点参数对齐 balance-impl §2.2/§5.3 的 `balance.<域>.<字段>` 权威键（env/thermal/tick/gate/map），杜绝编译岗另造键名；灌流/矿化专有参数 balance §5.3 尚未给键名者保持【待测】留槽。数值与签字口径不变。
 - **修订 v1.4（自循环·§24 缺口对账）**：①配方类别注册 key 权威格式钉为 `gtnhbiotech.recipes.<name>`（compat `eef3609a`，避免缺 `.recipes.` 段）；②按审查 §24② 补强 decay/purge：decay 仅 RUNNING 态推进、FAULT_CONTAMINATION 停机 + 可断言 CONTAMINATION_HALT、purge 显式恢复回 IDLE（双刃）、活性 0 可恢复非死锁——对齐中期岗 3da6f8e 与机制岗 §10.3，避免无条件衰减缺口在终局机重演。数值与签字口径不变。
+- **修订 v1.5（自循环·数值键回填）**：§10.4 灌流/矿化专有参数由数值岗 commit `6b2ded8` 补齐权威键（`balance.perfusion.*` / `balance.biomineral.*`），替换原「待测留槽待补」行；§5.4 反换皮行 `stopWithReason` 改为可断言 `CONTAMINATION_HALT`（对齐 §5.3/§6 与审查 eed4c619 口径）。全标待测，数值与签字口径不变。
 - 来源与基线：`reports/endgame-gate.md` v2.0（三机 spec 卡 + §9）、`reports/tech/framework-spec.md`（包结构/命名/接口最小方法集/ID 台账）、`reports/tech/spec-budget-and-tick.md`（分频/持久化/权威层/motherGeneration/catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6.1/§14.2/§17/§18、`reports/mid-metallurgy-impl.md`（实现稿格式参照）。
 
 ---
@@ -110,7 +111,7 @@ onPostTick(base, aTick):
 | 决策 | 代码落点 |
 |---|---|
 | 灌流速率权衡 | `decay()` 双环耦合：营养浓度与流速共同决定活性/效价；最优值随菌株载体批次参数变化；配方 key 分档 |
-| 菌群崩溃失败态 | 活性/杂菌越界→`stopWithReason` + UI 可读原因；purge 消耗清洁培养基降杂菌同时降活性（双刃），可重启 |
+| 菌群崩溃失败态 | 活性/杂菌越界→FAULT_CONTAMINATION 停机 + **可断言 `BioTechCheckResult.CONTAMINATION_HALT`**（非通用 stopWithReason，满足 TC-GATE-REJECT）+ UI 可读原因；purge 消耗清洁培养基降杂菌同时降活性（双刃），可重启（详见 §5.3/§6） |
 | 载体批次利用 | 菌株载体带品质参数（自制物品 NBT，**非 CropsNH 种子**）；不同批次→不同产出/速度，若改用种子须回早期岗重评 |
 
 ## 6. 灌流状态键与数值槽（持久化，spec-budget §2/§4）
@@ -164,7 +165,8 @@ onPostTick(base, aTick):
 | EU/t 带宽 `[0.5,2]·V(v)` | `BAND_LO`=0.5 / `BAND_HI`=2.0、`TIER_VOLTAGE[0..13]`（§3） | 灌流 LuV/UV 等 EU/t 约束 |
 | 奇点闸门 cap | `BUDGET_FRACTION`=`balance.gate.fraction`=0.10、`cap=0.10·M`（M=6656 单资源下界） | `IBudgetSink.tryConsume` 权威层（§8/§21） |
 | 三维 ρ 上限、综合增益 | `rhoMax`=`balance.map.rhoMax`=0.30、`combinedGainMax`=1.30（§3） | 若未来用种子三维：只作用最终产出、加法不连乘（§2.2 注） |
-| 灌流营养浓度 n / 灌流速率 f / 排废比；矿化结晶速率 r、缺陷 d、寿命 L | 【待测】——balance-impl §5.3 已留字段槽但**尚未给权威键名**；编译岗先按 §6 参数位留槽，待数值岗在 §5.3 补权威键后回填，不得自行命名 | 灌流双环三参数、矿化结晶应力-寿命 |
+| 灌流营养 n / 流速 f / 排废比 | **`balance.perfusion.nutrientIn` / `flowRate` / `wasteRatio`**（balance-impl §5.3.1，数值岗 commit `6b2ded8` 补权威键；本岗点名 2ef717c6） | 灌流双环三参数，全【待测】、不另造键名 |
+| 矿化结晶速率 r / 缺陷基 d0 / 寿命基 L0 / 寿命-缺陷系数 κd | **`balance.biomineral.crystalRate` / `defectBase` / `lifeBase` / `lifeDefectK`**（balance-impl §5.3.1，commit `6b2ded8`） | 矿化结晶应力-寿命，全【待测】、不另造键名 |
 
 - **权威层字段**（`gtnhbiotech_budget` WorldSavedData）：`used`/`cap`/`version`/`motherGeneration`/`catalystLedger`——终局三机不另设预算层（balance-impl §5.3 尾注）。
 - 数值岗后续在 balance-impl §5.3 为灌流/矿化专有参数补权威键名时，本岗同步此表；在此之前那些槽位保持【待测】、不落死值。
