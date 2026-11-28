@@ -87,12 +87,6 @@ public class BioTechSaveData extends WorldSavedData {
         return BioTechCheckResult.OK;
     }
 
-    public synchronized void mint(String catalyst, long amount) {
-        long[] entry = catalystLedger.computeIfAbsent(catalyst, k -> new long[2]);
-        entry[0] += amount;
-        markDirty();
-    }
-
     public synchronized void consumeCatalyst(String catalyst, long amount) {
         long[] entry = catalystLedger.computeIfAbsent(catalyst, k -> new long[2]);
         entry[1] += amount;

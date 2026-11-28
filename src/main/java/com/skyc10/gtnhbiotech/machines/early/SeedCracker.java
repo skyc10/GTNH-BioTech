@@ -25,7 +25,9 @@ import gregtech.api.recipe.RecipeMap;
 public class SeedCracker extends MTEBasicMachine implements IBioMachine, ISeedProcessor, IEnvState {
 
     private static final int CONTAMINATION_FAIL = 100;
+    private static final int CONTAMINATION_HALT = 90; // placeholder for balance.env.contamLimit, 待测
 
+    private int machineState = 1; // 1 = RUNNING
     private int activity = 100;
     private int contamination = 0;
     private int targetActivity = 100;
@@ -127,7 +129,7 @@ public class SeedCracker extends MTEBasicMachine implements IBioMachine, ISeedPr
 
     @Override
     public void decay() {
-        if (isFailed()) return;
+        if (machineState != 1 || isFailed()) return;
         if (activity > 0) activity--;
         contamination = Math.min(CONTAMINATION_FAIL, contamination + 1);
         if (contamination >= CONTAMINATION_FAIL) spoiledBuffer++;
@@ -144,11 +146,21 @@ public class SeedCracker extends MTEBasicMachine implements IBioMachine, ISeedPr
             activity = Math.max(0, activity - 10); // double-edged: cleaning costs activity
         }
         spoiledBuffer = 0;
+        machineState = 1;
         markDirty();
     }
 
     @Override
     public boolean isFailed() {
-        return contamination >= CONTAMINATION_FAIL && spoiledBuffer > 0;
+        return machineState == 2 || contamination >= CONTAMINATION_HALT;
+    }
+
+    /** Assertable rejection reason for the contamination failure state. */
+    public com.skyc10.gtnhbiotech.api.BioTechCheckResult checkContamination() {
+        if (isFailed()) {
+            machineState = 2;
+            return com.skyc10.gtnhbiotech.api.BioTechCheckResult.fail("CONTAMINATION_HALT");
+        }
+        return com.skyc10.gtnhbiotech.api.BioTechCheckResult.OK;
     }
 }
