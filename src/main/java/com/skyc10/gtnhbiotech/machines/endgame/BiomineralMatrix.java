@@ -178,9 +178,11 @@ public class BiomineralMatrix extends MTEBasicMachine implements IBioMachine, IE
     }
 
     protected ItemStack[] produceOutput() {
-        if (BioTechItems.bioProtein == null) return new ItemStack[0];
-        int count = Math.max(1, activity / 50);
-        return new ItemStack[] { new ItemStack(BioTechItems.bioProtein, count) };
+        if (BioTechItems.biomineralCatalyst == null) return new ItemStack[0];
+        int rate = com.skyc10.gtnhbiotech.core.BioTechConfig.crystalRate;
+        int defects = com.skyc10.gtnhbiotech.core.BioTechConfig.defectBase;
+        int count = Math.max(1, (rate * Math.max(1, activity)) / (100 + defects * 10));
+        return new ItemStack[] { new ItemStack(BioTechItems.biomineralCatalyst, count) };
     }
 
 }
