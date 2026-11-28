@@ -84,6 +84,8 @@ onPostTick(base, aTick):
   }
   return super.onPostTick(base,aTick)                        // 保留结构检查
 ```
+> **产出接线审计（自循环补记）**：第5轮落码只读复核发现早期六机均无 `checkRecipe` 覆写、`onPostTick` 仅 `decay()`+`markDirty()`，`computeOutput()` 只定义无调用点——即上述伪码的产出路径未真正落码，机器运行时不产出。审查第5轮"computeOutput 已产出 bioOil"系只核返回值未核接线的假阳性，本岗已更正并报审查/编译岗。落码必须以本伪码为准：1Hz 相位内 `readSeed`→`computeOutput`→`canInsert`→`consumeSeed()+insert`，门控 `state==RUNNING && !isFailed() && checkContamination()成功`；未接产出路径不得认其可跑。
+
 ### 5.4 三维映射 → 编码钩子（审查 §6.4 / 测试 TC-SEED-01）
 | 属性 | 代码落点 | 单调性 |
 |---|---|---|
