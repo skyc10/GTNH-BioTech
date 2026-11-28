@@ -46,7 +46,7 @@ integration/cropsnh/
 ## 4. 接口映射（framework §4 最小方法集）
 | 机器 | 实现接口 | 方法语义（实现意图） |
 |---|---|---|
-| 种子裂解机 | `IBioMachine`, `ISeedProcessor` | `getMachineId()` 返回注册名；`getTier()`；`getRecipeMap()=seedCrackingRecipes`；`getTickPeriod()=20`；`readSeed()` 经 `CropsNHUtils.getSeedData(stack,true)`；`computeOutput(ISeedData)` 按三维算产物 |
+| 种子裂解机 | `IBioMachine`, `ISeedProcessor` | `getMachineId()` 返回注册名；`getMachineTier()`（已落地代码签名，勿写 `getTier()`）；`getRecipeMap()=seedCrackingRecipes`；`getTickPeriod()=20`；`readSeed()` 经 `CropsNHUtils.getSeedData(stack,true)`；`computeOutput(ISeedData)` 按三维算产物 |
 | 堆肥发酵仓 | `IBioMachine`, `IEnvState` | `getRecipeMap()=compostRecipes`；`getActivity()/getContamination()/decay()` 见 §7 |
 | 浸种台 | `IBioMachine`, `IBreedingModifier` | `register(IMachineBreedingRequirement)` 注入 bias；只改概率分布 |
 | 育种加速舱 | `IBioMachine`, `IBreedingModifier` | 同上 + 保底四约束（§6.2）；`getTickPeriod()=20` |
@@ -181,8 +181,8 @@ onPostTick(base, aTick):
   3. 首版即定各键默认值与 **data-version 键**（如 `bioSchemaVersion`）；后续改单位/改名须读旧写新、保留语义不变键，不复用废弃 key。
 - 与权威层 `motherGeneration`/`catalystLedger` 同纪律（编译岗 spec-budget），本岗不自定与之冲突的键。
 
-### 15.3 给标尺 owner 的一条设计输入（审查 §20 第三条，非本岗裁定）
-- 本岗六机**全部 k=1、不挂 `IBudgetSink`**（§4/§10）；其催化剂（菌株载体）净零或近零，真实反永动机性来自**种子/生物质净消耗 + 供给层唯一来源门控**，而非「催化剂 net<0」。
-- 若把硬规则 B「每类催化剂消耗严格大于产出」机械套到 k=1 机，本岗六机会被误判为失败。请审查岗（标尺 owner）定夺时区分 k>1（永动机风险）与 k=1（净零催化闭环但消耗生物质）：或明确写「有意禁止任何净零催化闭环」并在早期供给层实现载体净消耗，或给 k=1 可判定豁免。结论出来前本岗不改 §4/§10 的 k=1 口径、编译岗不按宽松解释落地。
+### 15.3 k=1 催化剂审计规则（审查 §21 终裁已下，本岗口径同步）
+- 审查岗（标尺 owner）已终裁：硬规则 B 账本闸门改为**非严格不等式** `Σminted ≤ Σconsumed + S`（S=供给层唯一/硬门控来源发放总量、有上限）；净零闭环（minted==consumed、S=0）**通过**，净正来源（minted>consumed+S）拒绝；严格式 `Σconsumed>Σminted` 降为审计告警、不作拒绝闸门；冷启动 `0≤0+0` 天然通过，`externallySeeded` 例外不再需要（S 仍记账用于上限与审计）；拒绝返回可断言 `CheckRecipeResult`、不用 `require()` 抛异常。k>1 另核 `c>0`、`used<N_max`、催化剂只来自供给层 S。
+- 本岗六机**全部 k=1、不挂 `IBudgetSink`**（§4/§10），催化剂净零、反永动机性来自种子/生物质净消耗 + 供给层门控——正落在 §21「净零通过」侧，**无需豁免、无需改 §4/§10 的 k=1 口径**。伪代码参数名落码时映射到 balance-impl 权威键（§13.1）。
 
 > 按铁律：本文件为编码可用粒度实现方案，未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到 skyc10/GTNH-BioTech。
