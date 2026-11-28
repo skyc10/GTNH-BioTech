@@ -2,6 +2,9 @@ package com.skyc10.gtnhbiotech.machines.early;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+
 import com.gtnewhorizon.cropsnh.api.ISeedData;
 import com.gtnewhorizon.cropsnh.api.ISeedStats;
 import com.gtnewhorizon.cropsnh.utility.CropsNHUtils;
@@ -17,8 +20,6 @@ import gregtech.api.interfaces.metatileentity.IMetaTileEntity;
 import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 import gregtech.api.metatileentity.implementations.MTEBasicMachine;
 import gregtech.api.recipe.RecipeMap;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
 
 /** Phase1 representative machine: analyzed seed -> bio-based output (early-bio seed cracker). */
 public class SeedCracker extends MTEBasicMachine implements IBioMachine, ISeedProcessor, IEnvState {

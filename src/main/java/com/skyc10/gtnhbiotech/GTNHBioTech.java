@@ -17,7 +17,9 @@ public class GTNHBioTech {
     public static final String MODID = "gtnhbiotech";
     public static final Logger LOG = LogManager.getLogger(MODID);
 
-    @SidedProxy(clientSide = "com.skyc10.gtnhbiotech.core.ClientProxy", serverSide = "com.skyc10.gtnhbiotech.core.CommonProxy")
+    @SidedProxy(
+        clientSide = "com.skyc10.gtnhbiotech.core.ClientProxy",
+        serverSide = "com.skyc10.gtnhbiotech.core.CommonProxy")
     public static CommonProxy proxy;
 
     @Mod.EventHandler

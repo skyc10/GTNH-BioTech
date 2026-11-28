@@ -1,5 +1,7 @@
 package com.skyc10.gtnhbiotech.machines.early;
 
+import net.minecraft.nbt.NBTTagCompound;
+
 import com.skyc10.gtnhbiotech.api.IBioMachine;
 import com.skyc10.gtnhbiotech.api.IEnvState;
 import com.skyc10.gtnhbiotech.registry.BioTechRecipeMaps;
@@ -10,7 +12,6 @@ import gregtech.api.interfaces.metatileentity.IMetaTileEntity;
 import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 import gregtech.api.metatileentity.implementations.MTEBasicMachine;
 import gregtech.api.recipe.RecipeMap;
-import net.minecraft.nbt.NBTTagCompound;
 
 /** Phase1 representative machine: organic waste -> nutrient solution + biogas. */
 public class CompostFermenter extends MTEBasicMachine implements IBioMachine, IEnvState {

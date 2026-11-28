@@ -3,12 +3,12 @@ package com.skyc10.gtnhbiotech.data;
 import java.util.HashMap;
 import java.util.Map;
 
-import com.skyc10.gtnhbiotech.api.BioTechCheckResult;
-
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSavedData;
 import net.minecraft.world.storage.MapStorage;
+
+import com.skyc10.gtnhbiotech.api.BioTechCheckResult;
 
 /**
  * World-level authoritative state. Implements review section 21:

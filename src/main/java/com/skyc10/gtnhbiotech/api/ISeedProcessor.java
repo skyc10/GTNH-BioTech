@@ -2,9 +2,9 @@ package com.skyc10.gtnhbiotech.api;
 
 import javax.annotation.Nullable;
 
-import com.gtnewhorizon.cropsnh.api.ISeedData;
-
 import net.minecraft.item.ItemStack;
+
+import com.gtnewhorizon.cropsnh.api.ISeedData;
 
 /** Machine that consumes an analyzed CropsNH seed and produces bio-based items. */
 public interface ISeedProcessor {

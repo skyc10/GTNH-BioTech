@@ -1,12 +1,13 @@
 package com.skyc10.gtnhbiotech.registry;
 
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+
 import com.skyc10.gtnhbiotech.machines.early.CompostFermenter;
 import com.skyc10.gtnhbiotech.machines.early.SeedCracker;
 
 import cpw.mods.fml.common.registry.GameRegistry;
-import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 
 public final class BioTechItems {
 
