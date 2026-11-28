@@ -92,6 +92,15 @@
 | Run ID | `46196687660`（rerun 后 success） |
 | 内容 | 全仓 10 个机器类构造器名改为 4 段 `gtnhbiotech.machine.<name>.<tier>`（审查 §28）；注册 `gtnhbiotech.fluid.sludge.spoiled` 流体；发酵塔 FAULT 态与缓冲仓新鲜度到期真实产出该流体栈 |
 
+## 第八轮构建（机制专属玩法补齐）
+
+| 项 | 值 |
+|---|---|
+| 提交 | `3036f73`（main） |
+| Run ID | `46197970772` |
+| 状态 | success |
+| 内容 | 缓冲仓占用阈值红石背压（IRedstoneEmitter）、bioPriority 阻塞改道、新鲜度到期真实移除并转淤泥；发酵塔 FAULT 态从输入侧真实扣料（物料守恒）——机制岗 §10.11 清单落码 |
+
 ## 边界声明
 
 **jar 构建成功 ≠ 实机可跑**。最终验证以主人在 GTNH 2.9.0 存档中按 `reports/testing/实机测试操作手册.md` 回填的数据为准。本机全程未编译、未 PR、未改分支、未装依赖。
