@@ -163,7 +163,7 @@ R2 公式（审查 §2）：`N < 0.1·M / ((k−1)·x − c)`
 | 完整 M（递归 9×9 与全部子配方） | 【待测】；下界 6656 已核实 | 测试岗脚本 TC-GATE-M-CALC |
 | 三台机器 G/GI | 【待测】；本岗只保证决策点结构满足 §8.3 | 测试岗实机 |
 | `CropBreederBackend`/`MTECropBreeder` 可见性 | 已核实 public、可用但无 `@API`（调研 §五、审查 §14.1） | 本岗不依赖（不用种子），无需跟进 |
-| 终局机器 MTE ID 段 | 编译岗台账已预留 **29040–29069**（framework-spec.md commit `13f1750`）；本岗机器仍为愿景、暂不占号，转正式 spec 时先查表再领号 | 编译岗/本岗 |
+| 终局机器 MTE ID 段 | 编译岗台账已预留 **29040–29069**（framework-spec.md commit `13f1750`）；v2.0 §9.1 已在该段内分配具体号并登记，均为方案占位、启动期 dev 断言 + BASE 扫描后定稿 | 编译岗/本岗 |
 | 星门/QFT/Radox/热锭接入 | 【需签字】 | 主人 |
 | Phase3 是否启动 | 门槛：Phase1+2 过 TPS 与平衡验收 + 调研核实完成 + 主人签字（R5） | 协调员/主人 |
 
@@ -196,7 +196,7 @@ R2 公式（审查 §2）：`N < 0.1·M / ((k−1)·x − c)`
 
 | 机器（类） | tier / ID | 注册名 | 实现接口 | 阶段 |
 |---|---|---|---|---|
-| `MTEM perfusion` → `MTMPerfusionBioreactor` | LuV `29040`、UV `29041` | `gtnhbiotech.machine.perfusionreactor.<tier>` | `IBioMachine`, `IEnvState` | Phase3 首发（可编码） |
+| `MTMPerfusionBioreactor` | LuV `29040`、UV `29041` | `gtnhbiotech.machine.perfusionreactor.<tier>` | `IBioMachine`, `IEnvState` | Phase3 首发（可编码） |
 | `MTMBiomineralMatrix` | UHV `29042`、UEV `29043` | `gtnhbiotech.machine.biomineralmatrix.<tier>` | `IBioMachine`, `IEnvState` | Phase3 后段（愿景） |
 | `MTMEcologicalSingularity` | UIV `29044`、UMV `29045`、UXV `29046` | `gtnhbiotech.machine.ecosingularity.<tier>` | `IBioMachine`, `IEnvState`, `IBudgetSink` | 愿景（不进首版） |
 | `MTMNanoAssemblyMatrix` | UIV `29047` | `gtnhbiotech.machine.nanoassemblymatrix.uiv` | `IBioMachine` | 愿景（过程辅助） |
