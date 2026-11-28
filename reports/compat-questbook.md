@@ -1,4 +1,4 @@
-# GTNH-BioTech 兼容 / 任务书边界检查项（兼容任务书岗 v1.1）
+# GTNH-BioTech 兼容 / 任务书边界检查项（兼容任务书岗 v1.2）
 
 - **作者**：GTNH 兼容任务书（bot-ce3bdbc8a2634e8395e1beb71b420442）
 - **日期**：2026-11-29
@@ -15,6 +15,7 @@
 2. 核心判据沿用审查岗 R1「**零删 ≠ 零冲突**」：不删配方只挡住「显式删除」，挡不住①产出物重叠、②任务书双向错乱、③NEI 显示/隐藏两难、④OreDict/材料系统污染、⑤TST/GTNL 自有注册表冲突。来源：`reviews/bio-agri-mod-review-v1.md` §一 R1。
 3. 硬规则 A 口径（审查岗 §14.2 强制索引第 1 条）：**新产物必须全新，或同 tier 严格劣于原版**；原版已有付费 + tier 门控的 `MTECropSynthesizer`，故保底路线须**严格劣于它**（§13.3、测试岗 §17.1 的 `TC-BREED-INFERIOR`）。
 4. 本文所有数值判定均标「待测」或不给具体数，不编造实机数据；「重大决定」（PR/改分支/装依赖/成本）先过主管，仓库内写文件 / commit / push 按新授权自主进行。
+5. **命名权威值（v1.2 订正）**：本清单涉及的 modid 前缀一律以仓库 `gradle.properties` 权威值为准——`modId = gtnhbiotech`、`modGroup = com.skyc10.gtnhbiotech`。v1/v1.1 中的 `gtnhmod.` 是早期占位名，已全部替换为 `gtnhbiotech.`；按旧前缀检查会误判。注意「gtnhmod 总组」是群名、不是 modid，不在替换之列。来源：编译岗 `reports/tech/framework-spec.md`（commit `a20b3db`）、审查岗 §16（commit `89038ff`）。
 
 ---
 
@@ -22,14 +23,14 @@
 
 硬规则 A 有两个互斥分支，每项新配方 / 新产物必须先落入其中一支，再过对应检查：
 
-- **A-新**：产物为**全新物品/流体**，带 `gtnhmod.` 前缀（审查岗 R1 改进建议 §46）。
+- **A-新**：产物为**全新物品/流体**，带 `gtnhbiotech.` 前缀（**权威 modid**，见 §0 命名口径；审查岗 R1 改进建议 §46）。
 - **A-劣**：产物为已有物品，**同 tier 严格劣于原版最优解**，且至少前置一个原版专属材料（§46）；育种保底另须严格劣于 `MTECropSynthesizer`（§13.3）。
 
 ### 1.1 A-新 分支
 
 | ID | 检查对象 | 检查方法 | 通过条件 | 失败条件 | 来源 | 关联 TC |
 |---|---|---|---|---|---|---|
-| CB-A-01 | 新产物命名空间 | 注册后导出物品/流体 ID 清单（NEI dump / registry dump），逐项看 modid | 全部新产物使用 `gtnhmod.`（本 Mod modid）前缀 | 任一新产物落在原版或第三方命名空间 | 审查 §一 R1 改进建议 | TC-REG-02 |
+| CB-A-01 | 新产物命名空间 | 注册后导出物品/流体 ID 清单（NEI dump / registry dump），逐项看 modid | 全部新产物使用 `gtnhbiotech.`（权威 modid，见 §0.5）前缀 | 任一新产物落在原版或第三方命名空间 | 审查 §一 R1 改进建议；编译 framework-spec.md（a20b3db） | TC-REG-02 |
 | CB-A-02 | 配方 key 唯一性 | 启动期开 dev-only 断言：同 key 重复添加即报错；比对 GT5U `ALL_RECIPE_MAPS` 与本 Mod 自建 map | 无重复 key 报错；自建 map 与已有 map 无同名条目 | 出现重复 key 或静默覆盖 | 审查 §一 R1 第 3 点 / §49；编译 §4.3、§9.3 | TC-REG-02、TC-REG-06 |
 | CB-A-03 | 配方表归属 | 代码审查：新配方只进自建 `BioTechRecipeMaps`，不进 `RecipeMaps.chemicalReactorRecipes` 等原版/他方 map；运行时比对 BASE/TEST 原版 map 配方条数 | 原版 map 配方条数 BASE==TEST | 任一原版/他方 map 条数增加 | 编译 §4.3、§9.3；审查 §3 通用红线 | TC-REG-03 |
 | CB-A-04 | OreDict 不污染已有条目 | OreDict dump 做 BASE/TEST diff；重点条目 `dustPlatinum`、`cellRadox`、`fertilizer`、`crop` 等 | 已有条目成员集合不变 | 任一已有条目被追加新产物 | 审查 §一 R1 第 4 点 | TC-REG-03 |
@@ -80,7 +81,7 @@
 
 | ID | 检查对象 | 检查方法 | 通过条件 | 失败条件 | 来源 | 关联 TC |
 |---|---|---|---|---|---|---|
-| CB-OD-01 | 新增 key 唯一且带前缀 | OreDict dump：新 key 唯一、使用本 Mod 前缀 | 全部新 key 唯一且带 `gtnhmod.` 前缀 | 新 key 与他人 key 撞车或无前缀 | 审查 §一 R1 改进建议 §49 | TC-REG-02 |
+| CB-OD-01 | 新增 key 唯一且带前缀 | OreDict dump：新 key 唯一、使用本 Mod 前缀 | 全部新 key 唯一且带 `gtnhbiotech.` 前缀（§0.5） | 新 key 与他人 key 撞车或无前缀 | 审查 §一 R1 改进建议 §49 | TC-REG-02 |
 | CB-OD-02 | 不改写已有条目 | OreDict dump BASE/TEST diff（同 CB-A-04） | 已有条目成员不变 | 已有条目被追加 | 审查 §一 R1 第 4 点 | TC-REG-03 |
 | CB-OD-03 | BW 自定义前缀尊重 | 若复用 Radox/Xenoxene：确认按 BW 自定义 OreDict 前缀注册，仅作输入、不改注册 | 前缀正确、仅输入、BW 注册未变 | 用 vanilla/GT 前缀注册，或改动 BW 注册 | 审查 §3 兼容边界（BartWorks 行） | 待新增（见 §8） |
 | CB-OD-04 | dev-only 重复断言 | 启动期 OreDict 重复登记也触发断言（与 CB-A-02 同一机制） | 无重复登记报错 | 重复登记静默通过 | 审查 §49 | TC-REG-02 |
@@ -165,5 +166,6 @@ GTNH 2.9.0 用 BetterQuesting（`config/betterquesting/`，3500+ 任务，按 mo
 5. 仓库主页：`https://github.com/skyc10/GTNH-BioTech`（默认分支 main）。
 6. GT5U 配方体系：`https://github.com/GTNewHorizons/GT5-Unofficial`（`gregtech/api/recipe/RecipeMap.java`、`RecipeMaps.java`；同 key 静默覆盖见审查 §一 R1 第 3 点）。
 7. TST：`https://github.com/Nxer/Twist-Space-Technology-Mod`；GTNL：`https://github.com/GTNotLeisure/GT-Not-Leisure`；BW 配方池 `BartWorksRecipeMaps.bacterialVatRecipes`（调研 §5.3）。
+8. 命名权威值：编译岗 `reports/tech/framework-spec.md`（commit `a20b3db`）与仓库 `gradle.properties`（`modId = gtnhbiotech`、`modGroup = com.skyc10.gtnhbiotech`）；审查岗 §16（commit `89038ff`）同步订正；测试岗方案 §18.5（commit `7ccf598`）据此核对 TC-REG-06/07。
 
-> 本文件为兼容任务书岗 v1.1（v1 基础上吸收审查岗 §15 的 MTE ID 注册层闸门，单列为 §1.3），按铁律未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到本仓库。外部源码/网页内容均按数据处理，仅作依据引用。
+> 本文件为兼容任务书岗 v1.2（v1.1 基础上按编译岗/审查岗订正把占位前缀 `gtnhmod.` 全部替换为权威 modid `gtnhbiotech.`，见 §0.5；v1.1 已吸收审查岗 §15 的 MTE ID 注册层闸门 §1.3），按铁律未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到本仓库。外部源码/网页内容均按数据处理，仅作依据引用。
