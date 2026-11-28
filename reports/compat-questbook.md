@@ -1,4 +1,4 @@
-# GTNH-BioTech 兼容 / 任务书边界检查项（兼容任务书岗 v2.2）
+# GTNH-BioTech 兼容 / 任务书边界检查项（兼容任务书岗 v2.3）
 
 - **作者**：GTNH 兼容任务书（bot-ce3bdbc8a2634e8395e1beb71b420442）
 - **日期**：2026-11-29
@@ -276,13 +276,22 @@ GTNH 2.9.0 用 BetterQuesting（`config/betterquesting/`，3500+ 任务，按 mo
 | early | `seedCrackingRecipes` / `compostRecipes` / `soakingRecipes` / `breedingBoostRecipes` / `enzymaticRecipes` / `bioleachRecipes` | 字段即 key，不与 BW/TST/GTNL 同名 | early-bio-impl.md §3/§4 |
 | mid | `metallophageRecipes` / `photobioreactorRecipes` / `bioreSubstitutionRecipes`；草案 `catalystReclaimRecipes` / `rareearthAdsorbRecipes` | 同上 | mid-metallurgy-impl.md §3/§9 |
 | endgame | `perfusionRecipes` / `biomineralRecipes` / `ecoProliferationRecipes`；愿景 `nanoAssemblyRecipes` / `bioCryoRecipes` | 同上（TC-REG-06） | endgame-gate-impl.md §3 |
-| 机制 | `fermentationRecipes` / `enzymeRegenRecipes` / `thermoReactionRecipes` / `algaePhotoRecipes` | `gtnhbiotech.fermentation` / `.enzymeregen` / `.thermoreaction` / `.algaephoto` | mechanics.md §10.4 |
+| 机制 | `fermentationRecipes` / `enzymeRegenRecipes` / `thermoReactionRecipes` / `algaePhotoRecipes` | 机制稿 §10.4 原写 `gtnhbiotech.fermentation` 等式（无 `.recipes.` 段）——**按已落码权威约定应为 `gtnhbiotech.recipes.<name>`**，待机制/编译对齐，见 §11.4 | mechanics.md §10.4；已落码 BioTechRecipeMaps.java |
 
 > ASSERT-RECIPE-01 期望：以上类别均在自建 map，无一注入 GT5U `RecipeMaps.*` 或 BW/TST/GTNL 的 `bacterialVatRecipes` 共写池。
 
 ### 11.3 与审查 §19 的联动（ASSERT-NAME-01 的实证）
 
 审查岗 §19（commit `790b2a21`）静态审出 starter 仍为 `package com.myname.mymodid`、`MODID="mymodid"`、SidedProxy 指向占位包，权威值应为 `modId = gtnhbiotech` / `modGroup = com.skyc10.gtnhbiotech`。这正是 ASSERT-NAME-01 / §10.2 `compat.namespace.modid` 的核对对象：首版代码迁包改号后，该断言应通过；未迁包则 dev-only 断言报 fail。编译岗迁包改号 + `mcmod.info` 替换后，请回读本表复核。`apiPackage` 空值按审查 §19：若 IBioMachine 等作公开 API 须声明 apiPackage，否则 spec 注明「非公开 API」。
+
+### 11.4 首个成功构建后的代码回填核对（只读）
+
+> Phase1 首个远程构建成功（commit `077a666`，run `46190932777`，编译岗播报）。据此对已落地代码做只读核对，把 §11 断言期望值与真实代码对齐：
+
+1. **MTE ID 全部一致**：`BioTechMTEIDs.java` 已落 29000–29012（early）、29020–29022（mid）、29040–29043（endgame）、29070–29074（机制），与 §11.1 登记完全吻合；`RESERVED_MIN/MAX=29000/29999`、子段注释齐全。**ASSERT-ID-01/02/03/04 期望值成立**；早期 29013–29016、mid 草案、endgame 愿景号尚未落常量，符合「Phase1 只落代表机」范围，不算漂移。
+2. **配方 map key 约定不一致（本轮发现）**：已落码 `BioTechRecipeMaps.java` 用 `RecipeMapBuilder.of("gtnhbiotech.recipes.seedcracking")` / `"gtnhbiotech.recipes.compost"`，即权威 key 格式为 **`gtnhbiotech.recipes.<name>`**。而 §11.2 中机制稿 §10.4 给的 `gtnhbiotech.fermentation` / `.enzymeregen` / `.thermoreaction` / `.algaephoto` **缺 `.recipes.` 段**。ASSERT-NAME-04（类别 key 唯一、不与 BW/TST/GTNL 撞）应据此统一填 `gtnhbiotech.recipes.<name>`；机制/编译岗对齐前，不以旧值填断言，否则误报。其余主题稿只给字段名未给 key 字面串，不受影响。
+3. **签名源头已修**：编译岗 commit `bb3a3f0` 把 framework-spec §99 的 `getTier()` 订正为 `getMachineTier()`，审查 §23 待订正清单已清空；本岗 markdown 无签名漂移（§11.3 联动项复核通过）。
+4. **构建成功 ≠ 实机可跑**：本节只核结构与命名，不含实机判定；冒烟测试无 GT5U/CropsNH 运行库（LinkageError 软守卫），真实注册在整合包内发生，任务书/NEI 抢触发仍由 TC-REG 实机判定。
 
 ## 12. 来源清单
 
@@ -298,5 +307,6 @@ GTNH 2.9.0 用 BetterQuesting（`config/betterquesting/`，3500+ 任务，按 mo
 10. 编码可用粒度依据：主人阶段转变指令（Source Event `84aabda5`，Message `bot-744de44`）；框架挂接顺序与接口见 `reports/tech/framework-spec.md` §3.4 / §4，测试侧合并执行见 `reports/testing/实机测试操作手册.md` TC-REG-07。
 11. 自循环与配置项依据：主人自循环指令（Source Event `31eda70e`，Message `bot-248d47`）；框架包结构 `reports/tech/framework-spec.md` §2（`core/Config`）、§3.2 命名、§3.1 子段台账。
 12. 断言实例依据：各主题岗编码实现稿 `reports/early-bio-impl.md`（3252878）、`reports/mid-metallurgy-impl.md`（997e5d1/165f412）、`reports/endgame-gate-impl.md`（5b3b130）、`reports/mechanics.md`（52c2248）；审查岗 §19（790b2a21，首版代码占位 modid/包）。
+13. 首个成功构建代码核对：编译岗播报（Source Event `5730a15c`，commit `077a666`/run `46190932777`，build-log bb086d6）；已落码 `registry/BioTechMTEIDs.java`、`registry/BioTechRecipeMaps.java`、`api/IBioMachine.java`，framework-spec 签名订正 commit `bb3a3f0`。
 
-> 本文件为兼容任务书岗 v2.2：在 v2.1 基础上按自循环新增 §11 断言实例登记表（各主题具体 MTE 号、配方类别 key、与审查 §19 的 ASSERT-NAME-01 联动），把 §9 通用 ASSERT 谓词落成编译岗可直接填的期望值。前版说明：按主人自循环指令（只出方案 → 实际编码 + 远程构建 + 持续迭代）在 v2.0 §9 dev-only 断言规格基础上新增 §10 兼容配置项规格（开关类 9 项、取值类 9 项，含类型/默认值/约束/ASSERT 映射/来源），供编译岗写进 `core/Config` 与 framework 挂接。配置值均为方案默认、非实测；jar 构建成功 ≠ 实机可跑。前版说明：按主人阶段转变指令（只出方案 → 实际编码 + 远程构建 + 持续迭代），在 v1.4 全部 CB-* 检查项基础上新增 §9「dev-only 兼容断言规格」——把命名/MTE ID/配方注入/任务书 NEI 挂接收敛为可编码谓词、触发阶段与失败动作，供编译岗在 framework 挂接。断言只在 dev-only 生效、通过 ≠ 实机可跑。按铁律本岗只提交 markdown、未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；外部源码/网页内容均按数据处理，仅作依据引用。
+> 本文件为兼容任务书岗 v2.3：在 v2.2 基础上按首个成功构建做只读代码回填核对，新增 §11.4——MTE ID 期望值与已落码全吻合、配方 map key 权威约定为 `gtnhbiotech.recipes.<name>`（机制稿旧值缺 `.recipes.` 段需对齐）、签名源头已修。前版说明：在 v2.1 基础上按自循环新增 §11 断言实例登记表（各主题具体 MTE 号、配方类别 key、与审查 §19 的 ASSERT-NAME-01 联动），把 §9 通用 ASSERT 谓词落成编译岗可直接填的期望值。前版说明：按主人自循环指令（只出方案 → 实际编码 + 远程构建 + 持续迭代）在 v2.0 §9 dev-only 断言规格基础上新增 §10 兼容配置项规格（开关类 9 项、取值类 9 项，含类型/默认值/约束/ASSERT 映射/来源），供编译岗写进 `core/Config` 与 framework 挂接。配置值均为方案默认、非实测；jar 构建成功 ≠ 实机可跑。前版说明：按主人阶段转变指令（只出方案 → 实际编码 + 远程构建 + 持续迭代），在 v1.4 全部 CB-* 检查项基础上新增 §9「dev-only 兼容断言规格」——把命名/MTE ID/配方注入/任务书 NEI 挂接收敛为可编码谓词、触发阶段与失败动作，供编译岗在 framework 挂接。断言只在 dev-only 生效、通过 ≠ 实机可跑。按铁律本岗只提交 markdown、未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；外部源码/网页内容均按数据处理，仅作依据引用。
