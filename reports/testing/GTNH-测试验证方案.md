@@ -1,4 +1,4 @@
-# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v2.9，记录首个 jar 构建成功）
+# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v3.0，记录审查后静态缺口判据）
 
 - 作者：GTNH 测试
 - 日期：2026-11-29
@@ -829,3 +829,24 @@ N 作用域已终裁为**全服/全周目累计**、权威层为世界级持久�
 - **冒烟成功 ≠ 真实包加载成功**：冒烟测试加了 LinkageError 软守卫，服务端无 GT5U/CropsNH 运行库时注册**不发生**；因此冒烟通过只说明产物可编译、不会在缺库环境硬崩，**真实 2.9.0 整合包里 BASE/TEST 两档能否正常加载仍需主人实机核**（§1.3 起档步骤）。
 - 修复路径（编码侧，供记录）：`WorldSavedData` 用 `net.minecraft.world.WorldSavedData` + `world.mapStorage`（1.7.10 API）；Spotless import 顺序；规范源头 `getTier()`→`getMachineTier()` 已订正（commit `bb3a3f0`）。
 - **构建成功≠实机可跑** 不变；后续机器/阶段继续按 §26 四步扩用例，实测数据仍留空等主人回填。
+
+---
+
+## 34. v3.0 追加：构建后静态抽查缺口入测（审查岗 §24，commit `401025f`）
+
+### 34.1 purge 入口缺失 → TC-DEPTH-01-B / 29070 双刃标注为已知缺口
+
+审查发现 `decay()` 每 20 tick 无条件 `activity-- / contamination++`，**无 purge/清洁入口**，机器必然走到活性 0、污染 100 且无法恢复——R4 要求的「可读污染停机失败态 + purge 重启」缺失，反换皮双刃决策落不了地。
+
+- 测试侧处理：TC-DEPTH-01-B（腐败随 A/C 变化、purge 可清淤）与 29070 反换皮双刃验收**标「已知缺口，待修复后判」**，不提前写失败也不写通过，实测值留空。
+- 放行条件：下个可运行版本补「污染停机 + 明确拒绝原因（CheckRecipeResult）+ purge 恢复」后，再按原判据实机验收；未补前该项不进 Phase1 通过判定。
+
+### 34.2 canMint/mint 分两步 → TC-GATE-ATOMIC 加注
+
+`canMint` 与 `mint` 是两个独立 synchronized 方法，检查+累加分两步；MC 主线程串行实际无竞态，但建议合并为单个 `tryMint(...)` 返回 BioTechCheckResult，避免未来异步路径破防。
+
+- TC-GATE-ATOMIC 加注：实机主线程串行下验「多机/多人同 tick 总节省不超上限」；同时静态核对是否已合并为单方法，未合并记「风险提示」不作实机失败。
+
+### 34.3 TC-BUILD-01 判据加严：确认注册确实触发
+
+LinkageError 软守卫让冒烟测试在无 GT5U/CropsNH 环境下通过。TC-BUILD-01 在**真实 2.9.0 整合包**须确认**注册确实触发**（不只是不崩溃），不得把软守卫当成「依赖缺失也能跑」。
