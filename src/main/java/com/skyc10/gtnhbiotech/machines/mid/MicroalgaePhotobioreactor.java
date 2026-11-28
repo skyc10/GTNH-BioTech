@@ -5,6 +5,7 @@ import net.minecraft.nbt.NBTTagCompound;
 
 import com.skyc10.gtnhbiotech.api.IBioMachine;
 import com.skyc10.gtnhbiotech.api.IEnvState;
+import com.skyc10.gtnhbiotech.registry.BioTechFluids;
 import com.skyc10.gtnhbiotech.registry.BioTechItems;
 import com.skyc10.gtnhbiotech.registry.BioTechRecipeMaps;
 import com.skyc10.gtnhbiotech.util.TickPhase;
