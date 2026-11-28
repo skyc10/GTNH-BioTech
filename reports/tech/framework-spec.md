@@ -61,7 +61,7 @@ com.skyc10.gtnhbiotech
 | modId | `gtnhbiotech` | — |
 | 机器注册名 | `gtnhbiotech.machine.<name>.<tier>` | `gtnhbiotech.machine.seedcracker.hv` |
 | 物品 | `gtnhbiotech.item.<name>` | `gtnhbiotech.item.bioenzyme` |
-| 流体 | `gtnhbiotech.fluid.<name>`（**禁止用 `item.` 前缀**） | `gtnhbiotech.fluid.slurry` |
+| 流体 | `gtnhbiotech.fluid.<name>`（**禁止 `item.` 前缀，也禁止省略 `fluid.` 段**；`gtnhbiotech.bioleachate` 这类写法不合规） | `gtnhbiotech.fluid.slurry` |
 | 翻译键 | `gtnhbiotech.machine.<name>.name.<tier>` / `.tooltip.<n>` | 与 CropsNH 风格一致 |
 | 配方类别 | `BioTechRecipeMaps` 静态字段，统一 `<verb>Recipes` | `seedCrackingRecipes` |
 
