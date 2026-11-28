@@ -226,7 +226,7 @@
 \* 仅当发酵塔参与倍率闸门时实现 `IBudgetSink`；基础发酵不消耗全服预算则省略，标「待测/由编译岗按是否挂闸门定」。
 
 **接口方法落位**（契约按 framework-spec §4，本节给每机具体语义）：
-- `IBioMachine`：`getMachineId()` 返回上表注册名；`getTier()` 返回该机 tier；`getRecipeMap()` 返回上表类别（缓冲仓返回 null）；`getTickPeriod()` 返回 20（1 Hz，缓冲仓新鲜度也按 20）。
+- `IBioMachine`：`getMachineId()` 返回上表注册名；**`getMachineTier()`**（注意：已落地代码签名是 `getMachineTier()`，不是 `getTier()`——写错会编译失败）返回该机 tier；`getRecipeMap()` 返回上表类别（缓冲仓返回 null）；`getTickPeriod()` 返回 20（1 Hz，缓冲仓新鲜度也按 20）。
 - `IEnvState`：`getActivity()`/`getContamination()` 发酵塔对应 A/C；酶再生舱把 `bioCatalystLife` 映射为 `getActivity()`、再生次数映射为 `getContamination()`；热惯性反应器把温度 T 归一化到 `getActivity()`、失控风险到 `getContamination()`；缓冲仓把平均新鲜度映射到 `getActivity()`。`decay()` 为 1 Hz 状态衰减钩子（见各机 tick 状态机）。
 - `IBudgetSink.tryConsume(long amount)`：走权威层 WorldSavedData 的原子「检查+扣减」；本地 TE 的 `bioTotalProduced` 仅 UI/快速拒绝。仅 29070/29071 在挂闸门时实现。
 
@@ -291,7 +291,7 @@
 | 29073 微藻光反应器 | `MTEMechanismAlgaeReactor` | 输入流体口 `?`（两种废气，缺一即拒绝）、输出总线 `?`（`gtnhbiotech.item.biomass.refined`） | EU 输入口 + 光周期（环境/灯具，方案待测） |
 | 29074 背压缓冲仓 | `MTEMechanismBackpressureSilo` | 多输入总线 `?` + 多输出总线 `?`（活体产物暂存/改道）、排渣口 `?`（`gtnhbiotech.fluid.sludge.spoiled`） | 待机 EU（待测）；红石背压信号输出 |
 
-**类骨架要点**（编译岗据 §10.1–10.5 实现，本节只给钩子）：`onPostTick` 保留 super；`checkRecipe` 内做同阶/同气/闸门校验并返回可断言 `CheckRecipeResult`；`saveNBTData/loadNBTData` 先 super 再读写 §10.2 自有键（仅变更写盘）；`decay()` 实现 §10.3 各机 1 Hz 衰减；`getMachineId/getTier/getRecipeMap/getTickPeriod` 按 §10.1 返回固定值。缓冲仓无配方类别，`getRecipeMap()` 返回 null、无需 `checkRecipe` 配方路径（走背压/新鲜度逻辑）。
+**类骨架要点**（编译岗据 §10.1–10.5 实现，本节只给钩子）：`onPostTick` 保留 super；`checkRecipe` 内做同阶/同气/闸门校验并返回可断言 `CheckRecipeResult`；`saveNBTData/loadNBTData` 先 super 再读写 §10.2 自有键（仅变更写盘）；`decay()` 实现 §10.3 各机 1 Hz 衰减；`getMachineId/getMachineTier/getRecipeMap/getTickPeriod` 按 §10.1 返回固定值（方法名以已落地代码为准，勿写 `getTier()`）。缓冲仓无配方类别，`getRecipeMap()` 返回 null、无需 `checkRecipe` 配方路径（走背压/新鲜度逻辑）。
 
 ### 10.8 dev-only 断言映射（对齐兼容岗 ASSERT-*，机制五机逐条落位）
 
