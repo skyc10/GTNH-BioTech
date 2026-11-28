@@ -1,0 +1,61 @@
+# Spec：全服预算闸门（硬规则 B）与低 tick 分频参数
+
+> 作者：GTNH 源码编译　日期：2026-11-29
+> 依据：审查岗 §11 裁定（N = 全服/全周目累计，commit e5ccfe8a）、测试岗 v0.8/1.0 用例（2df2333 / 5d64428）。
+> 性质：只出方案与参数，不写业务代码、不本机编译。供测试岗对齐 TC-GATE-* / TC-PERSIST-* / TC-TICK-* 预期。
+
+## 1. N 的作用域与三层实现
+
+| 层 | 载体 | 作用 |
+|---|---|---|
+| 权威层 | **世界级持久计数**（`WorldSavedData`，独立于任何 TE） | 全服/全周目累计 N；每次成功增殖原子累加；拆机重建、多机并联、重启均不回退 |
+| 本地层 | 单机 TE 的自有 NBT 字段 | UI 显示 + 快速拒绝，**不得作为唯一上限** |
+| 供给层 | 全球唯一/硬门控的催化剂供给 | 第二道独立约束，防催化剂复用导致永动机 |
+
+- 权威层是硬规则 B 成立的前提；若改成"每玩家/可配置预算池"属重大决定，先过主人（审查岗已守住该边界）。
+- M（星门材料基准）与 N 必须同种资源，不手填；测试岗 TC-GATE-M-CALC 递归求值。
+
+## 2. 持久化字段（供测试断言）
+
+权威层（WorldSavedData，世界存档键建议 `gtnhbiotech_budget`）：
+- `used`：long，已消耗的全服预算；
+- `cap`：long = 0.1 × M（硬规则 B 的 10% 红线）；
+- `version`：int，便于后续迁移。
+
+本地 TE（`saveNBTData/loadNBTData` 追加自有键，先 super）：
+- `bioTotalProduced`：long，单机累计产出（仅显示/快速拒绝）；
+- `bioActivity` / `bioContamination`：int，活性度/杂菌率；
+- `bioCatalystLife`：int，催化剂剩余寿命；
+- `bioPhase`：int，分频计数初值（见下）。
+
+## 3. 原子化（防多机/多人同 tick 突破上限）
+
+- "检查 N"与"累加 N"必须在**同一方法、同一 tick 内完成**，不允许跨 tick 拆分；
+- 世界级数据对象上的该方法需同步/串行化（Minecraft 服务端 tick 主线程串行，但仍需显式保证，禁止异步累加）；
+- 拒绝时返回可断言的 `CheckRecipeResult`（测试岗 TC-GATE-REJECT），不静默吞料；
+- 剩余预算（cap − used）必须在机器 UI 可读（TC-GATE-UI）。
+
+## 4. 分频参数（供 TC-TICK-01/02）
+
+| 参数 | 值 | 说明 |
+|---|---|---|
+| 钩子 | `MTEMultiBlockBase.onPostTick(base, aTick)` | 保留 super 调用，不抢结构检查 |
+| 重活周期 | `aTick % 20 == 0`（1 Hz） | 配方检查、种子 `ISeedData` 读取、闸门校验、活性度/杂菌率衰减 |
+| 重活周期（更重） | `aTick % 100 == 0`（0.2 Hz） | 多作物搜索、跨机器协调、UI 刷新 |
+| `bioPhase` 初值 | 0 | 每次开机从 0 起；**不靠断电重启重置预算**（预算在权威层） |
+| 超频交互 | 单位时间周期数可能翻倍，但**总量闸门按累计产出而非周期数计** | 测试岗 TC-GATE-OVERCLOCK 验证"分频没变但周期数翻倍"不绕过总量上限 |
+| NBT 写入 | 仅状态变更时写 + `markDirty()` | 不每 tick 写；对齐 TC-NBT-WRITE 与 S3 的 AE2 压力场景（真实风险是 TPS/存档膨胀/ME 容量，非"炸 AE2"） |
+
+## 5. 方向②保底的技术落位
+
+- 保底必须实现为**对 `CropBreederBackend` 的受控扩展**（提高目标性状概率、缩短代数），
+  不另造平行属性系统、不从外部直接写三维属性——否则同时违反硬规则 A 与审查 §11 的 R3，并丢失与原版机器兼容。
+- G 基线按原版实际最优解：手工 / `MTECropBreeder` / `MTECropSynthesizer` 三档都测，
+  减负幅度按最优档算（测试岗 §15）。
+- 扩展点可见性（调研岗 commit e864ffa）：`CropBreederBackend`、`MTECropBreeder` 均 public 可访问，
+  但不在 `cropsnh.api`、无 `@API` 承诺、无第三方先例——属"可用但无稳定兼容承诺"；
+  不依赖 protected `addToItemMap`，上游签名变更视为风险。
+
+## 6. 未做
+
+- 未写业务代码、未编译、未 PR、未改分支、未装依赖；所有数值以测试实测为准，本 spec 只给字段与参数。
