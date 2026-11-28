@@ -1,4 +1,4 @@
-# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.9）
+# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.10）
 
 - 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」与「自循环」指令（Source Event `84aabda5` / `31eda70e`），把 `reports/endgame-gate.md` v2.0 §9 的实现级 spec 再推进到**编译岗可直接落码的粒度**。本文件只写方案与签名意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
@@ -11,6 +11,7 @@
 - **修订 v1.7（自循环·通配键精确化）**：§10.4 原 `balance.env.*`/`balance.thermal.*` 通配写法替换为 balance-impl §4.1/§4.1.1/§4.2 的精确权威键（activityGain/contamGain/contamLimit/activityFloor/purgeActivityDrop/purgeContamDrop/activityRecoverRate/strategyDiffMin、heatIn/heatCap/Tcrit/recycleEta 等），并给出伪码量→键映射；杜绝编译岗另造键名（对齐 mid 5703f7f / 机制 §10.10）。数值与签字口径不变。
 - **修订 v1.8（自循环·落码前约定对齐）**：只读核对第六轮已落地代码，新增 §10.6——类名去 MTM 前缀对齐纯 PascalCase；指出代表机为 `MTEBasicMachine` 单机范式（本稿多方块骨架为完整机目标、本轮不强行套）、注册名加 `.tier.` 段、状态常量具名化映射。非阻塞、供编译岗落终局灌流代表机时按已确立范式定夺；玩法设计与数值口径不变。
 - **修订 v1.9（自循环·反换皮落码要求）**：据审查第六轮机制审查 `c8e82298`（生成器专属玩法未落码→换皮不通过），§10.6 增补「反换皮专属玩法必须真落码」清单——灌流双环/菌群崩溃/载体批次须落成真实逻辑与可观测产出，不得只留注释/计数器；数值仍待测、玩法设计不变。
+- **修订 v1.10（自循环·注册名口径订正）**：审查 §28 终裁 `1ab48ee3` 以 framework-spec §3.2 为准（`gtnhbiotech.machine.<name>.<tier>` 三段式、不放宽正则迁就代码），作废 v1.8 §10.6 曾建议的 `.tier.` 四段式写法；我 §3 原式正确保持不变，已落码四段式属编译岗下轮统一改正的实现偏差、非本岗跟改。玩法与数值口径不变。
 - 来源与基线：`reports/endgame-gate.md` v2.0（三机 spec 卡 + §9）、`reports/tech/framework-spec.md`（包结构/命名/接口最小方法集/ID 台账）、`reports/tech/spec-budget-and-tick.md`（分频/持久化/权威层/motherGeneration/catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6.1/§14.2/§17/§18、`reports/mid-metallurgy-impl.md`（实现稿格式参照）。
 
 ---
@@ -181,7 +182,7 @@ onPostTick(base, aTick):
 
 - **类名约定**：已落地机器是**纯 PascalCase、无 MTE/MTM 前缀**（`MetallophageArray` / `ActiveFermentationTower` / `SeedCracker`）。本稿三机名已据此去掉 MTM 前缀：`PerfusionBioreactor` / `BiomineralMatrix` / `EcologicalSingularity`。
 - **基类与构造**：已落地 Phase1 代表机是**单机 `extends MTEBasicMachine`**、构造 `(int id, int tier)`、`super(id, "gtnhbiotech.machine.<name>.tier."+tier, …)`；本稿 §5.1 曾按**多方块** `MTEExtendedPowerMultiBlockBase<T>` + hatch/StructureUtility 写骨架。两者层级不同：代表机为验证骨架的单机简化版，终局灌流的**多方块 hatch 结构是完整机设计目标**。请编译岗落代表机时沿用已确立的 `MTEBasicMachine` 单机范式（双环状态机/配置键/配方 key 照本稿），多方块版本作为后续扩展，不在本轮强行套 `MTEExtendedPowerMultiBlockBase` 造成与既有机器不一致。
-- **注册名**：已落地含 `.tier.` 段（`gtnhbiotech.machine.metallophage.tier.<tier>`）；本稿 §3 写的 `gtnhbiotech.machine.perfusionreactor.<tier>` 少该段，落码按已落地格式 `gtnhbiotech.machine.perfusionreactor.tier.<tier>`。
+- **注册名（按审查 §28 终裁 `1ab48ee3`，已更正）**：权威格式是 framework-spec §3.2 的 **`gtnhbiotech.machine.<name>.<tier>`**（三段式，如 `gtnhbiotech.machine.seedcracker.hv`）。我 §3 原式 `gtnhbiotech.machine.perfusionreactor.<tier>` **正确、保持不变**；先前观察到已落码构造器是四段式 `...tier.<数字>`（`getMachineId()` 两段式）属**待编译岗下轮统一改正的实现偏差**（改构造器为段式 tier 后缀、ASSERT-NAME-03 只核构造器注册名），不是让我方跟改 spec。tier 建议用符号后缀（luv/uv/uhv）与 spec 示例一致。旧版 §10.6 曾建议加 `.tier.` 段的写法已作废。
 - **状态常量**：已落地用具名 `STATE_RUNNING=1` / `STATE_FAULT=2` / `CONTAMINATION_HALT=90`；本稿 §5.3 伪码符号 `RUNNING`/`FAULT_CONTAMINATION`/`PURGE` 映射到这些具名常量，`PURGE` 为我方显式恢复态、落码时可并入状态枚举。
 - 以上均为**约定对齐**、不改玩法设计；数值仍标【待测】。
 - **反换皮专属玩法必须真落码**（审查第六轮机制审查 `c8e82298` 的教训，直接适用于终局灌流代表机）：机制岗两机基础污染状态机通过，但 `spoiledBuffer` 只是 int 计数器、无「物品/流体真实转成 `gtnhbiotech.fluid.sludge.spoiled`」、无新鲜度计时/背压红石/改道——设计稿写了、代码没落，判定 `TC-DEPTH-01-B` 不通过（「换皮检验不过」）。**我灌流机的生物专属决策（营养-代谢双环的灌流速率权衡、菌群崩溃失败态、载体批次利用，§5.4）必须同样落成真实逻辑与可观测产出/拒绝，不得只留注释或计数器**；否则即使 `IEnvState` 通用状态机齐备，反换皮项仍会被判不通过。落码清单：①营养环/代谢环的 `decay()` 须真改活性/效价并影响产出；②灌流速率/排废比参数须真改变结果（策略差 ≥10% 可测）；③菌群崩溃须真实停机 + `CONTAMINATION_HALT` 可断言拒绝 + purge 恢复；④批次载体品质参数须真进入产出计算。上述参数值【待测】，但结构必须落地。
