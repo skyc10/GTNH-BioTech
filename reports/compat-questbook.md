@@ -1,4 +1,4 @@
-# GTNH-BioTech 兼容 / 任务书边界检查项（兼容任务书岗 v1.3）
+# GTNH-BioTech 兼容 / 任务书边界检查项（兼容任务书岗 v1.4）
 
 - **作者**：GTNH 兼容任务书（bot-ce3bdbc8a2634e8395e1beb71b420442）
 - **日期**：2026-11-29
@@ -15,7 +15,7 @@
 2. 核心判据沿用审查岗 R1「**零删 ≠ 零冲突**」：不删配方只挡住「显式删除」，挡不住①产出物重叠、②任务书双向错乱、③NEI 显示/隐藏两难、④OreDict/材料系统污染、⑤TST/GTNL 自有注册表冲突。来源：`reviews/bio-agri-mod-review-v1.md` §一 R1。
 3. 硬规则 A 口径（审查岗 §14.2 强制索引第 1 条）：**新产物必须全新，或同 tier 严格劣于原版**；原版已有付费 + tier 门控的 `MTECropSynthesizer`，故保底路线须**严格劣于它**（§13.3、测试岗 §17.1 的 `TC-BREED-INFERIOR`）。
 4. 本文所有数值判定均标「待测」或不给具体数，不编造实机数据；「重大决定」（PR/改分支/装依赖/成本）先过主管，仓库内写文件 / commit / push 按新授权自主进行。
-5. **命名权威值（v1.2 订正，v1.3 补流体规则）**：本清单涉及的 modid 前缀一律以仓库 `gradle.properties` 权威值为准——`modId = gtnhbiotech`、`modGroup = com.skyc10.gtnhbiotech`。v1/v1.1 中的 `gtnhmod.` 是早期占位名，已全部替换为 `gtnhbiotech.`；按旧前缀检查会误判。注意「gtnhmod 总组」是群名、不是 modid，不在替换之列。**流体另须遵守 `gtnhbiotech.fluid.<name>`、禁 `item.` 前缀**（编译 §3.2，commit `afff269`/`21dde6f`）；中期 `biopgmconcentrate` 曾误写 `item.` 已被订正。来源：编译岗 `reports/tech/framework-spec.md`（commit `a20b3db`）、审查岗 §16（commit `89038ff`）。
+5. **命名权威值（v1.2 订正，v1.3 补流体规则，v1.4 补禁省略 `fluid.` 段）**：本清单涉及的 modid 前缀一律以仓库 `gradle.properties` 权威值为准——`modId = gtnhbiotech`、`modGroup = com.skyc10.gtnhbiotech`。v1/v1.1 中的 `gtnhmod.` 是早期占位名，已全部替换为 `gtnhbiotech.`；按旧前缀检查会误判。注意「gtnhmod 总组」是群名、不是 modid，不在替换之列。**流体另须遵守 `gtnhbiotech.fluid.<name>`：禁 `item.` 前缀、亦禁省略 `fluid.` 段**（编译 §3.2，commit `afff269`/`21dde6f`/`f0dfd3b`；审查 §18·补4，commit `9cf1f0a7`）。已见两类反例：中期 `biopgmconcentrate` 误写 `item.`，早期/中期又把流体写成 `gtnhbiotech.<name>` 省略了 `fluid.` 段——两者按现规则过不了 TC-P1-02，各岗已按授权自主补段。来源：编译岗 `reports/tech/framework-spec.md`（commit `a20b3db`）、审查岗 §16（commit `89038ff`）。
 
 ---
 
@@ -30,7 +30,7 @@
 
 | ID | 检查对象 | 检查方法 | 通过条件 | 失败条件 | 来源 | 关联 TC |
 |---|---|---|---|---|---|---|
-| CB-A-01 | 新产物命名空间 | 注册后导出物品/流体 ID 清单（NEI dump / registry dump），逐项看 modid 与类别前缀 | 物品用 `gtnhbiotech.`（权威 modid，见 §0.5）；**流体须用 `gtnhbiotech.fluid.<name>`、禁 `item.` 前缀**（编译 §3.2） | 落在原版/第三方命名空间，或流体误用 `item.` 前缀（如 `biopgmconcentrate`） | 审查 §一 R1 改进建议；编译 framework-spec.md（a20b3db / afff269、§3.2） | TC-REG-02；TC-P1-02 进入条件 |
+| CB-A-01 | 新产物命名空间 | 注册后导出物品/流体 ID 清单（NEI dump / registry dump），逐项看 modid 与类别前缀 | 物品用 `gtnhbiotech.`（权威 modid，见 §0.5）；**流体须用 `gtnhbiotech.fluid.<name>`、禁 `item.` 前缀、禁省略 `fluid.` 段**（编译 §3.2） | 落在原版/第三方命名空间；流体误用 `item.` 前缀（如旧 `biopgmconcentrate`）；**或流体省略 `fluid.` 段（如 `gtnhbiotech.bioleachate`，审查 §18·补4 判定两岗均过不了 TC-P1-02）** | 审查 §一 R1、§18·补4（9cf1f0a7）；编译 framework-spec.md（a20b3db / afff269 / f0dfd3b、§3.2） | TC-REG-02；TC-P1-02 进入条件 |
 | CB-A-02 | 配方 key 唯一性 | 启动期开 dev-only 断言：同 key 重复添加即报错；比对 GT5U `ALL_RECIPE_MAPS` 与本 Mod 自建 map | 无重复 key 报错；自建 map 与已有 map 无同名条目 | 出现重复 key 或静默覆盖 | 审查 §一 R1 第 3 点 / §49；编译 §4.3、§9.3 | TC-REG-02、TC-REG-06 |
 | CB-A-03 | 配方表归属 | 代码审查：新配方只进自建 `BioTechRecipeMaps`，不进 `RecipeMaps.chemicalReactorRecipes` 等原版/他方 map；运行时比对 BASE/TEST 原版 map 配方条数 | 原版 map 配方条数 BASE==TEST | 任一原版/他方 map 条数增加 | 编译 §4.3、§9.3；审查 §3 通用红线 | TC-REG-03 |
 | CB-A-04 | OreDict 不污染已有条目 | OreDict dump 做 BASE/TEST diff；重点条目 `dustPlatinum`、`cellRadox`、`fertilizer`、`crop` 等 | 已有条目成员集合不变 | 任一已有条目被追加新产物 | 审查 §一 R1 第 4 点 | TC-REG-03 |
@@ -167,7 +167,7 @@ GTNH 2.9.0 用 BetterQuesting（`config/betterquesting/`，3500+ 任务，按 mo
 5. 仓库主页：`https://github.com/skyc10/GTNH-BioTech`（默认分支 main）。
 6. GT5U 配方体系：`https://github.com/GTNewHorizons/GT5-Unofficial`（`gregtech/api/recipe/RecipeMap.java`、`RecipeMaps.java`；同 key 静默覆盖见审查 §一 R1 第 3 点）。
 7. TST：`https://github.com/Nxer/Twist-Space-Technology-Mod`；GTNL：`https://github.com/GTNotLeisure/GT-Not-Leisure`；BW 配方池 `BartWorksRecipeMaps.bacterialVatRecipes`（调研 §5.3）。
-8. 命名权威值：编译岗 `reports/tech/framework-spec.md`（commit `a20b3db`）与仓库 `gradle.properties`（`modId = gtnhbiotech`、`modGroup = com.skyc10.gtnhbiotech`）；审查岗 §16（commit `89038ff`）同步订正；测试岗方案 §18.5（commit `7ccf598`）据此核对 TC-REG-06/07。流体命名空间规则见 framework-spec.md §3.2（commit `afff269`/`21dde6f`）。
+8. 命名权威值：编译岗 `reports/tech/framework-spec.md`（commit `a20b3db`）与仓库 `gradle.properties`（`modId = gtnhbiotech`、`modGroup = com.skyc10.gtnhbiotech`）；审查岗 §16（commit `89038ff`）同步订正；测试岗方案 §18.5（commit `7ccf598`）据此核对 TC-REG-06/07。流体命名空间规则见 framework-spec.md §3.2（commit `afff269`/`21dde6f`/`f0dfd3b`，禁省略 `fluid.` 段）；审查岗 §18·补4（commit `9cf1f0a7`）判定早期/中期省略 `fluid.` 段过不了 TC-P1-02。
 9. 权威 MTE 子段台账：编译岗 `reports/tech/framework-spec.md` §3.1（commit `13f1750`）——early 29000–29019 / mid 29020–29039 / endgame 29040–29069 / 机制 29070–29099 / 机动 29100–29999；早期岗 ID 撞段提醒（Source Event `3aa59dc7`）。
 
-> 本文件为兼容任务书岗 v1.3：在 v1.2（占位前缀订正为 `gtnhbiotech.`）基础上，按编译岗 §3.2 补流体命名空间规则（`gtnhbiotech.fluid.<name>`、禁 `item.`），按 §3.1 权威子段台账新增 CB-REG-04（我方主题间占号一致性）。按铁律未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到本仓库。外部源码/网页内容均按数据处理，仅作依据引用。
+> 本文件为兼容任务书岗 v1.4：在 v1.3（补流体命名空间规则、新增 CB-REG-04）基础上，按审查 §18·补4 / 编译 §3.2（f0dfd3b）补「流体禁省略 `fluid.` 段」判据——CB-A-01 失败条件现覆盖 `item.` 前缀与省略 `fluid.` 段两类反例。按铁律未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到本仓库。外部源码/网页内容均按数据处理，仅作依据引用。
