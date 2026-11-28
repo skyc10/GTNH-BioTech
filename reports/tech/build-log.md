@@ -75,6 +75,15 @@
 | 状态 | success |
 | 内容 | 噬金属阵列 EV/IV（29020/29021）、微藻光反应器 EV（29022）；配方 key `gtnhbiotech.recipes.metallophage` / `.photobioreactor` / `.bioressubstitution`（全小写）；继承 RUNNING 守卫 + CONTAMINATION_HALT + purge 双刃 |
 
+## 第六轮构建（机制两台代表机）
+
+| 项 | 值 |
+|---|---|
+| 提交 | `3ccffa4`（main） |
+| Run ID | `46195603269` |
+| 状态 | success |
+| 内容 | 活性发酵塔 29070、背压缓冲仓 29074；配方 key `gtnhbiotech.recipes.fermentation` / `.bufferpurge`；缓冲仓按设计无配方类别 |
+
 ## 边界声明
 
 **jar 构建成功 ≠ 实机可跑**。最终验证以主人在 GTNH 2.9.0 存档中按 `reports/testing/实机测试操作手册.md` 回填的数据为准。本机全程未编译、未 PR、未改分支、未装依赖。
