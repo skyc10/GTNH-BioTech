@@ -68,14 +68,23 @@ onPostTick(base, aTick):
   if (!isServerSide(base)) return super.onPostTick(base, aTick)
   if (aTick % 100 == 0) { updateUI(); multiGroupSearch(); }       // 0.2 Hz
   if (aTick % 20 == 0) {                                          // 1 Hz 重活
-    if (mActive) { decay();                                        // IEnvState
-      if (bioContamination >= CONTAM_LIMIT) { stopWithReason("污染停机"); return }
-      if (checkRecipe(metallophageRecipes)) { startProcess(); }
-    }
+    switch (state):
+      RUNNING:
+        decay();                                    // 仅 RUNNING 态推进（§6.1 契约1）
+        if (bioContamination >= CONTAM_LIMIT) {
+          state = FAULT_CONTAMINATION; markDirty();  // 可读故障态（§6.1 契约2）
+          return BioTechCheckResult.CONTAMINATION_HALT; // 可断言拒绝，不静默吞料
+        }
+        if (checkRecipe(metallophageRecipes)) { startProcess(); }
+      FAULT_CONTAMINATION:
+        if (purgeRequested()) { doPurge(); state = IDLE; markDirty(); } // 显式双刃恢复（§6.1 契约3）
+      PURGE:
+        doPurge(); state = IDLE; markDirty();
   }
   return super.onPostTick(base, aTick)   // 保留结构检查，不抢占
 ```
-- `checkRecipe` 返回可断言的 `CheckRecipeResult`（拒绝原因如「菌株不匹配」「闸门拒绝」），不静默吞料。
+- `checkRecipe` 返回可断言的 `BioTechCheckResult`（拒绝原因如「菌株不匹配」「闸门拒绝」「CONTAMINATION_HALT」），不静默吞料、不用 `stopWithReason`（TC-GATE-REJECT）。
+- **本伪码以 §6.1 契约为准**（审查 §24·补2）：`decay()` 仅 `state==RUNNING` 推进（非 mActive），污染越界返回可断言 `CONTAMINATION_HALT`，purge 为显式入口、成功后回 IDLE。状态字段为 `state`（非 mActive）。
 - 分频初值 `bioPhase=0`；断电/重启不重置预算（本版无预算）；超频不使单位时间周期数翻倍（测试 TC-GATE-OVERCLOCK）。
 
 ### 5.4 反换皮三决策 → 编码钩子
