@@ -118,7 +118,9 @@ onPostTick(base, aTick):
 - I/O（MTEBasicMachine 单机，已落码范式）：能量口、输入 hatch（CO₂/氨气/废酸，来自噬金属阵列与酶解线；营养液）、输入 bus（藻种，批次消耗）、输出 bus（生物基物品）；多方块 hatch 为后续扩展。
 - 逐 tick：`aTick%20==0` 读配方、光照周期推进、热惯性 `decay()`；`aTick%100==0` UI/多池协调；临界温度触发停机失败态（可读），余热→蒸汽回供本机 EU（**方案，待测**）。
 - 反换皮三决策编码钩子：光周期/光强（配方 key 与速度系数）、藻种选择（不同藻→不同产物 key）、温控/余热回供权衡。
-- **硬条件断言**（审查 §18/机制岗 TC-DEPTH-01-A 联动）：断 CO₂/氨气即无法产 biomass，外购替代明显更贵/不可行——若不成立则退化为热回收换皮，打回重设。本岗在配方层禁用纯外购 CO₂ 直通高产分支。
+- **硬条件断言（反换皮 TC-DEPTH-01-A，须落码，对齐审查 §31 第十一轮更正）**：「断 CO₂/氨气即无法产 biomass」不是注释或意图，必须落实到代码——`checkRecipe()` 须读取 CO₂/氨气**流体口**（`gtnhbiotech.fluid.gas.co2bio` / `gtnhbiotech.fluid.gas.ammonia` 或本机约定的权威流体键）并置 `bioGasFed` 门控；**无气则 `DID_NOT_FIND_RECIPE`、产量归零**，不得「塞任意 ItemStack 即可产」。仅读通用 ItemStack 输入而无气体流体依赖，视为该断言在代码层不成立、打回重设。
+- **专属产出（对齐审查 §30 观察①）**：`produceOutput()` 须产 `gtnhbiotech.item.biomass.refined`，**不得**退化成通用 `bioProtein × activity/50`；CO₂/氨气供给与光照周期须真实进入产出计算（策略差可测）。
+- 外购 CO₂ 直通高产分支在配方层禁用；断气/外购替代明显更贵或不可行，否则退化为热回收换皮。
 
 ## 8. 生物替代材料 — 实现级设计
 - `bioreSubstitutionRecipes` 独立类别；`biocatalyst.pgmanalog` 催化倍率 κ_bio < κ_orig（**待测**，数值族见 balance v2），只在我方机器催化槽消费；**禁止**注册进原版 PGM 消耗配方（硬规则 A）。
