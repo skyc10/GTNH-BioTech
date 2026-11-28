@@ -162,7 +162,7 @@ N_max = floor(BUDGET_FRACTION * M / g)
 for each catalyst j:
     // S = 供给层唯一/硬门控来源发放总量（世界级、有上限，仍须记账用于上限与审计）
     if (sum_minted[j] > sum_consumed[j] + S[j]) return reject("催化剂净正来源")  // 拒绝门
-    if (sum_consumed[j] >= sum_minted[j]) auditWarn("检查是否误接入 k>1")       // 严格式降告警，不拒绝
+    if (sum_consumed[j] == sum_minted[j]) auditWarn("净零闭环，检查是否误接入 k>1")  // 严格式仅净零时告警，不拒绝；净消耗为健康态不告警
 if (k>1) {
     if (used >= N_max) return reject("全服预算耗尽")
     if (catalystFrom(j) != SUPPLY_S) return reject("k>1催化剂只能来自供给层S")  // 不得由k=1副产铸造
