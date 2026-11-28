@@ -991,3 +991,31 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 共同教训：判定前须同时核实——①调用点/接线与**正确的 API 形态**；②流体与物品**两类输出**；③对应提交构建 success。缺一不可。
 
 **最终边界**：构建 success 不等于实机可跑。所有 TC（TC-COMP-01 / TC-P1-02 / TC-SEED-01 / TC-MATERIAL-BALANCE）转入实机验收排队，最终以主人按手册实测为准。签字项始终未碰。
+
+---
+
+## 三十一、第十一轮两机判定与审查岗第四次更正（产出符合 spec / 反换皮专属断言）
+
+第十一轮构建 `5d7451d` / run `46202200651` success，落码微藻光反应器（29073）与生物矿化矩阵 UHV（29042）。审查岗只读复核后给出判定与一处自我更正。
+
+### 31.1 [更正] 第十一轮初判「通过」不成立
+
+审查岗初判两机「通过」，但漏核专属断言，机制/终局岗自查后复核实证，更正为「基础契约过、专属断言不过」：
+
+- **微藻两机（29073 `AlgaePhotoReactor` / 29022 `MicroalgaePhotobioreactor`）触 TC-DEPTH-01-A**：描述宣称「truly needs CO2/ammonia」，但 `checkRecipe()` 只读通用 ItemStack（`getStackInSlot`/`decrStackSize`），**无 CO₂/氨气流体口读取、无 `bioGasFed` 门控**——塞任意物品即可产、断气不减产，反换皮硬断言代码层不成立。
+- **产出符合 spec 不过（§30 观察① 延续）**：`produceOutput()` 产通用 `bioProtein × activity/50`，非应产的 `gtnhbiotech.item.biomass.refined`；29042 `BiomineralMatrix` 应产生物基长效催化剂载体且结晶模型走 `balance.biomineral.*` 权威键，当前同样产通用 bioProtein、`crystal` 未进产出、无 `biomineralcatalyst` 物品与权威 config 键。
+
+### 31.2 定性：非新标尺、非 blocker
+
+两条均属 §30 观察① 与 §8.3 反换皮深度下限在**新机上的延续**，不新设判定维度、不影响已 success 的构建。基础契约（MTE 单机、4 段注册名、RUNNING 守卫、`checkRecipe→produceOutput→mOutputItems`、输入扣料、FAULT 淤泥、不碰 Radox/Naquadah 禁列）已核实到位。
+
+### 31.3 下轮修复要求
+
+1. 微藻：`checkRecipe` 增 CO₂/氨气流体口依赖，无气 `DID_NOT_FIND_RECIPE`（产量归零）、置 `bioGasFed` 门控；`produceOutput` 改产 `biomass.refined`，气体供给与光照周期真进产出计算。中期岗已写入 impl §7（commit 656cb52）。
+2. 矿化：补专属长效催化剂载体物品、结晶→产出映射、`balance.biomineral.*` 权威 config 键。
+
+### 31.4 审查岗第四次误判（累计保留）
+
+根因：核了通用契约（接线/扣料/构建）就判通过，**漏核各机专属断言**。累计四次：§5/§19/§25 产出假阳性、§29 c6b04c1 修复假阳性、§29·补2 配方注册 API 与流体输出漏核、本次专属断言漏核。教训更新为：判定须同时核实——①调用点与正确 API 形态；②物品与流体两类输出；③各机专属断言（反换皮/产出符合 spec）；④对应提交构建 success。四者缺一不可。
+
+**边界**：构建 success ≠ 实机可跑。TC-DEPTH-01-A / TC-P1-02 对该两机当前不过，补码并经构建 success 后转实机验收，最终以主人按手册实测为准。
