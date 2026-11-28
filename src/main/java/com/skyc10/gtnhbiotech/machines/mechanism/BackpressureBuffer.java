@@ -11,9 +11,9 @@ import com.skyc10.gtnhbiotech.registry.BioTechFluids;
 import com.skyc10.gtnhbiotech.util.TickPhase;
 
 import gregtech.api.interfaces.ITexture;
-import gregtech.api.interfaces.tileentity.IRedstoneEmitter;
 import gregtech.api.interfaces.metatileentity.IMetaTileEntity;
 import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
+import gregtech.api.interfaces.tileentity.IRedstoneEmitter;
 import gregtech.api.metatileentity.implementations.MTEBasicMachine;
 import gregtech.api.recipe.RecipeMap;
 
