@@ -653,3 +653,15 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 4. **[提示] CI 复用工作流钉在 `@master`**（build-and-test.yml / release-tags.yml），上游变更会改变本仓库构建行为，属可复现性风险。此为官方模板惯例，不强行改；但构建留痕须记录所用 workflow SHA，便于追溯。
 5. **[确认无异议] 依赖锁定**：`dependencies.gradle` 中 GT5U 5.09.54.265、CropsNH 2.0.140 为 `compileOnlyApi`，GTNHLib 0.11.54、StructureLib 1.4.47 为 `compileOnly`，与 TC-BUILD-01 对齐；`enableModernJavaSyntax = jabel`、`autoUpdateBuildScript = false` 符合官方规范。
 6. **[边界]** 以上为纯静态阅读结论；jar 构建成功≠实机可跑，不作通过判定。签名项与星门前置仍未碰。
+
+---
+
+## 二十、自循环第 2 轮静态审查：催化剂账本的执行细节
+
+来源：本轮读 `reports/balance.md` v2.1 §5.3、`reports/balance-impl.md` §6.2 与三岗 impl spec（纯静态，未编译）。§18·补2.1 的部分缺口已补：账本从「只记账」升级为程序化闸门 `require(sum_consumed[j] > sum_minted[j])`，方向正确。但仍有两个执行级问题，编译岗落码前须处理：
+
+1. **[必改] 冷启动自锁**。`Σconsumed > Σminted` 在世界初始时两边都是 0，条件为假 → **第一次使用任何催化剂都会被拒绝**。§5.3 文字里写了「允许初始母种/菌株一次性投入，但须来自全球唯一/硬门控供给层」，但 §6.2 的 `require` 表达式没有把该例外编码进去。建议改为：`require(sum_consumed[j] > sum_minted[j] || externallySeeded[j])`，其中 `externallySeeded` 只由供给层的唯一/硬门控来源置位，且置位次数计入供给上限，防止用「初始投入」反复绕过。测试岗 TC-GATE-SUPPLY 须加一条冷启动用例（新档第一次投料不被拒），否则 k=1 与 k>1 机器首用即卡死。
+2. **[必改] 拒绝方式**。`require()` 是抛异常，属崩溃而非可读拒绝；应按 TC-GATE-REJECT 返回可断言的 `CheckRecipeResult`，不静默吞料也不硬崩。
+3. **[提示] 严格度的设计后果**。`Σconsumed > Σminted` 对**每一类**催化剂都要求消耗严格大于产出，意味着「产出=消耗」的 1:1 闭环回收会被判失败。对 k=1 机器而言，催化剂净零但真实消耗生物质并不构成永动机，此规则可能过严。是否保留该严格度由标尺 owner 定；若保留，须在 spec 写明「禁止任何净零催化闭环」是有意设计，避免实现者误以为写错。
+
+其余本轮交付（终局/早期/机制/兼容/数值 impl spec、测试 ASSERT 与实机回归分界）与我既有口径一致，无新增冲突。
