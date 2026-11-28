@@ -22,6 +22,7 @@
 - `cap`：long = 0.1 × M（硬规则 B 的 10% 红线）；
 - `version`：int，便于后续迁移。
 - `motherGeneration`：int，**母种世代与 N 同层存 WorldSavedData**（审查 §17 对终局星门岗的必改项 / TC-PERSIST-04）。若只存单机 TE，拆机重建即可刷新世代、绕过供给层第二道约束，故禁止本地化。
+- `catalystLedger`：按催化剂类型的**全服收支账**（每类 `minted` / `consumed` 两个 long，随每次配方在权威层原子更新）。审查 §18 对早期生物岗的必改项：多台机器互供菌株载体/酶/biomass 时，**单台净消耗不等于网络净消耗**，k>1 是否真净消耗（c>0）必须以本账判定，不能只看单机 `bioCatalystLife`（后者仅作 UI/快速拒绝）。支撑测试岗 TC-GATE-SUPPLY 扩为网络级审计。
 
 本地 TE（`saveNBTData/loadNBTData` 追加自有键，先 super）：
 - `bioTotalProduced`：long，单机累计产出（仅显示/快速拒绝）；
