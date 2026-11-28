@@ -1,4 +1,4 @@
-# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.5）
+# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.6）
 
 - 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」与「自循环」指令（Source Event `84aabda5` / `31eda70e`），把 `reports/endgame-gate.md` v2.0 §9 的实现级 spec 再推进到**编译岗可直接落码的粒度**。本文件只写方案与签名意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
@@ -7,6 +7,7 @@
 - **修订 v1.3（自循环·配置键映射）**：新增 §10.4 配置键权威映射，把灌流/矿化/奇点参数对齐 balance-impl §2.2/§5.3 的 `balance.<域>.<字段>` 权威键（env/thermal/tick/gate/map），杜绝编译岗另造键名；灌流/矿化专有参数 balance §5.3 尚未给键名者保持【待测】留槽。数值与签字口径不变。
 - **修订 v1.4（自循环·§24 缺口对账）**：①配方类别注册 key 权威格式钉为 `gtnhbiotech.recipes.<name>`（compat `eef3609a`，避免缺 `.recipes.` 段）；②按审查 §24② 补强 decay/purge：decay 仅 RUNNING 态推进、FAULT_CONTAMINATION 停机 + 可断言 CONTAMINATION_HALT、purge 显式恢复回 IDLE（双刃）、活性 0 可恢复非死锁——对齐中期岗 3da6f8e 与机制岗 §10.3，避免无条件衰减缺口在终局机重演。数值与签字口径不变。
 - **修订 v1.5（自循环·数值键回填）**：§10.4 灌流/矿化专有参数由数值岗 commit `6b2ded8` 补齐权威键（`balance.perfusion.*` / `balance.biomineral.*`），替换原「待测留槽待补」行；§5.4 反换皮行 `stopWithReason` 改为可断言 `CONTAMINATION_HALT`（对齐 §5.3/§6 与审查 eed4c619 口径）。全标待测，数值与签字口径不变。
+- **修订 v1.6（自循环·key 字面串定稿）**：compat `d07a1a1a` 指出 endgame 未给字面串、由其推填；为避免驼峰字段名与全小写 key 混淆（mid `bioressubstitution` 陷阱），§3 补齐我五类配方的全小写权威 key 字面串 `gtnhbiotech.recipes.perfusion/.biomineral/.ecoproliferation/.nanoassembly/.biocryo`，供 ASSERT-NAME-04 / TC-REG-06 直接填期望、不再推填。数值与签字口径不变。
 - 来源与基线：`reports/endgame-gate.md` v2.0（三机 spec 卡 + §9）、`reports/tech/framework-spec.md`（包结构/命名/接口最小方法集/ID 台账）、`reports/tech/spec-budget-and-tick.md`（分频/持久化/权威层/motherGeneration/catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6.1/§14.2/§17/§18、`reports/mid-metallurgy-impl.md`（实现稿格式参照）。
 
 ---
@@ -42,7 +43,7 @@ api/                              // 编译岗发布，本岗只实现不新增�
 |---|---|---|
 | MTE ID | `PERFUSION_LUV=29040`、`PERFUSION_UV=29041`、`BIOMINERAL_UHV=29042`、`BIOMINERAL_UEV=29043`、`SINGULARITY_UIV=29044`、`SINGULARITY_UMV=29045`、`SINGULARITY_UXV=29046`、`NANOASSEMBLY_UIV=29047`、`BIOCRYO_UHV=29048` | `registry/BioTechMTEIDs`，启动期 dev 断言重复抛错；29049–29069 预留 |
 | 机器注册名 | `gtnhbiotech.machine.perfusionreactor.<tier>` 等（§9.1 表） | 经 `IBioMachineFactory.register(id,tier,Supplier)` 走台账 |
-| 配方类别 | `perfusionRecipes` / `biomineralRecipes` / `ecoProliferationRecipes` / `nanoAssemblyRecipes` / `bioCryoRecipes` | `BioTechRecipeMaps` 静态字段；**注册 key 权威格式 `gtnhbiotech.recipes.<name>`**（对齐已落码 `gtnhbiotech.recipes.seedcracking` / `.compost`，compat `eef3609a`：禁写成 `gtnhbiotech.<name>` 缺 `.recipes.` 段），唯一 key、不注入 GT5U/BW/TST/GTNL map（TC-REG-06） |
+| 配方类别 | `perfusionRecipes` / `biomineralRecipes` / `ecoProliferationRecipes` / `nanoAssemblyRecipes` / `bioCryoRecipes` | `BioTechRecipeMaps` 静态字段；**注册 key 权威字面串（全小写）**：`gtnhbiotech.recipes.perfusion` / `.biomineral` / `.ecoproliferation` / `.nanoassembly` / `.biocryo`。注意字段名驼峰 ≠ key 字面串（compat `d07a1a1a` 拼写陷阱：mid `bioreSubstitutionRecipes` 字段对应全小写 `gtnhbiotech.recipes.bioressubstitution`），ASSERT-NAME-04 / TC-REG-06 按此全小写字面串填期望、不按字段名拼；禁写成 `gtnhbiotech.<name>` 缺 `.recipes.` 段，唯一 key、不注入 GT5U/BW/TST/GTNL map（TC-REG-06） |
 | 流体 | `gtnhbiotech.fluid.nutrientsolution`、`wastemetabolite`、`bioslurry`、`ionicliquor`、`superfluidcoolant` | `gtnhbiotech.fluid.<name>`，禁 `item.`、禁省略 `fluid.` |
 | 物品 | `gtnhbiotech.item.biomassconcentrate`、`biomineralcatalyst`、`motherseed`、`livingwafersubstrate`、`biopolymerprecursor` | `gtnhbiotech.item.<name>` |
 
