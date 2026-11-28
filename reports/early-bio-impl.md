@@ -39,7 +39,8 @@ integration/cropsnh/
 |---|---|---|
 | MTE ID（early 子段 29000–29019） | 裂解机 `29000/29001/29002`(LV/MV/HV)、发酵仓 `29003/29004`(ULV/LV)、浸种台 `29005/29006`(ULV/LV)、育种加速舱 `29007/29008/29009`(LV/MV/HV)、酶解釜 `29010/29011`(MV/HV)、浸出槽 `29012`(HV) | `registry/BioTechMTEIDs`，启动期 dev 断言重复 ID 抛错；`29010–29012` 原为中期旧占位号，其已改 29020–29022 释放，仍须 BASE 扫描确认空闲 |
 | 机器注册名 | `gtnhbiotech.machine.seedcracker.<tier>` 等六类 | 经 `IBioMachineFactory.register(id,tier,Supplier)` 走台账 |
-| 配方类别 | `seedCrackingRecipes`/`compostRecipes`/`soakingRecipes`/`breedingBoostRecipes`/`enzymaticRecipes`/`bioleachRecipes` | `BioTechRecipeMaps` 静态字段，唯一 key，不向 GT5U/BW/TST/GTNL map 注入 |
+| 配方类别 | 字段名 `seedCrackingRecipes`/`compostRecipes`/`soakingRecipes`/`breedingBoostRecipes`/`enzymaticRecipes`/`bioleachRecipes` | `BioTechRecipeMaps` 静态字段，唯一 key，不向 GT5U/BW/TST/GTNL map 注入 |
+| 配方 key 字面串（权威 `gtnhbiotech.recipes.<name>`） | `gtnhbiotech.recipes.seedcracking`、`gtnhbiotech.recipes.compost`（已落码 `BioTechRecipeMaps.java`）、`gtnhbiotech.recipes.soaking`、`gtnhbiotech.recipes.breedingboost`、`gtnhbiotech.recipes.enzymatic`、`gtnhbiotech.recipes.bioleach`（后四类待编译岗新增，按同格式、勿另造）；purge 类别见 §16.2 | 兼容岗 ASSERT-NAME-04（commit e49410c）按此核对；对齐前不以旧值填断言 |
 | 流体（`gtnhbiotech.fluid.<name>`） | `nutrientsolution`、`biogas`、`bioleachate`、`bioethanol`、`lacticacid`、`ligninphenol`、`sugarsolution` | 禁 `item.` 前缀、禁省略 `fluid.`（权威 §3.2，afff269/f0dfd3b） |
 | 物品（`gtnhbiotech.item.<name>`） | `bioOil`、`bioProteinMeal`、`bioFiberPulp`、`bioStrainCarrier`、`compost` | 全前缀写法；`early-bio.md` §3.1 的简写以此为准 |
 
