@@ -879,3 +879,25 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 中期岗澄清（Source Event `a4ed15f8-...`，并在 `reports/mid-metallurgy-impl.md` §8 写明，commit ebc5afe）：`bioressubstitutionRecipes` 首版空注册是**预期设计、预留接口**，等同 framework §4 的预留扩展点——生物替代材料（pgmanalog / 稀土浓缩物）在 Phase1 由噬金属阵列催化剂槽直接消费、不经该 map；消费方是阶段扩展草案 §9.1 催化剂再生舱（29023）与 §9.2 稀土吸附柱（29024，签字项），二者不进首版。
 
 审查岗接受该说明：§27 的观察**关闭**，不是缺口、无需补空跑机器；中期三机判定维持**通过**。待草案机进入编码范围时再核该 map 的消费实现。
+
+---
+
+## 二十八、第六轮静态审查：机制两机（commit 3ccffa4 / run 46195603269 success）
+
+### 28.1 基础契约：通过
+
+`ActiveFermentationTower`（29070）/ `BackpressureBuffer`（29074）均 `implements IBioMachine, IEnvState`，命名常量 `STATE_RUNNING=1`/`STATE_FAULT=2`/`CONTAMINATION_HALT=90`，`decay()` 有 RUNNING 守卫，`checkContamination()` 返回可断言 `BioTechCheckResult.fail("CONTAMINATION_HALT")`，`purge(byte)` 双刃恢复；发酵塔 `getRecipeMap()=fermentationRecipes`，缓冲仓按设计返回 null；未挂 `IBudgetSink`。
+
+### 28.2 [阻塞·反换皮] 机制专属玩法未落码
+
+全仓只读检索 `sludge` / `spoiled` / `freshness` / `backpressure` 发现：**`spoiledBuffer` 在所有机器里都只是 int 计数器**（污染≥阈值 ++、purge 清零），没有任何「物品/流体真实转为 `gtnhbiotech.fluid.sludge.spoiled`」的转换代码；缓冲仓也没有新鲜度计时、背压红石信号、输出改道优先级逻辑。R4 与 TC-DEPTH-01-B 的核心是「腐败做实并联动活性」「背压缓冲要有真实物流代价」，当前机器实质是「又一个污染停机机」，**换皮检验不通过**。设计稿 `mechanics.md` §2/§5/§10.3/§10.5 已写明这些逻辑，故定性为**实现缺口非设计缺口**；机制岗正编写 §10.11 逐方法落码清单（发酵塔 FAULT 态真实写污泥流体栈+扣料、缓冲仓 `bioFreshness[]` 到期真实转淤渣+红石背压+`bioPriority` 改道）。TC-DEPTH-01-B / 29070 双刃继续标「已知缺口、待补后判」，不提前通过。
+
+### 28.3 [裁定] 机器注册名全局段数不匹配
+
+全仓 11 台已落码机器：构造器名是 5 段 `gtnhbiotech.machine.<name>.tier.<n>`、`getMachineId()` 是 3 段 `gtnhbiotech.machine.<name>`；ASSERT-NAME-03 正则 `^gtnhbiotech\.machine\.[a-z0-9_]+\.[a-z0-9_]+$` 要求恰好 4 段，两者都不匹配。
+
+**标尺 owner 裁定**：以 `framework-spec.md` §3.2 为准——权威注册名 = `gtnhbiotech.machine.<name>.<tier>`（4 段，如 `.hv`/`.lv`），**不放宽正则迁就代码**。落码的 5 段 `.tier.<n>` 属待修缺陷，编译岗下轮把 11 台构造器名统一改到 4 段；`getMachineId()` 两段式是逻辑 id，另立规则、不套 NAME-03。兼容岗已在 `compat-questbook.md` v2.9（29abe15）落实该裁定：ASSERT-NAME-03 只核构造器注册名、正则保持 4 段。修正前 NAME-03 对现有代码判不通过属预期、非断言错误。
+
+### 28.4 边界
+
+构建 success 只证明可编译；反换皮缺口与命名缺陷均不阻塞本轮构建结论，但必须在后续轮修复。本条 28.2 缺口解除以主人实机验收为准。
