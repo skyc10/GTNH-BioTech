@@ -1,4 +1,4 @@
-# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v3.0，记录审查后静态缺口判据）
+# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v3.1，修复验收点与配方 key 权威格式）
 
 - 作者：GTNH 测试
 - 日期：2026-11-29
@@ -850,3 +850,11 @@ N 作用域已终裁为**全服/全周目累计**、权威层为世界级持久�
 ### 34.3 TC-BUILD-01 判据加严：确认注册确实触发
 
 LinkageError 软守卫让冒烟测试在无 GT5U/CropsNH 环境下通过。TC-BUILD-01 在**真实 2.9.0 整合包**须确认**注册确实触发**（不只是不崩溃），不得把软守卫当成「依赖缺失也能跑」。
+
+---
+
+## 35. v3.1 追加：缺口定性、修复验收点与配方 key 格式（自循环第 7 轮）
+
+- **§24②定性**：经机制岗/审查岗复核，purge 缺口是**实现缺口、非设计缺口**——设计稿状态机已定死（§10.2 NBT 键 / §10.3 decay+purge 双刃 / §10.5 转移表 / §10.9 验收打勾），编译岗照稿落码即可；测试岗「已知缺口、待修复后判、实测留空」的处置正确，不改判据。
+- **TC-DEPTH-01-B 修复验收点**（中期岗 impl §6.1，commit `3da6f8e`）：修复版须满足——decay 仅 RUNNING 态推进（非无条件）；污染超阈值转 `FAULT_CONTAMINATION` 停机、checkRecipe 返回可断言 `BioTechCheckResult(CONTAMINATION_HALT)`、UI 可读原因；purge 为显式恢复入口、降杂菌同时降活性（双刃）、成功后回 IDLE；活性 0 只令速度增益归零且**可恢复**、非不可逆死锁。**四者齐备才把「已知缺口」标记解除并判通过**。
+- **配方类别 key 权威格式**：已落码 `BioTechRecipeMaps.java` 的 key 为 `gtnhbiotech.recipes.seedcracking` / `gtnhbiotech.recipes.compost`，即权威式 **`gtnhbiotech.recipes.<name>`**。机制稿早期 `gtnhbiotech.fermentation` 等缺 `.recipes.` 段，须按权威式补段；TC-REG-06 核对类别 key 时按此格式，对齐前不以旧值填断言。
