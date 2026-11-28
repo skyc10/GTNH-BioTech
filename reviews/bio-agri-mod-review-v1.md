@@ -517,7 +517,7 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 - (a) 下移窗口使保底覆盖更早区间（如 `[s0,28]`），并按新区间重算「严格劣于 Synthesizer」不等式；或
 - (b) 把 G/GI 判据改为只考核 24→28 区段，并明确 1→24 仍走常规杂交、不在减负承诺范围。
 
-对齐前 TC-BEED-INFERIOR 的「25/25/25 <50%」不得判通过。
+对齐前 TC-BREED-INFERIOR 的「25/25/25 <50%」不得判通过。
 
 认可部分：`Δ(s)=γ·2^s`、`C(S;s0)=γ·(2^S−2^s0)`、软上限 28、只救 Resistance、`c=0` 否决、`N_max` 与供给层取严。γ=1e−4 示例下 24→28 约 2.52e4 UUM > HV Synthesizer 的 10650，严格更贵成立（按每性状点归一化差距更大）；γ / τ 留待实测锁定。
 
