@@ -1,4 +1,4 @@
-# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v1.4，补版本来源行号与权威 modid）
+# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v1.5，新增主题设计到实机用例映射）
 
 - 作者：GTNH 测试
 - 日期：2026-11-29
@@ -558,3 +558,36 @@ N 作用域已终裁为**全服/全周目累计**、权威层为世界级持久�
 ### 18.5 命名权威值（避免 TC-REG 误判）
 
 编译岗指出模板落地后 `gradle.properties` 权威值为 `modId = gtnhbiotech`、`modGroup = com.skyc10.gtnhbiotech`（framework-spec.md，commit a20b3db）。兼容清单中早期 `gtnhmod.` 前缀为占位，TC-REG-06/07 一律按真实 modid 核对，不按占位前缀判定。手册 §4.8 已同步。
+
+---
+
+## 19. v1.5 追加：主题设计 → 实机用例映射（2026-11-29）
+
+来源：早期生物 reports/early-bio.md（commit 06cdd53）、中期冶金 reports/mid-metallurgy.md（commit ef41b23）、终局星门 reports/endgame-gate.md（commit 160db9a）、数值平衡 reports/balance.md（commit ea228cf）。三岗机器已填 spec 卡八项，本岗按机器扩展 §7 用例库，**分期验收判据不变**。
+
+### 19.1 按主题挂接用例
+
+| 主题 | 机器（MTE） | 挂接用例 | 专项判定 |
+|---|---|---|---|
+| 早期生物 | 堆肥发酵仓 / 种子裂解机 / 浸种台 / 育种加速舱等六台（子段 **29000–29019**） | TC-P2-01、TC-SEED-01/02、TC-SEED-SUPPLY-01..03、TC-BREED-BACKEND、TC-BREED-INFERIOR、TC-REG-07 | 裂解机把失败高属性种子变资源；育种走受控扩展、严格劣于 Synthesizer；**启动期加扫 29000–29019 子段占用** |
+| 中期冶金 | 噬金属菌株阵列 29010/29011、微藻固碳光反应器 29012 | TC-P1-02、TC-COMP-01、TC-REG-06、TC-SPEC-01 | 产物为全新生物螯合浓缩液，**不直出金属/稀土**；`k=1` 无复用倍率；不注入 Platline/Monazite 原版配方池 |
+| 终局星门 | 灌流反应器 / 生物矿化矩阵 / 生态奇点增殖炉（愿景） | TC-P3-01、TC-COMP-02（BioVat 液位对照）、TC-GATE-M-CALC、TC-GATE-MULTI、全套 TC-GATE-* | 灌流双环对照卡 50% 液位基线；矿化只出全新生物基长效催化剂，**不碰 Radox/Naquadah/Naquadria/Neutronium**；生态奇点严格套 R2 闸门、M 按单一最严资源 |
+
+### 19.2 数值平衡参数 ← 实机用例（闭环）
+
+数值平衡岗交付的是**参数化曲线族**，未填绝对数值（守 §14.3）。其待测参数由本岗下列用例产出，**不得由任一方自行填估算值**：
+
+| 待测参数（balance.md） | 产出用例 |
+|---|---|
+| 完整 M、单一最严资源 | TC-GATE-M-CALC（脚本递归，禁用 M=1000 演示值） |
+| G/GI 实测基线、减负幅度 | TC-G-01'（三档）、TC-G-02、TC-GI-PATCH |
+| `γ`/`τ`（边际成本、时间系数）、保底窗口 [24,28] | TC-BREED-INFERIOR、TC-G-02（严格劣于 Synthesizer 的量化对照） |
+| 三维系数 ρ 上限（产出/速度/寿命窄幅加成） | TC-SEED-01 单调性测试（三组属性对照） |
+| 各机器 `t/q/k/x/c`、EU/t | TC-COMP-01、TC-TPS-01 S1/S2、TC-GATE-* |
+
+> 待对齐项 `V(v)=8·4^v` 电压带由编译岗核；`γ/τ`、保底窗口、三维 ρ 由审查/测试按实测收敛，**未实测前保持待测**。
+
+### 19.3 需签字项不进入测试推进
+
+「帮减星门前置」（QFT 催化剂 / Radox 电路产能 / 热锭冷却）、终局产品、UIV–UXV 非承诺愿景，以及「每玩家/可配置预算池」均属**需主人签字**，本岗既不编排测试用例也不推进实机验证；相关机器只测已批准范围内的功能与闸门。
+
