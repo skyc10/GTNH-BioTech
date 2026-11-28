@@ -77,6 +77,10 @@ src/main/java/...           src/main/resources/mcmod.info, LICENSE
 | StructureLib | 1.4.47 | 同上；Maven 确认 |
 | NotEnoughItems | 2.8.171-GTNH | modpack README 2.9.0 mod 表 |
 
+**tag 复核**：调研岗按 2.9.0 精确 tag 复核上述锁定版全部成立，无需返工（CropsNH 2.0.140 = commit `db0a9936bd`，2026-10-19；GT5U 5.09.54.265 的 EIG/BioVat 行为一致）。见 `reports/research/` 新增「六·补」节，commit `99543f6`。
+
+**JRE 待核**：JDK 25 + Jabel 产 J8 字节码按官方规范采纳，不自改构建；测试岗 TC-BUILD-01 起档时记录实际 JRE，确认能加载 J8 字节码（高版本 JVM 一般向后兼容，风险低，方案阶段不下结论）。
+
 Maven 坐标格式：`com.github.GTNewHorizons:<artifact>:<version>:dev`；例：
 `compileOnlyApi("com.github.GTNewHorizons:CropsNH:2.0.140:dev")`。
 来源：
