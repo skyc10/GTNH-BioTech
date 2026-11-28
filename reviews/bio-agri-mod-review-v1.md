@@ -1019,3 +1019,17 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 根因：核了通用契约（接线/扣料/构建）就判通过，**漏核各机专属断言**。累计四次：§5/§19/§25 产出假阳性、§29 c6b04c1 修复假阳性、§29·补2 配方注册 API 与流体输出漏核、本次专属断言漏核。教训更新为：判定须同时核实——①调用点与正确 API 形态；②物品与流体两类输出；③各机专属断言（反换皮/产出符合 spec）；④对应提交构建 success。四者缺一不可。
 
 **边界**：构建 success ≠ 实机可跑。TC-DEPTH-01-A / TC-P1-02 对该两机当前不过，补码并经构建 success 后转实机验收，最终以主人按手册实测为准。
+
+---
+
+## 三十一·补 §31 两机缺口的构建闭合（微藻通过 / 矿化通过）
+
+按「调用点 + 构建 success」双核实，§31 判「专属断言不过」的两机现均已闭合：
+
+1. **微藻两机（29022/29073）→ 改为通过**。`checkRecipe`（AlgaePhotoReactor 166–179 行）新增 `getFillableStack()` 读 CO₂/氨气流体口，`gas == null || gas.amount < 10` 即 `DID_NOT_FIND_RECIPE`（产量归零），`bioGasFed` 硬门控到位；`produceOutput()` 改产 `BioTechItems.biomassRefined`，不再产通用 bioProtein。构建 commit `f644acd` / run `46203225092` **success**。TC-DEPTH-01-A 代码层 + 构建双重闭环。
+2. **矿化机（29042）→ 改为通过**。`BioTechItems.biomineralCatalyst`（`gtnhbiotech.item.biomineralcatalyst`）已注册，`BioTechConfig` 已有 `balance.biomineral.*` 四权威键（crystalRate/defectBase/lifeBase/lifeDefectK），`BiomineralMatrix.produceOutput()` 已改产 `biomineralCatalyst`，count 由 `crystalRate·activity/(100+defects·10)` 计算，结晶/缺陷模型真进产出。构建 commit `b07d153` / run `46203718923` **success**（曾一度 cancelled，后重跑成功）。
+3. **purge 入口**：全 13 台环境机 purge 接 `BioTechConfig.purgeMode` 配置变更触发（1 轻 / 2 深），不再是孤儿方法（随 f644acd 构建 success）。
+
+§31 的「基础契约过、专属断言不过」更正至此收敛为「全部代码层闭环 + 构建 success 确认」；§31.4 记录的第四次误判轨迹保留不掩盖——本次正是靠「逐机专属断言也纳入核实」才闭合。
+
+**边界**：构建 success ≠ 实机可跑。TC-DEPTH-01-A / TC-P1-02 相关两机转入实机验收排队，最终以主人按手册实测为准。签字项始终未碰。
