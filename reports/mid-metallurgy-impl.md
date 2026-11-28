@@ -40,7 +40,7 @@ api/（由编译岗发布）
 ## 4. 接口映射（framework §4 最小方法集）
 | 机器 | 实现接口 | 方法语义（实现意图） |
 |---|---|---|
-| 噬金属阵列 EV/IV | `IBioMachine`, `IEnvState` | `getMachineId()` 返回注册名；`getTier()` 返回 EV/IV；`getRecipeMap()` 返回 `metallophageRecipes`；`getTickPeriod()=20`；`getActivity()/getContamination()/decay()` 见 §6 |
+| 噬金属阵列 EV/IV | `IBioMachine`, `IEnvState` | `getMachineId()` 返回注册名；`getMachineTier()` 返回 EV/IV（勿写 `getTier()`，已落地 IBioMachine 签名为 getMachineTier）；`getRecipeMap()` 返回 `metallophageRecipes`；`getTickPeriod()=20`；`getActivity()/getContamination()/decay()` 见 §6 |
 | 微藻反应器 EV | `IBioMachine`, `IEnvState` | `getRecipeMap()` 返回 `photobioreactorRecipes`；`getTickPeriod()=20`；`IEnvState` 附带热惯性状态（见 §7） |
 | 生物替代材料 | 无（物品/流体） | 经 `bioreSubstitutionRecipes` 注册；`IBudgetSink` 本版不挂（k=1） |
 > 本岗三机均 k=1，不实现 `IBudgetSink.tryConsume`；若未来引入 k>1，须按 spec-budget-and-tick 走 `catalystLedger` 网络级判定后补挂，不自行决定。
@@ -166,14 +166,16 @@ onPostTick(base, aTick):
 
 > 硬规则 A/B 常量（10% 红线、软上限 28、保底窗口 [24,28]、V(v)=8·4^v、分频 20/100）属 balance §3 全局表，本岗不重复定义、只引用。稀土吸附柱(29024)后段配方为签字项，不写配置键。
 
-## 10.6 k=1 净零催化剂问题的中期设计输入（供审查 §20 裁定，非本岗定案）
+## 10.6 k=1 净零催化剂：审查 §21 终裁已下（本岗对账，无需豁免）
 
-> 审查 §20 第三问：硬规则 B「每类催化剂消耗严格大于产出」对 k=1 机器（催化剂净零但真实消耗生物质、非永动机）可能过严。本岗作为 k=1 机器的主题 owner，给出**具体设计事实**供标尺 owner 裁定；本岗不自行决定规则放宽或保留。
+> **裁定（审查 §21，报告 §21，commit 0122641）**：硬规则 B 改为**非严格不等式 + 供给上限**——每类催化剂全服累计 `Σminted ≤ Σconsumed + S`（S 为供给层唯一/硬门控来源发放总量、世界级有上限）；净零闭环（minted==consumed、S=0）**通过**，净正来源（minted>consumed+S）**拒绝**；严格式 `Σconsumed > Σminted` 降为审计告警、不作拒绝闸门；`externallySeeded` 不再需要；拒绝须返回可断言 `CheckRecipeResult`（不用 require 抛异常）。
+>
+> 本岗作为 k=1 机器 owner 对账：我方 Phase1 三机 k=1、载体/藻种一次性净消耗、不进 catalystLedger、无催化剂铸造，本就落在「通过」侧，**无需豁免、不改 k=1 口径**；草案 §9.1 再生舱若有催化剂铸造，须满足 `Σminted ≤ Σconsumed + S` 且 pgmanalog 只来自供给层。以下为当时提交的设计事实，保留作裁定依据；结论以本段裁定为准。
 
 1. **Phase1 三机（噬金属 EV/IV、微藻 EV）根本不进 catalystLedger**：k=1、不挂 `IBudgetSink`、不铸造/不回收任何账本催化剂。它们每批**净消耗实物配方输入**（菌株载体 `straincarrier.*`、藻种 `algaestrain` 均为批次消耗且不可复用），产出为全新中间体/生物基物品。因此 `sum_consumed > sum_minted` 对其**根本不适用**——既无 minted 也无净零催化闭环，不存在被 §20 规则误伤或绕过的问题。
 2. **与 k>1 永动机的区分点在于「账本催化剂是否净增」**：k>1 若催化剂可复用（c=0）才是永动机，须靠 `catalystLedger Σminted/Σconsumed` 网络级拦截；k=1 机器的载体/藻种是**一次性配方耗材**（随配方被消耗、不返还、不可复用），无「可复用催化剂」这一对象，故无永动机风险面。建议标尺区分口径落在「是否铸造并净增账本催化剂」，而非「k 是否等于 1」——这样 k=1 耗材机与 k>1 复用机语义清晰、可判定。
 3. **唯一账本相关对象在草案 §9.1**：催化剂再生舱会把废载体/低阶酶再生为 `biocatalyst.pgmanalog`（铸造新催化剂）。本岗已限定「净消耗低阶酶+稀缺生物质、`κ_bio<κ_orig`、再生寿命天花板逐次递减」，即**产出催化价值严格低于投入**，且 pgmanalog 只在我方机器催化槽消费、禁入原版 PGM 配方。若审查裁定「有意禁止任何净零催化闭环」，本岗可在此基础上把再生改为**严格净消耗**（每次再生额外销毁一份不可再生的稀缺生物质、`sum_consumed > sum_minted` 对 pgmanalog 成立），无需改 Phase1 三机。
-4. **结论边界**：本岗 Phase1 三机不受 §20 规则影响、无需放宽；草案再生舱按审查最终裁定调整（保留严格净消耗或按 k>1/k=1 区分规则实现）。本段仅为设计输入，规则由审查岗（标尺 owner）定夺，编译岗在结论前不按宽松解释落地。
+4. **结论边界（已闭环）**：审查 §21 已终裁，本岗 Phase1 三机落在通过侧、无需放宽；草案再生舱按 §21 非严格不等式 + S 记账实现，编译岗按终裁落码。本段历史设计事实保留作依据，不再有未决口径。
 
 ## 11. 待实测/待测参数（交数值岗与测试岗）
 1. 三机 EU/t、吞吐、并行度、配方 q₁/q₂/q₃、催化寿命（草案值见 §5.2，全标待测）。
