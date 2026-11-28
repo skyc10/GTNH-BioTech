@@ -126,6 +126,15 @@
 | 状态 | success |
 | 内容 | 机制微藻光反应器 29073（`gtnhbiotech.recipes.algaephoto`）、终局生物矿化矩阵 UHV 29042（`gtnhbiotech.recipes.biomineral`），各含 RUNNING 守卫、输入扣料、专属产出与污染停机契约 |
 
+## 第十二轮构建（微藻气门控 + purge 配置入口）
+
+| 项 | 值 |
+|---|---|
+| 提交 | `f644acd`（main） |
+| Run ID | `46203225092` |
+| 状态 | success |
+| 内容 | 注册 CO₂/氨气流体；两台微藻机加 `getFillableStack()` 气体硬门控（断气不产出）并产 `biomass.refined`；全 13 机 purge 走 `balance.env.purgeMode` 配置变更触发 |
+
 ## 边界声明
 
 **jar 构建成功 ≠ 实机可跑**。最终验证以主人在 GTNH 2.9.0 存档中按 `reports/testing/实机测试操作手册.md` 回填的数据为准。本机全程未编译、未 PR、未改分支、未装依赖。
