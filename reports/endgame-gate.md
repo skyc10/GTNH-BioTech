@@ -202,7 +202,7 @@ R2 公式（审查 §2）：`N < 0.1·M / ((k−1)·x − c)`
 | `MTMNanoAssemblyMatrix` | UIV `29047` | `gtnhbiotech.machine.nanoassemblymatrix.uiv` | `IBioMachine` | 愿景（过程辅助） |
 | `MTMBioCryoSink` | UHV `29048` | `gtnhbiotech.machine.biocryosink.uhv` | `IBioMachine`, `IEnvState` | 愿景（过程辅助） |
 
-> 29049–29069 预留给 tier 扩展/未来机，占号前先查 framework-spec §3.1 台账；dev-only 断言重复 ID 抛错。上一节写的 `MTEM perfusion` 为占位名，实现期统一为 `MTMPerfusionBioreactor`（命名风格对齐 CropsNH `MTE...`）。
+> 29049–29069 预留给 tier 扩展/未来机，占号前先查 framework-spec §3.1 台账；dev-only 断言重复 ID 抛错。类名统一采用 `MTE...` 前缀（对齐 CropsNH 命名风格），灌流主机即上表 `MTMPerfusionBioreactor`。
 
 ### 9.2 接口→方法映射（照 framework-spec §4 最小方法集，不写实现）
 
