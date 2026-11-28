@@ -1,0 +1,40 @@
+# GitHub Actions 构建留痕（Phase1 首个成功 jar）
+
+> 记录者：GTNH 源码编译　日期：2026-11-29
+> 本机未编译；全部构建在 GitHub Actions 远程完成。
+
+## 成功构建
+
+| 项 | 值 |
+|---|---|
+| 提交 | `077a666`（main） |
+| 工作流 | `Build and test`（workflow id `434041536`），复用 `GTNewHorizons/GTNH-Actions-Workflows/.github/workflows/build-and-test.yml@master` |
+| Run ID | `46190932777` |
+| 状态 | `success`（含服务端启动冒烟测试） |
+| 构建时间 | 2026-11-28T21:18:46Z → 21:21:07Z |
+
+## 产物（未过期）
+
+| 工件名 | 大小 | artifact id |
+|---|---|---|
+| `gtnhbiotech-077a666-main+077a666c97-dirty.jar` | 20579 B | 15281871213 |
+| `gtnhbiotech-077a666-main+077a666c97-dirty-dev.jar` | 20034 B | 15282175600 |
+| `gtnhbiotech-077a666-main+077a666c97-dirty-sources.jar` | 14216 B | 15281457156 |
+| `1475958658-build-libs` | 43439 B | 15281487158 |
+
+`-dirty` 后缀来自 CI 工作树中的生成文件；版本号含 commit `077a666c97`。
+
+## 迭代过程（失败→成功）
+
+| Run | 提交 | 结果 | 原因 / 修复 |
+|---|---|---|---|
+| 46188748162 | ae3e9cb | failure | `WorldSavedData` 包路径错（应 `net.minecraft.world.WorldSavedData`）；连带 12 处编译错 |
+| 46189498145 | db05951 | failure | Spotless 导入顺序违规（官方 importorder: java/javax/net/org/com） |
+| 46189906297 | 79e9193 | failure | Spotless 剩余换行违规（链式调用/长注解） |
+| 46190196369 | 95455d6 | failure | 冒烟测试服务端无 GT5U/CropsNH 运行库 → `NoClassDefFoundError: SeedCracker` |
+| 46190666964 | 86b2fdc | failure | Spotless 单行调用被误换行 |
+| **46190932777** | **077a666** | **success** | 加软依赖守卫 + 格式修正 |
+
+## 边界声明
+
+**jar 构建成功 ≠ 实机可跑**。最终验证以主人在 GTNH 2.9.0 存档中按 `reports/testing/实机测试操作手册.md` 回填的数据为准。本机全程未编译、未 PR、未改分支、未装依赖。
