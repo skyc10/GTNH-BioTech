@@ -62,6 +62,8 @@ class MetallophageArray extends MTEBasicMachine implements IBioMachine, IEnvStat
 - 三组股各一条配方，输出 `gtnhbiotech.fluid.biopgmconcentrate.pdpt/.rhru/.iros`，身份由**新输出流体 + 独立类别 key**唯一确定；不复用原版 map key。
 - 输入项（草案，**待测**）：`gtnhbiotech.fluid.bioleachate` × q₁、菌株载体 × n₁、中和剂/冷却水 × q₂；输出浓缩液 × q₃ + 废渣（可低阶再生菌株载体，禁止向上 bootstrap）。
 - 后段接入原版 Platline 产 Pd/Pt 等：仅作方案，**未签字不进 Phase1**（`mid-metallurgy.md` §8 冲突对照表）。
+- **产出须符合本机设计（对齐审查 §29 观察①）**：噬金属阵列产出必须是三组股 `biopgmconcentrate.pdpt/.rhru/.iros`，**不得**退化成通用 `bioProtein`（当前落码的通用产出视为实现偏差，需修）；微藻反应器产 `algaebiomass`/`algaeoil`/`culturemedium`/`straincarrier`。各机 `produceOutput()` 须按自身 spec 产出，不能所有机器共用同一通用产出。
+- **输入读取与扣料·物料守恒（对齐审查 §29 观察②，硬规则 A）**：`checkRecipe()` 须从输入总线/hatch 读取并**真实扣减**配方输入（`bioleachate` × q₁、菌株载体 × n₁、微藻侧的 CO₂/氨气/藻种等），产出由配方 + 内部状态共同决定，**禁止**产出仅由内部状态决定而不消耗输入——否则等于新产物无中生有、可无限刷，撞硬规则 A。若 Phase1 代表机定位为「状态演示、不接物料」，须在 spec 显式标注且**不得宣称可产出**（避免 TC-P1-02 假通过）；正式产出机必须接物料守恒。
 
 ### 5.3 逐 tick 逻辑（伪代码，体现分频与决策）
 ```
@@ -161,6 +163,7 @@ onPostTick(base, aTick):
 2. 落地 `MetallophageArray` 一台（单机骨架+I/O+分频+状态机+一组股配方），跑通 TC-P1-01/P1-02 骨架项；
 3. 复制到 IV 与微藻反应器，补 `IEnvState` 热惯性与光周期；
 4. 物品/流体注册与替代材料配方最后接；全程远程 CI 构建、产物与版本号留痕。
+5. **产出接线与配方注册为 Phase1 必做项（对齐审查 §29 系统性 blocking）**：上表 q₁/q₂/q₃、n₁ 等数量值可标「待测」，但「把实际配方条目注册进自建 RecipeMap（`BioTechRecipeMaps`）」与「覆写 `checkRecipe()` 或在 `onPostTick` 1Hz 相位调 compute 经输出总线产出（以 `state==RUNNING && !isFailed() && checkContamination()` 门控，FAULT 不产出）」**不可因数值待测而省略**——类别/方法存在不等于已接线，空 map 与孤儿 compute 方法属此轮全仓统一的产出缺口，编译岗须按此补齐三机产出路径。
 
 ## 10.5 dev-only 断言映射与配置键落位（自循环第三轮，供编译岗挂守卫）
 
