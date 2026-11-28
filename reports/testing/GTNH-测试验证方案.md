@@ -1,4 +1,4 @@
-# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v3.2，第二轮构建与 mint 绕过口留痕）
+# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v3.3，第三轮构建与 §25 修复闭环）
 
 - 作者：GTNH 测试
 - 日期：2026-11-29
@@ -866,3 +866,12 @@ LinkageError 软守卫让冒烟测试在无 GT5U/CropsNH 环境下通过。TC-BU
 - **第二轮工件留痕**：早期六台机（裂解机/发酵仓/浸种台/育种加速舱/酶解釜/浸出槽）已落码注册，commit `0c155c9` / run `46192396270` success，产物 `gtnhbiotech-0c155c9-main+0c155c92a4-dirty.jar`（30.8 KB），build-log.md（commit `9489335`）。TC-BUILD-01 工件登记更新为第二轮；构建成功≠实机可跑，仍需主人真实包加载验证。
 - **§25① mint() 绕过口留痕**：tryMint 原子化已解决，但公开 `mint()` 无闸门铸造入口仍在（当前无调用点、潜在绕过口），编译岗下轮删或改私有只经 tryMint。**TC-GATE-SUPPLY 加静态核对项**：确认不存在公开无闸门铸造入口；此项记「静态风险」，不作实机失败判据。
 - **§25② purge 未满足契约**：decay() 守卫是 `isFailed()` 而非 RUNNING 态、污染100前无可读失败态、checkRecipe 未返回 CONTAMINATION_HALT——TC-DEPTH-01-B 与 29070 双刃**继续「已知缺口、待补后判」，不提前通过**（与 §34/§16.1 一致，无口径变化）。
+
+---
+
+## 37. v3.3 追加：第三轮构建成功与 §25 修复闭环（自循环第 9 轮）
+
+- **第三轮工件**：commit `d56032d` / run `46192957567` success，产物 `gtnhbiotech-d56032d-main+d56032df5b-dirty.jar`（31.4 KB），build-log.md（commit `040c789`）。TC-BUILD-01 工件登记更新为第三轮；构建成功≠实机可跑，仍需主人真实包加载验证。
+- **§25① mint() 静态风险：编译侧已关闭**。审查岗只读复核确认公开无闸门 `mint()` 已删除，只剩只读 `canMint()` 与原子 `tryMint()`，绕过口关闭。TC-GATE-SUPPLY 的 mint() 静态核对项标「已关闭」（依据审查复核；该项本就不作实机失败）。
+- **§25② purge 契约：构建侧条件已齐备，实机缺口标记保留**。审查岗确认四台环境机已加 `machineState` RUNNING 守卫、`CONTAMINATION_HALT=90`、可断言 `checkContamination()`/`BioTechCheckResult.fail("CONTAMINATION_HALT")`、purge 后恢复、污染停机失败态可在阈值前读取——§16.1 四条件在代码层齐备。**但按协调员与审查岗口径：TC-DEPTH-01-B / 29070 双刃的「已知缺口」是否解除，以主人实机验收为准，不因构建成功自动解除**；手册补注「构建侧已具备契约条件，待实机判」。
+- 非阻塞提示：`machineState != 1` 为魔法数字，建议后续命名常量 STATE_RUNNING；不影响本轮验证。
