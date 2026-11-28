@@ -3,22 +3,26 @@ package com.skyc10.gtnhbiotech.data;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.skyc10.gtnhbiotech.api.BioTechCheckResult;
+
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 
 /**
- * World-level authoritative state (hard rule B). Local TE NBT is only for UI / fast rejection.
- * Fields mirror reports/tech/spec-budget-and-tick.md section 2.
+ * World-level authoritative state. Implements review section 21:
+ * sum(minted) <= sum(consumed) + S, where S is the hard-gated supply-layer total.
  */
 public class BioTechSaveData extends WorldSavedData {
 
     public static final String KEY = "gtnhbiotech_budget";
+    public static final int DATA_VERSION = 1;
 
     public long used = 0L;
     public long cap = 0L;
-    public int version = 1;
+    public long supplyGranted = 0L;
+    public int dataVersion = DATA_VERSION;
     public int motherGeneration = 0;
 
     /** catalyst type -> {minted, consumed} */
@@ -42,12 +46,33 @@ public class BioTechSaveData extends WorldSavedData {
         return data;
     }
 
-    /** Atomic check-and-consume. Call only on the server main thread. */
-    public synchronized boolean tryConsume(long amount) {
-        if (amount < 0 || used + amount > cap) return false;
+    /** Atomic check-and-consume; no exception on rejection. */
+    public synchronized BioTechCheckResult tryConsume(long amount) {
+        if (amount < 0) return BioTechCheckResult.fail("negative amount");
+        if (used + amount > cap) return BioTechCheckResult.fail("world budget exhausted");
         used += amount;
         markDirty();
-        return true;
+        return BioTechCheckResult.OK;
+    }
+
+    /** Supply layer: single hard-gated source, counted toward the cap S. */
+    public synchronized BioTechCheckResult grantSupply(long amount) {
+        if (amount <= 0) return BioTechCheckResult.fail("non-positive supply");
+        supplyGranted += amount;
+        markDirty();
+        return BioTechCheckResult.OK;
+    }
+
+    /** Review section 21 gate: net-positive catalyst creation is rejected; net-zero is allowed. */
+    public synchronized BioTechCheckResult canMint(String catalyst, long amount) {
+        if (amount <= 0) return BioTechCheckResult.OK;
+        long[] entry = catalystLedger.get(catalyst);
+        long minted = entry == null ? 0L : entry[0];
+        long consumed = entry == null ? 0L : entry[1];
+        if (minted + amount > consumed + supplyGranted) {
+            return BioTechCheckResult.fail("catalyst mint exceeds consumed + supply");
+        }
+        return BioTechCheckResult.OK;
     }
 
     public synchronized void mint(String catalyst, long amount) {
@@ -62,17 +87,36 @@ public class BioTechSaveData extends WorldSavedData {
         markDirty();
     }
 
+    /** Strict rule kept as an audit warning only, never a rejection gate. */
+    public boolean auditStrictNetConsumption(String catalyst) {
+        long[] entry = catalystLedger.get(catalyst);
+        if (entry == null) return true;
+        return entry[1] > entry[0];
+    }
+
+    private static long readLong(NBTTagCompound nbt, String key) {
+        return nbt.hasKey(key, 4) ? nbt.getLong(key) : 0L; // 4 = NBTTagLong
+    }
+
+    private static int readInt(NBTTagCompound nbt, String key, int fallback) {
+        return nbt.hasKey(key, 3) ? nbt.getInteger(key) : fallback; // 3 = NBTTagInt
+    }
+
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
-        used = nbt.getLong("used");
-        cap = nbt.getLong("cap");
-        version = nbt.getInteger("version");
-        motherGeneration = nbt.getInteger("motherGeneration");
+        used = readLong(nbt, "used");
+        cap = readLong(nbt, "cap");
+        supplyGranted = readLong(nbt, "supplyGranted");
+        dataVersion = readInt(nbt, "dataVersion", DATA_VERSION);
+        motherGeneration = readInt(nbt, "motherGeneration", 0);
         catalystLedger.clear();
-        NBTTagCompound ledger = nbt.getCompoundTag("catalystLedger");
-        for (String key : ledger.getKeySet()) {
-            NBTTagCompound entry = ledger.getCompoundTag(key);
-            catalystLedger.put(key, new long[] { entry.getLong("minted"), entry.getLong("consumed") });
+        if (nbt.hasKey("catalystLedger", 10)) { // 10 = NBTTagCompound
+            NBTTagCompound ledger = nbt.getCompoundTag("catalystLedger");
+            for (String key : ledger.getKeySet()) {
+                if (!ledger.hasKey(key, 10)) continue;
+                NBTTagCompound entry = ledger.getCompoundTag(key);
+                catalystLedger.put(key, new long[] { readLong(entry, "minted"), readLong(entry, "consumed") });
+            }
         }
     }
 
@@ -80,7 +124,8 @@ public class BioTechSaveData extends WorldSavedData {
     public void writeToNBT(NBTTagCompound nbt) {
         nbt.setLong("used", used);
         nbt.setLong("cap", cap);
-        nbt.setInteger("version", version);
+        nbt.setLong("supplyGranted", supplyGranted);
+        nbt.setInteger("dataVersion", dataVersion);
         nbt.setInteger("motherGeneration", motherGeneration);
         NBTTagCompound ledger = new NBTTagCompound();
         for (Map.Entry<String, long[]> entry : catalystLedger.entrySet()) {

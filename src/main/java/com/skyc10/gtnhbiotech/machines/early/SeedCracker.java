@@ -3,11 +3,14 @@ package com.skyc10.gtnhbiotech.machines.early;
 import javax.annotation.Nullable;
 
 import com.gtnewhorizon.cropsnh.api.ISeedData;
+import com.gtnewhorizon.cropsnh.api.ISeedStats;
 import com.gtnewhorizon.cropsnh.utility.CropsNHUtils;
 import com.skyc10.gtnhbiotech.api.IBioMachine;
 import com.skyc10.gtnhbiotech.api.IEnvState;
 import com.skyc10.gtnhbiotech.api.ISeedProcessor;
+import com.skyc10.gtnhbiotech.registry.BioTechItems;
 import com.skyc10.gtnhbiotech.registry.BioTechRecipeMaps;
+import com.skyc10.gtnhbiotech.util.TickPhase;
 
 import gregtech.api.interfaces.ITexture;
 import gregtech.api.interfaces.metatileentity.IMetaTileEntity;
@@ -15,6 +18,7 @@ import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 import gregtech.api.metatileentity.implementations.MTEBasicMachine;
 import gregtech.api.recipe.RecipeMap;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 
 /** Phase1 representative machine: analyzed seed -> bio-based output (early-bio seed cracker). */
 public class SeedCracker extends MTEBasicMachine implements IBioMachine, ISeedProcessor, IEnvState {
@@ -70,10 +74,39 @@ public class SeedCracker extends MTEBasicMachine implements IBioMachine, ISeedPr
         return CropsNHUtils.getSeedData(stack, false, true);
     }
 
+    /** Gain -> output count, narrow bounded mapping (never 31/31/31 direct doubling). */
     @Override
-    public ItemStack[] computeOutput(ISeedData data) {
-        // Phase1 skeleton: outputs will be registered in BioTechRecipeMaps in the next iteration.
-        return new ItemStack[0];
+    public ItemStack[] computeOutput(ISeedData seed) {
+        if (seed == null || BioTechItems.bioOil == null) return new ItemStack[0];
+        ISeedStats stats = seed.getStats();
+        int count = 1 + (stats.getGain() / 16);
+        return new ItemStack[] { new ItemStack(BioTechItems.bioOil, count) };
+    }
+
+    @Override
+    public void onPostTick(IGregTechTileEntity base, long tick) {
+        super.onPostTick(base, tick);
+        if (base == null || !base.isServerSide()) return;
+        int phase = TickPhase.phase20(
+            base.getWorld().provider.dimensionId, base.getXCoord(), base.getYCoord(), base.getZCoord());
+        if (tick % 20 == phase) {
+            decay();
+            markDirty();
+        }
+    }
+
+    @Override
+    public void saveNBTData(NBTTagCompound nbt) {
+        super.saveNBTData(nbt);
+        nbt.setInteger("bioActivity", activity);
+        nbt.setInteger("bioContamination", contamination);
+    }
+
+    @Override
+    public void loadNBTData(NBTTagCompound nbt) {
+        super.loadNBTData(nbt);
+        activity = nbt.hasKey("bioActivity", 3) ? nbt.getInteger("bioActivity") : 100;
+        contamination = nbt.hasKey("bioContamination", 3) ? nbt.getInteger("bioContamination") : 0;
     }
 
     @Override

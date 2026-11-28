@@ -3,12 +3,14 @@ package com.skyc10.gtnhbiotech.machines.early;
 import com.skyc10.gtnhbiotech.api.IBioMachine;
 import com.skyc10.gtnhbiotech.api.IEnvState;
 import com.skyc10.gtnhbiotech.registry.BioTechRecipeMaps;
+import com.skyc10.gtnhbiotech.util.TickPhase;
 
 import gregtech.api.interfaces.ITexture;
 import gregtech.api.interfaces.metatileentity.IMetaTileEntity;
 import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 import gregtech.api.metatileentity.implementations.MTEBasicMachine;
 import gregtech.api.recipe.RecipeMap;
+import net.minecraft.nbt.NBTTagCompound;
 
 /** Phase1 representative machine: organic waste -> nutrient solution + biogas. */
 public class CompostFermenter extends MTEBasicMachine implements IBioMachine, IEnvState {
@@ -55,6 +57,32 @@ public class CompostFermenter extends MTEBasicMachine implements IBioMachine, IE
     @Override
     public int getTickPeriod() {
         return 20;
+    }
+
+    @Override
+    public void onPostTick(IGregTechTileEntity base, long tick) {
+        super.onPostTick(base, tick);
+        if (base == null || !base.isServerSide()) return;
+        int phase = TickPhase.phase20(
+            base.getWorld().provider.dimensionId, base.getXCoord(), base.getYCoord(), base.getZCoord());
+        if (tick % 20 == phase) {
+            decay();
+            markDirty();
+        }
+    }
+
+    @Override
+    public void saveNBTData(NBTTagCompound nbt) {
+        super.saveNBTData(nbt);
+        nbt.setInteger("bioActivity", activity);
+        nbt.setInteger("bioContamination", contamination);
+    }
+
+    @Override
+    public void loadNBTData(NBTTagCompound nbt) {
+        super.loadNBTData(nbt);
+        activity = nbt.hasKey("bioActivity", 3) ? nbt.getInteger("bioActivity") : 100;
+        contamination = nbt.hasKey("bioContamination", 3) ? nbt.getInteger("bioContamination") : 0;
     }
 
     @Override
