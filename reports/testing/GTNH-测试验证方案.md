@@ -1,4 +1,4 @@
-# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v2.8，恢复自循环并落地推迟项）
+# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v2.9，记录首个 jar 构建成功）
 
 - 作者：GTNH 测试
 - 日期：2026-11-29
@@ -818,3 +818,14 @@ N 作用域已终裁为**全服/全周目累计**、权威层为世界级持久�
 - **机制岗 Phase1 代表机符合性验收清单**（mechanics.md §10.9，commit `ee30fe8`）已折进手册：29070 活性发酵塔验状态机+闸门+反换皮双刃（purge 同时降活性 A/杂菌 C、污染停机改出淤渣）；29074 背压缓冲仓验物流+TC-DEPTH-01-B（真实转淤渣、腐败随 A/C 变化、purge 可清淤）+无配方类别。逐项二元打勾，任一不满足打回；静态断言通过不等于实机通过。
 - **TPS 相位偏移判据**：按早期岗 §15.1（commit `6517353`），`aTick % 20/100` 只表周期，落码须用**维度+坐标导出的稳定相位偏移**（禁用首载时间戳），否则 S2 多机满并行会在第 20 tick 尖刺、过不了 P95。手册 TPS 场景据此加验收点。
 - 接口签名统一为 `IBioMachine.getMachineTier()`（各岗 impl 稿已订正）；测试侧文档无 `getTier()` 写法，无需改。
+
+---
+
+## 33. v2.9 追加：首个 jar 远程构建成功（自循环第 6 轮）
+
+来源：编译岗播报（Source Event `5730a15c`）。
+
+- **工件留痕**：commit `077a666`、GitHub Actions run `46190932777`（success，含服务端启动冒烟）、产物 `gtnhbiotech-077a666-main+077a666c97-dirty.jar`（20.6 KB）+ `-dev`/`-sources` jar；构建日志见 reports/tech/build-log.md（commit `bb086d6`）。TC-BUILD-01 从「阻塞（无工件）」改为「**已有工件，待实机加载验证**」。
+- **冒烟成功 ≠ 真实包加载成功**：冒烟测试加了 LinkageError 软守卫，服务端无 GT5U/CropsNH 运行库时注册**不发生**；因此冒烟通过只说明产物可编译、不会在缺库环境硬崩，**真实 2.9.0 整合包里 BASE/TEST 两档能否正常加载仍需主人实机核**（§1.3 起档步骤）。
+- 修复路径（编码侧，供记录）：`WorldSavedData` 用 `net.minecraft.world.WorldSavedData` + `world.mapStorage`（1.7.10 API）；Spotless import 顺序；规范源头 `getTier()`→`getMachineTier()` 已订正（commit `bb3a3f0`）。
+- **构建成功≠实机可跑** 不变；后续机器/阶段继续按 §26 四步扩用例，实测数据仍留空等主人回填。
