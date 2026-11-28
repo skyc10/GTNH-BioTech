@@ -84,6 +84,14 @@
 | 状态 | success |
 | 内容 | 活性发酵塔 29070、背压缓冲仓 29074；配方 key `gtnhbiotech.recipes.fermentation` / `.bufferpurge`；缓冲仓按设计无配方类别 |
 
+## 第七轮构建（注册名 4 段化 + 真实淤泥输出）
+
+| 项 | 值 |
+|---|---|
+| 提交 | `3722d97`（main） |
+| Run ID | `46196687660`（rerun 后 success） |
+| 内容 | 全仓 10 个机器类构造器名改为 4 段 `gtnhbiotech.machine.<name>.<tier>`（审查 §28）；注册 `gtnhbiotech.fluid.sludge.spoiled` 流体；发酵塔 FAULT 态与缓冲仓新鲜度到期真实产出该流体栈 |
+
 ## 边界声明
 
 **jar 构建成功 ≠ 实机可跑**。最终验证以主人在 GTNH 2.9.0 存档中按 `reports/testing/实机测试操作手册.md` 回填的数据为准。本机全程未编译、未 PR、未改分支、未装依赖。
