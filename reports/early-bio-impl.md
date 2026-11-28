@@ -185,4 +185,24 @@ onPostTick(base, aTick):
 - 审查岗（标尺 owner）已终裁：硬规则 B 账本闸门改为**非严格不等式** `Σminted ≤ Σconsumed + S`（S=供给层唯一/硬门控来源发放总量、有上限）；净零闭环（minted==consumed、S=0）**通过**，净正来源（minted>consumed+S）拒绝；严格式 `Σconsumed>Σminted` 降为审计告警、不作拒绝闸门；冷启动 `0≤0+0` 天然通过，`externallySeeded` 例外不再需要（S 仍记账用于上限与审计）；拒绝返回可断言 `CheckRecipeResult`、不用 `require()` 抛异常。k>1 另核 `c>0`、`used<N_max`、催化剂只来自供给层 S。
 - 本岗六机**全部 k=1、不挂 `IBudgetSink`**（§4/§10），催化剂净零、反永动机性来自种子/生物质净消耗 + 供给层门控——正落在 §21「净零通过」侧，**无需豁免、无需改 §4/§10 的 k=1 口径**。伪代码参数名落码时映射到 balance-impl 权威键（§13.1）。
 
+## 16. IEnvState 污染停机 + purge 恢复契约（审查 §24② 落地）
+> 来源：审查 §24（commit 401025f）发现已落码 `decay()` 每 20 tick 无条件 activity--/contamination++、无 purge 入口，机器必然走到活性 0/污染 100 且无法恢复，R4「可读污染停机失败态 + purge 重启」与反换皮「双刃」决策落不了地。本岗三个 IEnvState 机器（发酵仓 §7 / 酶解釜 §8 / 浸出槽 §9）按以下契约落码；测试 TC-DEPTH-01-B / 29070 双刃验收据此判定。
+
+### 16.1 状态机（每台 IEnvState 机共用范式）
+```
+IDLE → CHECKING → RUNNING → (YIELD | FAULT_CONTAMINATION | FAULT_ACTIVITY) → IDLE
+```
+- `FAULT_CONTAMINATION`：`contamination >= CONTAM_LIMIT`（阈值 balance.env.*，待测）；`FAULT_ACTIVITY`：`activity <= ACT_FLOOR`。两态**必须在机器 UI 可读原因**，且通过 `CheckRecipeResult` 返回明确拒绝原因（如「污染停机，需 purge」/「活性不足，需养菌」），不静默吞料、不硬崩。
+- `decay()` **只在 RUNNING 态执行**，且活性/杂菌变化率由 balance.env.* 参数控制（待测），非无条件 `--/++`；到故障态即停 `decay()`，等待玩家干预。
+
+### 16.2 purge 入口（双刃决策的代码落点）
+- 每台机在其 `BioTechRecipeMaps` 自建类别下加一条**独立 purge 配方 key**（如 `compostPurgeRecipes`/`enzymePurgeRecipes`/`leachPurgeRecipes`，唯一 key、不注入原版 map）：玩家投入清洁培养基/冷却水（发酵仓、浸出槽）/低阶酶载体（酶解釜）触发。
+- purge 效果（双刃，必须同时成立）：`contamination -= ΔC`（降杂菌）**且** `activity -= ΔA`（连提供速度的活性一起降）——这是原版化工机器没有的权衡决策，满足反换皮检验；ΔA/ΔC 与阈值标【待测】、落 balance.env.* 键（§13.1）。
+- purge 后状态机 `FAULT_* → CHECKING → IDLE`，恢复须玩家主动投料触发，不自动回满。
+
+### 16.3 与代码/测试的对齐
+- 编译岗：按 §16.1/§16.2 给 `IEnvState.decay()` 加状态守卫、给三机各加 purge 配方与拒绝原因枚举；`canMint`/`mint` 的原子化另按审查 §24① 合并为单个 `tryMint(...)`（权威层，本岗 k=1 不直接调用，但账本接口一致性须保留）。
+- 测试岗：TC-DEPTH-01-B 的「腐败随 A/C 变化且 purge 可清除恢复」与 29070 双刃验收，在补上 purge 前标「已知缺口、待补后判」，不提前判失败（测试岗已如此记录）。
+- 数值岗：ΔA/ΔC、CONTAM_LIMIT、ACT_FLOOR、活性/杂菌增速落 balance.env.* 字段表（待测、非实测）。
+
 > 按铁律：本文件为编码可用粒度实现方案，未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到 skyc10/GTNH-BioTech。
