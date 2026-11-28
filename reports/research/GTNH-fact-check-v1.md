@@ -29,6 +29,7 @@
 - CropsNH 源码：`https://github.com/GTNewHorizons/CropsNH/tree/master/src/main/java/com/gtnewhorizon/cropsnh`
 - 2.9.0 包内配置：`https://github.com/GTNewHorizons/GT-New-Horizons-Modpack/blob/master/config/cropsnh/Configuration.cfg`
 - 2.9.0 release：`https://github.com/GTNewHorizons/GT-New-Horizons-Modpack/releases/tag/2.9.0`（发布 2026-10-31）
+- 2.9.0 mod 版本表（README）：CropsNH 2.0.140（第 326 行）、GTNHLib 0.11.54（第 368 行）、StructureLib 1.4.47（第 460 行），`https://github.com/GTNewHorizons/GT-New-Horizons-Modpack/blob/master/README.md`
 - GT5U EIG：`https://github.com/GTNewHorizons/GT5-Unofficial/blob/master/src/main/java/kubatech/tileentity/gregtech/multiblock/eigbuckets/EIGSeedBucket.java`
 - GT5U BioVat：`https://github.com/GTNewHorizons/GT5-Unofficial/blob/master/src/main/java/bartworks/common/tileentities/multis/MTEBioVat.java`
 
