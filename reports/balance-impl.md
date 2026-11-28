@@ -154,14 +154,20 @@
 ### 6.2 程序化闸门（编译岗可实现表达）
 
 ```
+// 审查§21 终裁：非严格不等式 + 供给上限，严格式降审计告警
 g = (k-1)*x - c
-require(x > c/(k-1))              // 正收益
-require(c > 0)                     // 净消耗，c=0 否决
+if (x <= c/(k-1)) return reject("无正收益")           // 返回可断言 CheckRecipeResult
+if (k>1 && c<=0) return reject("倍率机催化剂须净消耗")   // c=0 永动机否决，仅 k>1
 N_max = floor(BUDGET_FRACTION * M / g)
-require(used < N_max)              // 全服累计闸门
 for each catalyst j:
-    require(sum_consumed[j] > sum_minted[j] || externallySeeded[j])  // 冷启动例外（审查§20）
-    // externallySeeded 仅由供给层唯一来源置位，且置位次数计入供给上限，防反复绕过
+    // S = 供给层唯一/硬门控来源发放总量（世界级、有上限，仍须记账用于上限与审计）
+    if (sum_minted[j] > sum_consumed[j] + S[j]) return reject("催化剂净正来源")  // 拒绝门
+    if (sum_consumed[j] >= sum_minted[j]) auditWarn("检查是否误接入 k>1")       // 严格式降告警，不拒绝
+if (k>1) {
+    if (used >= N_max) return reject("全服预算耗尽")
+    if (catalystFrom(j) != SUPPLY_S) return reject("k>1催化剂只能来自供给层S")  // 不得由k=1副产铸造
+}
+// 净零闭环(minted==consumed,S=0)、冷启动(0<=0+0)天然通过；不设 externallySeeded
 ```
 M 由测试 TC-GATE-M-CALC 递归求值、不手填、不用演示值 1000、多资源取最严。
 
