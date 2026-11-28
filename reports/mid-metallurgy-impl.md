@@ -119,6 +119,7 @@ onPostTick(base, aTick):
 
 ## 8. 生物替代材料 — 实现级设计
 - `bioreSubstitutionRecipes` 独立类别；`biocatalyst.pgmanalog` 催化倍率 κ_bio < κ_orig（**待测**，数值族见 balance v2），只在我方机器催化槽消费；**禁止**注册进原版 PGM 消耗配方（硬规则 A）。
+- **空注册设计意图（回应审查 §26 非阻塞观察）**：`bioressubstitutionRecipes` 在 Phase1「已注册、无机器类消费」属**预期**——生物替代材料在首版由噬金属阵列催化剂槽**直接消费**，不经这条 map；该 map 是为阶段扩展草案机预留：§9.1 催化剂再生舱（29023）产 pgmanalog、§9.2 稀土吸附柱（29024，签字项）消费 `biore.concentrate`，二者均不进首版。因此首版空注册等同 framework §4「预留接口」，不是缺口、不需补空跑机器；待草案机进编码范围再由其实例消费此 map。
 - `biore.concentrate` 为新分支原料，接入既有稀土链须单独评审＋签字，首版不写该后段配方。
 
 ## 9. 阶段扩展三机 — 编码可用粒度（自循环第二轮，草案）
