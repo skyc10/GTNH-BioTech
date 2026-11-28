@@ -160,7 +160,8 @@ require(c > 0)                     // 净消耗，c=0 否决
 N_max = floor(BUDGET_FRACTION * M / g)
 require(used < N_max)              // 全服累计闸门
 for each catalyst j:
-    require(sum_consumed[j] > sum_minted[j])   // §5.3 网络级真净消耗
+    require(sum_consumed[j] > sum_minted[j] || externallySeeded[j])  // 冷启动例外（审查§20）
+    // externallySeeded 仅由供给层唯一来源置位，且置位次数计入供给上限，防反复绕过
 ```
 M 由测试 TC-GATE-M-CALC 递归求值、不手填、不用演示值 1000、多资源取最严。
 
