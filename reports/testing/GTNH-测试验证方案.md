@@ -1,4 +1,4 @@
-# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v3.1，修复验收点与配方 key 权威格式）
+# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v3.2，第二轮构建与 mint 绕过口留痕）
 
 - 作者：GTNH 测试
 - 日期：2026-11-29
@@ -858,3 +858,11 @@ LinkageError 软守卫让冒烟测试在无 GT5U/CropsNH 环境下通过。TC-BU
 - **§24②定性**：经机制岗/审查岗复核，purge 缺口是**实现缺口、非设计缺口**——设计稿状态机已定死（§10.2 NBT 键 / §10.3 decay+purge 双刃 / §10.5 转移表 / §10.9 验收打勾），编译岗照稿落码即可；测试岗「已知缺口、待修复后判、实测留空」的处置正确，不改判据。
 - **TC-DEPTH-01-B 修复验收点**（中期岗 impl §6.1，commit `3da6f8e`）：修复版须满足——decay 仅 RUNNING 态推进（非无条件）；污染超阈值转 `FAULT_CONTAMINATION` 停机、checkRecipe 返回可断言 `BioTechCheckResult(CONTAMINATION_HALT)`、UI 可读原因；purge 为显式恢复入口、降杂菌同时降活性（双刃）、成功后回 IDLE；活性 0 只令速度增益归零且**可恢复**、非不可逆死锁。**四者齐备才把「已知缺口」标记解除并判通过**。
 - **配方类别 key 权威格式**：已落码 `BioTechRecipeMaps.java` 的 key 为 `gtnhbiotech.recipes.seedcracking` / `gtnhbiotech.recipes.compost`，即权威式 **`gtnhbiotech.recipes.<name>`**。机制稿早期 `gtnhbiotech.fermentation` 等缺 `.recipes.` 段，须按权威式补段；TC-REG-06 核对类别 key 时按此格式，对齐前不以旧值填断言。
+
+---
+
+## 36. v3.2 追加：第二轮构建成功与 §25 发现（自循环第 8 轮）
+
+- **第二轮工件留痕**：早期六台机（裂解机/发酵仓/浸种台/育种加速舱/酶解釜/浸出槽）已落码注册，commit `0c155c9` / run `46192396270` success，产物 `gtnhbiotech-0c155c9-main+0c155c92a4-dirty.jar`（30.8 KB），build-log.md（commit `9489335`）。TC-BUILD-01 工件登记更新为第二轮；构建成功≠实机可跑，仍需主人真实包加载验证。
+- **§25① mint() 绕过口留痕**：tryMint 原子化已解决，但公开 `mint()` 无闸门铸造入口仍在（当前无调用点、潜在绕过口），编译岗下轮删或改私有只经 tryMint。**TC-GATE-SUPPLY 加静态核对项**：确认不存在公开无闸门铸造入口；此项记「静态风险」，不作实机失败判据。
+- **§25② purge 未满足契约**：decay() 守卫是 `isFailed()` 而非 RUNNING 态、污染100前无可读失败态、checkRecipe 未返回 CONTAMINATION_HALT——TC-DEPTH-01-B 与 29070 双刃**继续「已知缺口、待补后判」，不提前通过**（与 §34/§16.1 一致，无口径变化）。
