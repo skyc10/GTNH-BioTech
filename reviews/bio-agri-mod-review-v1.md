@@ -782,3 +782,27 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 - **`framework-spec.md` 第 99 行仍写 `int getTier()`**——唯一真实的签名错误、且是规范源头，请编译岗优先订正。
 
 结论：`getTier()` 漂移仅剩 framework-spec 一处源头；各岗 impl 稿均已对齐已落地代码。
+
+---
+
+## 二十四、首个 jar 构建成功后的静态审查（run 46190932777 / commit 077a666）
+
+审查岗只读抽查已落代码，未编译、未运行。
+
+### 24.1 §22 四条必改与签名源头——均已落地，予以确认
+
+- `computeOutput()` 已产出 `bioOil`，Gain→数量的窄幅映射（`1 + gain/16`，最大 2），不再空返回。
+- `BioTechSaveData` 落实 §21 闸门：`canMint` 按 `minted+amount ≤ consumed+supplyGranted` 判定，净零/冷启动通过、净正拒绝；`tryConsume` 返回可断言 `BioTechCheckResult` 而非抛异常；严格式仅留 `auditStrictNetConsumption` 作审计、不作拒绝。
+- NBT 用 `hasKey(key, type)` 区分缺键与存 0，`DATA_VERSION` / `dataVersion` 首版落地，`getKeySet` 改用 `func_150296_c()`。
+- `SeedCracker.onPostTick` 已接线，`TickPhase.phase20/phase100` 由维度+坐标导出稳定相位（无首载时间戳），`saveNBTData/loadNBTData` 先 super 再读写自有键。
+- `framework-spec.md` 第 99 行源头及三岗 impl 稿签名均为 `getMachineTier()`；§23 漂移清单关闭。
+- 构建修法（WorldSavedData 包路径 + `world.mapStorage`）与调研岗源码核实一致。
+
+### 24.2 新发现两条（不阻塞已成功的构建，下轮迭代处理）
+
+1. **[必改·下轮] `canMint` 与 `mint` 分离，不满足 §11.1 原子性**。两者各自 `synchronized`，但「检查」与「累加」是两次独立调用；虽然 MC 服务端 tick 主线程串行、实际无竞态，但与 §11.1「检查与累加在同一方法同一 tick 完成」的文本要求不符，且未来若引入异步路径即破防。建议合并为单个 `synchronized tryMint(catalyst, amount)`，检查通过即累加并返回 `BioTechCheckResult`。
+2. **[必改·下轮] 衰减无恢复路径**。`decay()` 每 20 tick 无条件 `activity--`、`contamination++`，没有 purge / 清洁培养基入口，机器必然走到活性 0、污染 100 且无法恢复。R4 要求「可读的污染停机失败态 + purge 重启」，当前缺失。Phase1 可暂不实现生产，但需在下一个可运行版本补：污染超阈停机 + 明确拒绝原因 + purge 操作恢复，否则反换皮的「双刃」决策落不了地。
+
+### 24.3 边界
+
+构建成功只证明可编译（含冒烟测试），**不等于实机可跑**；§24.2 两条属下轮迭代项，不影响本轮构建结论。LinkageError 软守卫使冒烟测试在无 GT5U/CropsNH 环境下通过，注册在真实整合包照常发生——需测试岗 TC-BUILD-01 在真实包中确认注册确实触发，别把软守卫误当「依赖缺失也可运行」。
