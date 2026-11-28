@@ -1,10 +1,11 @@
-# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.3）
+# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.4）
 
 - 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」与「自循环」指令（Source Event `84aabda5` / `31eda70e`），把 `reports/endgame-gate.md` v2.0 §9 的实现级 spec 再推进到**编译岗可直接落码的粒度**。本文件只写方案与签名意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
 - 数值纪律：所有 EU/t、耗时、倍率 k、x/c、催化寿命、结晶速率、ρ、完整 M、G/GI 均标「方案目标/待测」，不编造实测值；实测由测试岗手册回填。
 - **修订 v1.2**：按审查 §21 终裁把 §8 账本闸门改为非严格不等式 `Σminted ≤ Σconsumed + S`（净零通过/净正拒绝/严格式降审计告警），对齐拒绝返回 CheckRecipeResult；主报告 v2.3 同步 BioVat 液位解析解旁证。
 - **修订 v1.3（自循环·配置键映射）**：新增 §10.4 配置键权威映射，把灌流/矿化/奇点参数对齐 balance-impl §2.2/§5.3 的 `balance.<域>.<字段>` 权威键（env/thermal/tick/gate/map），杜绝编译岗另造键名；灌流/矿化专有参数 balance §5.3 尚未给键名者保持【待测】留槽。数值与签字口径不变。
+- **修订 v1.4（自循环·§24 缺口对账）**：①配方类别注册 key 权威格式钉为 `gtnhbiotech.recipes.<name>`（compat `eef3609a`，避免缺 `.recipes.` 段）；②按审查 §24② 补强 decay/purge：decay 仅 RUNNING 态推进、FAULT_CONTAMINATION 停机 + 可断言 CONTAMINATION_HALT、purge 显式恢复回 IDLE（双刃）、活性 0 可恢复非死锁——对齐中期岗 3da6f8e 与机制岗 §10.3，避免无条件衰减缺口在终局机重演。数值与签字口径不变。
 - 来源与基线：`reports/endgame-gate.md` v2.0（三机 spec 卡 + §9）、`reports/tech/framework-spec.md`（包结构/命名/接口最小方法集/ID 台账）、`reports/tech/spec-budget-and-tick.md`（分频/持久化/权威层/motherGeneration/catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6.1/§14.2/§17/§18、`reports/mid-metallurgy-impl.md`（实现稿格式参照）。
 
 ---
@@ -40,7 +41,7 @@ api/                              // 编译岗发布，本岗只实现不新增�
 |---|---|---|
 | MTE ID | `PERFUSION_LUV=29040`、`PERFUSION_UV=29041`、`BIOMINERAL_UHV=29042`、`BIOMINERAL_UEV=29043`、`SINGULARITY_UIV=29044`、`SINGULARITY_UMV=29045`、`SINGULARITY_UXV=29046`、`NANOASSEMBLY_UIV=29047`、`BIOCRYO_UHV=29048` | `registry/BioTechMTEIDs`，启动期 dev 断言重复抛错；29049–29069 预留 |
 | 机器注册名 | `gtnhbiotech.machine.perfusionreactor.<tier>` 等（§9.1 表） | 经 `IBioMachineFactory.register(id,tier,Supplier)` 走台账 |
-| 配方类别 | `perfusionRecipes` / `biomineralRecipes` / `ecoProliferationRecipes` / `nanoAssemblyRecipes` / `bioCryoRecipes` | `BioTechRecipeMaps` 静态字段，唯一 key，不注入 GT5U/BW/TST/GTNL map（TC-REG-06） |
+| 配方类别 | `perfusionRecipes` / `biomineralRecipes` / `ecoProliferationRecipes` / `nanoAssemblyRecipes` / `bioCryoRecipes` | `BioTechRecipeMaps` 静态字段；**注册 key 权威格式 `gtnhbiotech.recipes.<name>`**（对齐已落码 `gtnhbiotech.recipes.seedcracking` / `.compost`，compat `eef3609a`：禁写成 `gtnhbiotech.<name>` 缺 `.recipes.` 段），唯一 key、不注入 GT5U/BW/TST/GTNL map（TC-REG-06） |
 | 流体 | `gtnhbiotech.fluid.nutrientsolution`、`wastemetabolite`、`bioslurry`、`ionicliquor`、`superfluidcoolant` | `gtnhbiotech.fluid.<name>`，禁 `item.`、禁省略 `fluid.` |
 | 物品 | `gtnhbiotech.item.biomassconcentrate`、`biomineralcatalyst`、`motherseed`、`livingwafersubstrate`、`biopolymerprecursor` | `gtnhbiotech.item.<name>` |
 
@@ -78,13 +79,25 @@ onPostTick(base, aTick):
   if (!isServerSide(base)) return super.onPostTick(base, aTick)
   if (aTick % 100 == 0) { updateUI(); multiChamberSearch(); }          // 0.2 Hz
   if (aTick % 20 == 0) {                                               // 1 Hz 重活
-    if (mActive) {
-      decay();                                                          // IEnvState：营养/代谢/活性/杂菌
-      // 营养环：营养↑→生物量↑，超过吸收上限→渗透胁迫→活性↓
-      // 代谢环：灌流排废↑→活性维持，流速过高→菌体洗出→有效菌量↓
-      if (bioContamination >= CONTAM_LIMIT || bioActivity <= CRASH_LIMIT)
-        { stopWithReason("菌群崩溃"); return; }                          // 失败态可读
-      if (checkRecipe(perfusionRecipes)) startProcess();
+    switch (bioState) {
+      case RUNNING:
+        decay();                                                        // IEnvState：仅 RUNNING 态推进，非无条件
+        // 营养环：营养↑→生物量↑，超过吸收上限→渗透胁迫→活性↓
+        // 代谢环：灌流排废↑→活性维持，流速过高→菌体洗出→有效菌量↓
+        if (bioContamination >= CONTAM_LIMIT || bioActivity <= CRASH_LIMIT) {
+          bioState = FAULT_CONTAMINATION;
+          stopWithReason(BioTechCheckResult.CONTAMINATION_HALT);          // 可断言拒绝原因，UI 可读，不静默吞料
+          return;
+        }
+        if (checkRecipe(perfusionRecipes)) startProcess();
+        break;
+      case FAULT_CONTAMINATION:                                         // 停机失败态：不推进 decay，等 purge 恢复
+        return;
+      case PURGE:                                                       // 显式恢复入口：清洁培养基降杂菌同时降活性（双刃）
+        doPurge();                                                       // C↓、A 双刃回落；活性 0 只令速度增益归零、可恢复、非死锁
+        bioState = IDLE; markDirty();
+        break;
+      default: break;
     }
   }
   return super.onPostTick(base, aTick)   // 保留结构检查，不抢占
@@ -103,7 +116,7 @@ onPostTick(base, aTick):
 ## 6. 灌流状态键与数值槽（持久化，spec-budget §2/§4）
 
 - TE NBT 自有键（先 `super.saveNBTData` 再追加）：`bioActivity`、`bioContamination`、`bioPhase`、`bioCatalystLife`、`bioTotalProduced`；**仅状态变更写 + `markDirty()`**，不每 tick 写（TC-NBT-WRITE）。
-- 状态机：`IDLE → CHECKING → RUNNING → (YIELD | FAULT_CONTAMINATION | FAULT_CRASH) → IDLE`，失败态 UI 可读原因。
+- 状态机：`IDLE → CHECKING → RUNNING → (YIELD | FAULT_CONTAMINATION) → PURGE → IDLE`；**decay() 仅 RUNNING 态推进、非无条件**（审查 §24②）；越界→FAULT_CONTAMINATION 停机 + `BioTechCheckResult.CONTAMINATION_HALT` 可断言拒绝原因 + UI 可读；**purge 为显式恢复入口**（清洁培养基降杂菌同时降活性，双刃），成功后回 IDLE；活性 0 只令速度增益归零、可恢复、非不可逆死锁。上述三者齐备前，反换皮「双刃」决策与 TC-DEPTH 类验收不得判通过（对齐中期岗 3da6f8e / 机制岗 §10.3）。
 - 数值槽（编译岗只留参数位、不填值；交数值岗 spec 卡曲线、测试手册回填）：进液营养上限、灌流速率档、排废比、活性/杂菌增速、purge 效率、崩溃阈值、EU/t、耗时、产出 q₃/n₂。
 
 ## 7. 生物矿化矩阵 — 实现级设计（MTMBiomineralMatrix）
