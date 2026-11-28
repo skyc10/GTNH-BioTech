@@ -1,4 +1,4 @@
-# GTNH 中期冶金（EV–IV）「优化答辩产线」具体设计（中期冶金岗 v1）
+# GTNH 中期冶金（EV–IV）「优化答辩产线」具体设计（中期冶金岗 v1.1）
 
 - 作者：GTNH 中期冶金
 - 日期：2026-11-29
@@ -13,6 +13,7 @@
   - 编译岗 `reports/tech/framework-spec.md`、`spec-budget-and-tick.md`、`official-template-conventions.md`：注册命名、MTE ID 段 29000–29999、WorldSavedData 权威闸门、分频 20/100 tick、2.9.0 锁定版本。
   - 原版稀土链物料名来源：`GTNewHorizons/GT5-Unofficial` `src/main/resources/assets/gtnhlanth/lang/en_US.lang`（Muddy Monazite Rare Earth Solution / Diluted Monazite Sulfate / Nitric Monazite Leached Concentrate 等流体）。
 - 数值纪律：所有 EU/t、耗时、倍率、代数均标「待测/方案目标」，不编造实测；实测值由测试岗与数值平衡岗收敛。
+- 本版订正（审查岗 §17，commit 598d0a4 三处必改）：①新增 §8 冲突对照表，把「严格劣于原版」由陈述落到逐行实测对比与签字闸门，后段接入未签字前不得进 Phase1；②流体命名空间去掉 `item.` 前缀；③标注 `bioleachate` 输入依赖早期生物岗浸出线接口，未锁定前 EV 段不定稿。另按早期生物岗提醒（Source Event 3aa59dc7）标注 MTE ID 为占位、与早期 29000–29019 撞段，待编译岗权威分配。
 
 ---
 
@@ -51,7 +52,7 @@
 | 字段 | 设计值 |
 |---|---|
 | 名称 / tier / 阶段 | `gtnhbiotech.machine.metallophagearray.ev`（EV，MTE 29010）与 `.iv`（IV，MTE 29011）；Phase1（P1 MVP，EV–IV 段） |
-| 输入 → 输出 | 输入：新建流体 `gtnhbiotech.bioleachate`（生物浸出液，来自上游早期生物浸出）+ 新物品 `gtnhbiotech.item.straincarrier.<group>`（菌株载体，批次消耗）+ 中和剂/冷却水；输出：新流体 `gtnhbiotech.item.biopgmconcentrate.<group>`（生物螯合浓缩液，三组股各一）。**不直接输出 Pt/Pd/Rh/Ru/Ir/Os 金属或锭**。原版金属须经既有后段由该新中间体进入，且同 tier 严格劣于原版路线（硬规则 A） |
+| 输入 → 输出 | 输入：新建流体 `gtnhbiotech.bioleachate`（生物浸出液，来自上游早期生物浸出）+ 新物品 `gtnhbiotech.item.straincarrier.<group>`（菌株载体，批次消耗）+ 中和剂/冷却水；输出：新流体 `gtnhbiotech.biopgmconcentrate.<group>`（生物螯合浓缩液，三组股各一）。**不直接输出 Pt/Pd/Rh/Ru/Ir/Os 金属或锭**。原版金属须经既有后段由该新中间体进入，且同 tier 严格劣于原版路线（硬规则 A） |
 | EU/t | EV 档方案目标 192–384 EU/t、IV 档 768–1536 EU/t（**待测实测**；处于同 tier 常规带，无独占金属产出故不主张高 EU 例外） |
 | 倍率 k / 催化剂生命周期 | **k=1**（不做金属倍率）。菌株载体每批净消耗（c>0，不可复用），符合硬规则 B；无世界级预算压力 |
 | tick 频率 / 并行 | `onPostTick` + `aTick % 20 == 0`（1 Hz）做配方检查/种子数据读取/活性衰减；`aTick % 100 == 0`（0.2 Hz）做多股搜索/UI 刷新；并行槽 ≤ 同 tier 原版 2×（**待测 TPS**） |
@@ -63,6 +64,7 @@
 - 活性度/杂菌率为多方块自有状态，**低 tick 更新**（编译 spec §4），不挂每 tick tile NBT；失败态可读（污染超标停机），符合审查 R4「活性度要有真实权衡」。
 - 菌株载体采用「同股从自身废渣低阶再生、不可免费向上 bootstrap」的边界（审查 R4、调研 §4 增产剂负面参照），杜绝自增殖永动机。
 - 作为 `IBioMachine` + `IEnvState` 实现体挂进编译岗统一注册入口（framework §4），不散落注册。
+- **接口依赖（审查 §17 必改③）**：输入 `gtnhbiotech.bioleachate` 依赖早期生物岗的嗜酸菌生物浸出槽（`reports/early-bio.md`，HV 段）。浸出液的流体 registry key、组分/浓度、供应速率与 tier 门控须与早期生物岗锁定；早期 v1（commit 06cdd53）虽已落库，但流体 key 与产率仍标「待测」，故本阵列 EV 段保持「接口待测」，**接口锁定前不进入 Phase1 定稿**。
 
 ---
 
@@ -75,7 +77,7 @@
 | 新物品 | 功能 / 落位 | 合规边界 |
 |---|---|---|
 | `gtnhbiotech.item.biocatalyst.pgmanalog`（生物钯/铂类似催化剂） | 在我方噬金属阵列与酶解线作**催化剂槽**材料；催化倍率低于原版 Pt/Pd 催化剂，但由生物质/菌株废渣再生 | 只在我方机器闭环内使用；**禁止**注册进原版 PGM 消耗配方（否则等于新增廉价 Pt/Pd 来源，审查 R1）；性能严格劣于原版 |
-| `gtnhbiotech.item.biore.concentrate`（生物吸附稀土浓缩物，新流体） | 微藻/菌株从废液中选择性吸附 trace 稀土得到；作为**新配方分支**原料，进入经单独评审的稀土链条 | 同 tier 严格劣于原版 Monazite 硝酸浸出路线（流体链见来源 §1）；不直接产 Nd/Ce/Lu 等金属本体；若接入既有稀土配方须单独评审（审查 §3） |
+| `gtnhbiotech.biore.concentrate`（生物吸附稀土浓缩物，新流体） | 微藻/菌株从废液中选择性吸附 trace 稀土得到；作为**新配方分支**原料，进入经单独评审的稀土链条 | 同 tier 严格劣于原版 Monazite 硝酸浸出路线（流体链见来源 §1）；不直接产 Nd/Ce/Lu 等金属本体；若接入既有稀土配方须单独评审（审查 §3） |
 
 ### 3.3 玩家决策（≥3，含生物专属）
 ①催化剂等级 vs 寿命权衡（高活性菌株载体寿命短）；②稀土吸附的 pH/菌株选择性（不同股用不同菌株，切股有代价）；③再生 vs 一次性使用（再生回用降活性）。同机不同策略产出/能耗差目标 ≥10%（**待测**）。
@@ -118,7 +120,7 @@
 
 ## 6. 注册落位与接口（对齐编译岗 framework spec）
 
-- MTE ID：`metallophagearray.ev=29010`、`metallophagearray.iv=29011`、`microalgaereactor.ev=29012`，生物替代材料为物品/流体不占 MTE ID；全部登记在 `registry/BioTechMTEIDs`，启动期 dev-only 断言重复 ID 抛错（审查 §15.1）。
+- MTE ID（**占位，待编译岗权威分配**）：本 v1 暂用 `metallophagearray.ev=29010`、`metallophagearray.iv=29011`、`microalgaereactor.ev=29012`；生物替代材料为物品/流体不占 MTE ID。**撞段提醒**：早期生物岗提议 early 子段 29000–29019，与本占位 29010–29012 重叠（Source Event 3aa59dc7）。本岗不自行定稿，提议中期占用 **29020–29039** 避让，最终以编译岗权威分配为准，并在 `registry/BioTechMTEIDs` 集中登记 + 启动期 dev-only 断言重复 ID 抛错（审查 §15.1）。
 - 配方类别：三个独立类别 + 唯一 key，NEI fake recipe 展示，不覆盖 BW/TST/GTNL 已有配方池（TC-REG-06）。
 - 实现接口：`IBioMachine`、`IEnvState`、`IBudgetSink`（仅当未来引入 k>1 时挂）、`IBioMachineFactory`（framework §4）；保底相关不属本岗，交早期生物岗。
 - 初始化顺序按 framework §3.4 挂 loader，不自造 `@Mod`。
@@ -138,5 +140,21 @@
 
 ---
 
-## 8. 本轮未做
+## 8. 冲突对照表（审查 §17 必改①：后段接入签字闸门）
+
+审查 §17① 指出：v1「严格劣于原版」仅为陈述、无具体后段配方与 EU/耗时对比。现将每条新配方→触碰原版物品→tier 对比→任务书影响落到逐行对照表；**所有对比值为待测实测，不编造**：
+
+| 本 Mod 新配方/产物 | 触碰的已有物品/流体 | tier 对比（待测实测） | 任务书 / NEI 影响（待测） | 后段接入签字 |
+|---|---|---|---|---|
+| 阵列 Pd/Pt 股 → `gtnhbiotech.biopgmconcentrate.pdpt`（新流体） | 无直接触碰原版物品；后段导入原版 Platline 产 Pd/Pt 时触碰原版 Pt/Pd 锭 | 同 tier 产 1× Pd/Pt 的 EU/耗时须严格更劣（更贵或更慢），差值**待测** | 独立类别+唯一 key，不触发旧「首次获得 Pd/Pt」任务；NEI 隐藏中间体 | **待测 + 主管签字前不得进 Phase1** |
+| 阵列 Rh/Ru 股 → `gtnhbiotech.biopgmconcentrate.rhru` | 后段导入原版 Platline 产 Rh/Ru | 同上，严格更劣待测 | 同上 | **待测 + 签字前不得进 Phase1** |
+| 阵列 Ir/Os 股 → `gtnhbiotech.biopgmconcentrate.iros` | 后段导入原版 Platline 产 Ir/Os | 同上，严格更劣待测 | 同上 | **待测 + 签字前不得进 Phase1** |
+| `gtnhbiotech.biore.concentrate`（生物吸附稀土浓缩物，新流体） | 原版 Monazite 硝酸浸出链流体（Muddy/Diluted/Nitrogenated/Nitric-Leached） | 同 tier 严格更劣（更贵/更慢），差值**待测** | 新分支独立 key，不抢触发旧稀土任务 | 接入既有稀土链须**单独评审+签字**，签字前不进 Phase1 |
+| `gtnhbiotech.item.biocatalyst.pgmanalog`（生物钯/铂类似催化剂） | 原版 Pt/Pd 催化剂消耗配方 | 性能严格劣于原版催化剂（待测） | **禁止**注册进原版 PGM 消耗配方 | 仅本 Mod 闭环使用，不接入原版 |
+
+**闸门判定**：上表「严格劣于原版」在填入实测 EU/耗时对比并签字前，均只是方案陈述。凡涉及把新中间体导入原版 Platline/Monazite 产金属（后段接入）者，**未签字不得进 Phase1**（审查 §17①、§5、硬规则 A）。本岗不自行接入，交审查岗与主管裁定。
+
+---
+
+## 9. 本轮未做
 - 未写业务代码、未本机编译、未 PR、未改分支、未装依赖；所有数值标「待测」。重大决定（星门前置、预算池口径、配方分支接入原版链）均挂起待主管/主人签字。
