@@ -209,10 +209,83 @@
 
 ---
 
-## 10. 来源索引
+## 10. 编码可用粒度规格（阶段转变·供编译岗直接落码）
+
+> 主管转主人新指令（Source Event `84aabda5-658e-43ad-bc9b-4737b00df3fb`）：从「只出方案」转入实际编码 + 远程 CI 构建 + 持续迭代。本节把五台机器从玩法描述推进到**编码可用粒度**——字段 schema、tick 状态机、配方类别、接口映射、失败/恢复转移表全部给到可直接落码的颗粒度。**所有符号量（EU/t、阈值、速率、寿命、效率）保持参数名 + 「待测」，不编造实测值**；编译岗按 framework-spec §4 最小方法集落码，测试岗按测试手册 §7 入测流程挂用例。本节只给设计契约，不写业务代码、不本机编译。
+
+### 10.1 五机接口映射总表（对齐 framework-spec §4 最小方法集）
+
+| 机器 | 注册名 | MTE ID | 实现接口 | 配方类别（`BioTechRecipeMaps` 自建字段） | NEI fake recipe |
+|---|---|---|---|---|---|
+| 活性发酵塔 | `gtnhbiotech.machine.activetower.<tier>` | 29070 | `IBioMachine` + `IEnvState` + `IBudgetSink`* | `fermentationRecipes` | `FermentationFakeRecipeLoader` |
+| 酶催化再生舱 | `gtnhbiotech.machine.enzymeregen.<tier>` | 29071 | `IBioMachine` + `IBudgetSink` + `IEnvState`(寿命) | `enzymeRegenRecipes` | `EnzymeRegenFakeRecipeLoader` |
+| 热惯性反应器 | `gtnhbiotech.machine.thermobioreactor.<tier>` | 29072 | `IBioMachine` + `IEnvState` | `thermoReactionRecipes` | `ThermoFakeRecipeLoader` |
+| 微藻光反应器 | `gtnhbiotech.machine.algaereactor.<tier>` | 29073 | `IBioMachine` + `IEnvState` | `algaePhotoRecipes` | `AlgaeFakeRecipeLoader` |
+| 背压缓冲仓 | `gtnhbiotech.machine.backpressuresilo.<tier>` | 29074 | `IBioMachine` + `IEnvState`(新鲜度) | 无（物流机，非配方机） | 无 |
+
+\* 仅当发酵塔参与倍率闸门时实现 `IBudgetSink`；基础发酵不消耗全服预算则省略，标「待测/由编译岗按是否挂闸门定」。
+
+**接口方法落位**（契约按 framework-spec §4，本节给每机具体语义）：
+- `IBioMachine`：`getMachineId()` 返回上表注册名；`getTier()` 返回该机 tier；`getRecipeMap()` 返回上表类别（缓冲仓返回 null）；`getTickPeriod()` 返回 20（1 Hz，缓冲仓新鲜度也按 20）。
+- `IEnvState`：`getActivity()`/`getContamination()` 发酵塔对应 A/C；酶再生舱把 `bioCatalystLife` 映射为 `getActivity()`、再生次数映射为 `getContamination()`；热惯性反应器把温度 T 归一化到 `getActivity()`、失控风险到 `getContamination()`；缓冲仓把平均新鲜度映射到 `getActivity()`。`decay()` 为 1 Hz 状态衰减钩子（见各机 tick 状态机）。
+- `IBudgetSink.tryConsume(long amount)`：走权威层 WorldSavedData 的原子「检查+扣减」；本地 TE 的 `bioTotalProduced` 仅 UI/快速拒绝。仅 29070/29071 在挂闸门时实现。
+
+### 10.2 状态字段 schema（TE 自有 NBT + 权威层）
+
+沿用 spec-budget-and-tick §2 既有键（`bioActivity`/`bioContamination`/`bioCatalystLife`/`bioPhase`/`bioTotalProduced`），各机追加自有键如下；**全部 `saveNBTData/loadNBTData` 先 super、仅状态变更写盘 + `markDirty()`、不每 tick 写**：
+
+| 机器 | 追加 NBT 键（类型 / 初值 / 语义） |
+|---|---|
+| 29070 发酵塔 | `bioTargetActivity`(int/待测/设定点 A*)、`bioPurgeMode`(byte/0/0=轻 1=深)、`bioSpoiledBuffer`(long/0/待排腐败淤渣量) |
+| 29071 酶再生舱 | `bioEnzymeTier`(int/1/当前酶阶)、`bioLifeCeiling`(int/待测/寿命天花板，每次再生递减)、`bioSpentCount`(long/0/累计再生次数) |
+| 29072 热惯性反应器 | `bioTemp`(int/初值待测/温度 T)、`bioHeatCap`(int/待测/热容)、`bioRunaway`(byte/0/1=失控锁定待冷却) |
+| 29073 微藻光反应器 | `bioGasFed`(byte/0/1=本周期已供 CO₂/氨气)、`bioLightPhase`(int/0/光周期计数) |
+| 29074 缓冲仓 | `bioFreshness[]`(int[]/待测/每格新鲜度计时)、`bioBackpressure`(byte/0/1=已向来源发节流信号)、`bioPriority`(byte/0/输出优先级策略) |
+
+**权威层（WorldSavedData `gtnhbiotech_budget`）复用键**：`used`/`cap`/`version`/`motherGeneration`/`catalystLedger`（见 spec-budget-and-tick §2）。`catalystLedger` 按酶类分桶记 `minted`/`consumed`，支撑 TC-GATE-SUPPLY 网络级判定——多台互供酶/biomass 时，k>1 是否真净消耗以账本为准，单机 `bioCatalystLife` 仅 UI。
+
+### 10.3 tick 状态机（统一钩子 `MTEMultiBlockBase.onPostTick(base, aTick)`，保留 super）
+
+所有机器共用分频骨架：**1 Hz 重活 `aTick % 20 == 0`**（配方检查/状态衰减/闸门校验/断言采样）；**0.2 Hz 更重活 `aTick % 100 == 0`**（跨机协调/UI 刷新）。`bioPhase` 初值 0，不靠断电重启重置预算。伪码如下（参数名即「待测」槽）：
+
+- **29070 发酵塔（1 Hz）**：`decay()` → A 向 `bioTargetActivity` 漂移（速率 `r_A`（待测））；C += `k_C`（待测）·A·运行周期；`if C ≥ C_fail(待测)` → 进入污染停机：停止主产、改出 `gtnhbiotech.fluid.sludge.spoiled`、发红石停机信号；`if purge 请求` → 按 `bioPurgeMode` 执行轻/深 purge（消耗 `gtnhbiotech.item.cleanmedium`/`gtnhbiotech.fluid.coolant`，A/C 按 §2 双刃回落），`markDirty()`。反换皮断言采样：记录 purge 前后 A/C 差值供 TC-DEPTH-01 之外的 §2 双刃判定。
+- **29071 酶再生舱（1 Hz）**：校验输入 `gtnhbiotech.item.enzyme.spent.<tier>` + `gtnhbiotech.item.biomass.refined`；`if 同阶校验失败(spent.tier ≠ 本机 bioEnzymeTier)` → 拒绝配方（CheckRecipeResult，不静默吞料）；成功 → 产 `gtnhbiotech.item.enzyme.active.<tier>`，`bioLifeCeiling -= Δ(待测)`、`bioSpentCount++`，权威层 `catalystLedger[酶].consumed++/minted++` 原子更新；`if 挂闸门` → `tryConsume(c(待测))`，余额不足返回拒绝。禁止 N→N+1 分支在配方层根本不注册。
+- **29072 热反应器（1 Hz）**：`decay()` → `bioTemp += (Q_in − Q_out)/bioHeatCap`，`Q_in ∝ EU/t·周期`（EU/t 待测）、`Q_out = 被动散热 + 主动冷却`（系数待测）；`if bioTemp ≥ T_fail(待测)` → `bioRunaway=1`、批次报废改出 `gtnhbiotech.item.residue.char`、强制冷却至 `T_reset(待测)` 以下才解锁；余热换蒸汽 `gtnhbiotech.fluid.steam.low`，回收 EU `<` 投入 EU（效率 η（待测）<1）。
+- **29073 微藻反应器（1 Hz）**：`if 本周期供 gtnhbiotech.fluid.gas.co2bio / gtnhbiotech.fluid.gas.ammonia` → `bioGasFed=1`、按光周期 `bioLightPhase` 产 `gtnhbiotech.item.biomass.refined`；**无气则拒绝配方、产量归零**（TC-DEPTH-01-A 断言的机内实现）；光周期按 0.2 Hz 刷新 NEI/HUD。
+- **29074 缓冲仓（1 Hz）**：遍历 `bioFreshness[]`，`if 到期` → 该格物品转 `gtnhbiotech.fluid.sludge.spoiled`（真实转换，非降速）；`freshness 衰减速率 = f(A, C of 上游 29070)`（联动 §2，TC-DEPTH-01-B 断言的机内实现）；占用 ≥ 阈值(待测) → 发红石背压信号、上游节流；输出口堵塞 → 按 `bioPriority` 改道次路；`if 淤渣堆积` → 排渣口/purge 可清除。
+
+### 10.4 配方类别与槽定义（供编译岗建 `BioTechRecipeMaps` 字段）
+
+| 类别字段 | 唯一 key | 输入槽 | 输出槽 | 特殊约束 |
+|---|---|---|---|---|
+| `fermentationRecipes` | `gtnhbiotech.fermentation` | 物品:基质/培养基/载体；流体:冷却水 | 流体:`gtnhbiotech.fluid.ferment.live`；副产`gtnhbiotech.fluid.sludge.spoiled` | 输出全新；C≥阈值改出淤渣 |
+| `enzymeRegenRecipes` | `gtnhbiotech.enzymeregen` | 物品:spent 酶/biomass/载体 | 物品:`gtnhbiotech.item.enzyme.active.<tier>` | 同阶 key，N→N+1 不注册；净消耗 c(待测) |
+| `thermoReactionRecipes` | `gtnhbiotech.thermoreaction` | 物品/流体:营养/培养基/冷却水 | 流体:`gtnhbiotech.fluid.therm.broth`/`gtnhbiotech.fluid.gas.co2bio`/`gtnhbiotech.fluid.gas.ammonia`/`gtnhbiotech.fluid.steam.low`；失控副产`gtnhbiotech.item.residue.char` | 效率 η<1；失控态锁定 |
+| `algaePhotoRecipes` | `gtnhbiotech.algaephoto` | 流体:`gtnhbiotech.fluid.gas.co2bio`/`gtnhbiotech.fluid.gas.ammonia`；光(环境) | 物品:`gtnhbiotech.item.biomass.refined` | 无气拒绝配方；远劣于外购 CO₂（断言 A） |
+
+全部类别只进自建 map、唯一 key（TC-REG-06 不与 TST/GTNL 静默覆盖），NEI 用对应 fake recipe loader 展示。缓冲仓非配方机，不建类别。
+
+### 10.5 失败/恢复转移表（供测试断言与机内状态机对齐）
+
+| 机器 | 正常态 | 触发条件（阈值待测） | 失败态 | 恢复动作 | 对应断言/用例 |
+|---|---|---|---|---|---|
+| 29070 | 产发酵液 | C ≥ C_fail | 污染停机→产淤渣+红石 | 轻/深 purge 降 C；A 双刃回落 | §2 双刃；TC 扩采样 |
+| 29071 | 再生同阶酶 | spent.tier 不符 / 预算不足 | 拒绝配方（不吞料） | 换同阶 spent / 补预算 | 同阶约束；TC-GATE-REJECT |
+| 29072 | 产温敏产物+蒸汽 | T ≥ T_fail | 热失控→产焦渣+锁定 | 冷却至 T_reset 以下 | η<1；热惯性预判 |
+| 29073 | 供气产 biomass | 断 CO₂/氨气 | 产量归零、拒绝配方 | 恢复供气 | **TC-DEPTH-01-A** |
+| 29074 | 缓冲+背压+改道 | 新鲜度到期 / 淤渣堵 | 转淤渣 / 背压级联 | purge 清淤、改道次路 | **TC-DEPTH-01-B** |
+
+### 10.6 编码阶段入测对接（测试手册 §7）
+
+编译岗每落一台机器：①取其 §7 spec 卡八项 + 本节 schema/状态机/槽定义（无 spec 卡不进测试表）；②在方案 §19 映射表挂 TC 用例 ID（本节已给断言 ID 映射）；③手册补该机操作步骤与留空数据表（EU/t、倍率、G/GI、阈值一律留 `____`）；④TC-BUILD-01 记录 CI 工件 commit/版本。**jar 构建成功 ≠ 实机可跑**，最终以主人按手册回填实测为准。建议编译岗 Phase1 先落地框架 + 注册 + 1~2 台代表机（推荐 29070 发酵塔 + 29074 缓冲仓：一个验状态机+闸门、一个验物流+断言，覆盖两类机制），其余三机持续迭代补上。
+
+---
+
+## 11. 来源索引
 
 - 审查岗：[reviews/bio-agri-mod-review-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reviews/bio-agri-mod-review-v1.md) — §4/R4（跨游戏机制换皮判定）、§6.1（spec 卡八项）、§6.2/§8.1–8.3（G/GI、深度下限）、§6.4/§9（种子经济与废料回收）、§13.3–13.4（M 基准）、§14.2（新岗强制口径）、§17–§18（三份主题 v1 判定：机制 v1 条件通过 + TC-DEPTH-01 硬条件）。commit `e5ccfe8a` / §18 `525d1139`、§18·补 `9fe2c02`。
 - 调研岗：[reports/research/GTNH-fact-check-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/research/GTNH-fact-check-v1.md) — §四（跨游戏机制落地先例评估）、§5.1（M 基准与闸门）。commit `e864ffa`。
 - 测试岗：[reports/testing/GTNH-测试验证方案.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/testing/GTNH-测试验证方案.md) — §4/§6/§9/§15（GI、深度下限、AE2 表述纠正、育种三档、M 基准）、§20/§22（TC-DEPTH-01 可判定断言、TC-GATE-SUPPLY 网络级）。commit `5d64428` / §20 `12abe59`、§22 `335722f`。
 - 编译岗：[framework-spec.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/tech/framework-spec.md)（命名/注册/接口；§3.1 ID 台账 `13f1750`/`6b81e4d`、§3.2 流体命名 `afff269`/`f0dfd3b`）、[spec-budget-and-tick.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/tech/spec-budget-and-tick.md)（N 作用域、cap、分频、catalystLedger 网络账本）。
 - 派活与授权：主管 Source Event `a9a20a56-aeb5-4727-9885-f74d8d909ff4`（仓库内写/commit/push 自主，PR/改分支/装依赖/成本/减星门前置先过主管）。
+- 阶段转变指令：主管 Source Event `84aabda5-658e-43ad-bc9b-4737b00df3fb`（主人新指令：转入实际编码 + 远程 CI 构建 + 持续迭代；主题岗推进到编码可用粒度、数值仍待测；jar 构建成功≠实机可跑，最终靠主人实测）。对应本稿 §10 编码可用粒度规格；接口最小方法集取自 framework-spec §4、入测流程取自测试手册 §7。
