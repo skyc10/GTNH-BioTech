@@ -262,8 +262,10 @@
 | `enzymeRegenRecipes` | `gtnhbiotech.recipes.enzymeregen` | 物品:spent 酶/biomass/载体 | 物品:`gtnhbiotech.item.enzyme.active.<tier>` | 同阶 key，N→N+1 不注册；净消耗 c(待测) |
 | `thermoReactionRecipes` | `gtnhbiotech.recipes.thermoreaction` | 物品/流体:营养/培养基/冷却水 | 流体:`gtnhbiotech.fluid.therm.broth`/`gtnhbiotech.fluid.gas.co2bio`/`gtnhbiotech.fluid.gas.ammonia`/`gtnhbiotech.fluid.steam.low`；失控副产`gtnhbiotech.item.residue.char` | 效率 η<1；失控态锁定 |
 | `algaePhotoRecipes` | `gtnhbiotech.recipes.algaephoto` | 流体:`gtnhbiotech.fluid.gas.co2bio`/`gtnhbiotech.fluid.gas.ammonia`；光(环境) | 物品:`gtnhbiotech.item.biomass.refined` | 无气拒绝配方；远劣于外购 CO₂（断言 A） |
+| `towerPurgeRecipes` | `gtnhbiotech.recipes.fermentationpurge` | 物品:清洁培养基 / 流体:冷却水（按 `bioPurgeMode` 轻/深） | 无产出（状态变更：C↓、A 双刃↓） | purge 显式入口；恢复回 IDLE；Δ 取 §10.10 权威键 |
+| `siloPurgeRecipes` | `gtnhbiotech.recipes.bufferpurge` | 排渣口输入 | 无产出（清淤、恢复缓冲可用） | 缓冲仓 purge 显式入口；TC-DEPTH-01-B 机内可断言 |
 
-全部类别只进自建 map、唯一 key（TC-REG-06 不与 TST/GTNL 静默覆盖），NEI 用对应 fake recipe loader 展示。缓冲仓非配方机，不建类别。
+全部类别只进自建 map、唯一 key（TC-REG-06 不与 TST/GTNL 静默覆盖），NEI 用对应 fake recipe loader 展示。缓冲仓主流程非配方机（暂存/改道不走配方），仅 purge 用 `bufferpurge` 类别供 NEI 可读/断言。**字段名为驼峰（如 `towerPurgeRecipes`）、key 字面串全小写 `gtnhbiotech.recipes.<name>`，二者不同**——ASSERT-NAME-04/TC-REG-06 按全小写字面串填期望，勿按字段名拼 key（同兼容岗拼写陷阱）。
 
 ### 10.5 失败/恢复转移表（供测试断言与机内状态机对齐）
 
@@ -302,9 +304,9 @@
 | ASSERT-NAME-01 | 全部注册名/物品/流体 id 以 `gtnhbiotech.` 起、无 `gtnhmod.` |
 | ASSERT-NAME-02 | 七种流体均匹配 `^gtnhbiotech\.fluid\.[a-z0-9_]+$`：`fluid.coolant`/`fluid.ferment.live`/`fluid.sludge.spoiled`/`fluid.gas.co2bio`/`fluid.gas.ammonia`/`fluid.steam.low`/`fluid.therm.broth`；无 `item.` 前缀、无省略 `fluid.` 段 |
 | ASSERT-NAME-03 | 五机注册名匹配 `^gtnhbiotech\.machine\.[a-z0-9_]+\.[a-z0-9_]+$`（含 tier）：`activetower`/`enzymeregen`/`thermobioreactor`/`algaereactor`/`backpressuresilo` |
-| ASSERT-NAME-04 | 四配方类别 key `gtnhbiotech.recipes.fermentation` / `gtnhbiotech.recipes.enzymeregen` / `gtnhbiotech.recipes.thermoreaction` / `gtnhbiotech.recipes.algaephoto`（均按已落码权威式 `gtnhbiotech.recipes.<name>`，补 `.recipes.` 段）在 `BioTechRecipeMaps` 内唯一、不与 BW/TST/GTNL 同名 |
+| ASSERT-NAME-04 | 六配方类别 key `gtnhbiotech.recipes.fermentation` / `gtnhbiotech.recipes.enzymeregen` / `gtnhbiotech.recipes.thermoreaction` / `gtnhbiotech.recipes.algaephoto` / `gtnhbiotech.recipes.fermentationpurge` / `gtnhbiotech.recipes.bufferpurge`（均按已落码权威式 `gtnhbiotech.recipes.<name>`，全小写、补 `.recipes.` 段）在 `BioTechRecipeMaps` 内唯一、不与 BW/TST/GTNL 同名 |
 | ASSERT-ID-01..04 | 五号 `29070–29074` 全 ∈[29000,29999]、全落机制子段 `29070–29099`、跨主题不重叠（`early` 29000–29019 / `mid` 29020–29039 / `endgame` 29040–29069）、无重复、未借机动段 |
-| ASSERT-RECIPE-01/02 | 四类别只进自建 map、不注入 GT5U/BW/TST/GTNL；同类别内 key 唯一（酶再生 N→N+1 不注册即靠此守） |
+| ASSERT-RECIPE-01/02 | 六类别只进自建 map、不注入 GT5U/BW/TST/GTNL；同类别内 key 唯一（酶再生 N→N+1 不注册即靠此守） |
 | ASSERT-OD-01/02 | 七种新流体/新物品不追加进已有 OreDict 条目、无材料名撞车 |
 | ASSERT-QUEST-01 / ASSERT-NEI-01/02 | 新产物不触发旧「首次获得 X」任务、新任务挂母种前置；内部酶/菌株按配置隐藏且 NEI 可从自建类别读配方 |
 
@@ -350,9 +352,11 @@
 | `ΔA` | `balance.env.purgeActivityDrop` | 每次 purge 活性下降量（双刃） | 29070 / 29074 | 待测 |
 | `ΔC` | `balance.env.purgeContamDrop` | 每次 purge 杂菌下降量；轻/深按 `bioPurgeMode` 取不同 Δ | 29070 / 29074 | 待测 |
 | `k_C` | `balance.env.contamGain` | 杂菌累积系数（仅 RUNNING 态推进） | 29070 | 待测 |
-| `r_A`（A 漂移速率） | 待数值岗定键（§4.1 通用族若未覆盖则留槽待测，编译岗不得自命名） | 活性向目标漂移速率 | 29070 | 待测 |
-| `T_fail`/`T_reset`/`η`（热惯性） | `balance.thermal.*`（§4.2 通用族；具体键名数值岗已给见 balance-impl） | 温度失控阈值/复位/余热回收效率 | 29072 | 待测 |
-| 新鲜度阈值 / 待机 EU（缓冲仓） | 待数值岗定键（留槽待测） | 腐败到期时间 / 待机能耗 | 29074 | 待测 |
+| `r_A`（A 漂移速率） | `balance.env.activityRecoverRate` | 活性 A 向设定点漂移速率（仅 RUNNING 态推进，与 `k_C` 构成双刃） | 29070 | 待测 |
+| `T_fail`/`T_reset`/`η`（热惯性） | `balance.thermal.heatIn`/`heatCap`/`Tcrit`/`recycleEta`（§4.2 精确键） | 温度失控阈值/复位/余热回收效率 | 29072 | 待测 |
+| 新鲜度阈值 | `balance.logistics.freshnessLimit` | 到期真实转淤渣、联动上游活性（TC-DEPTH-01-B） | 29074 | 待测 |
+| 待机 EU（缓冲仓） | `balance.logistics.standbyEu` | 物流机非配方机待机能耗 | 29074 | 待测 |
+| 策略差 ≥10% | `balance.env.strategyDiffMin`（默认 0.10，A 级） | 同机不同策略产出/能耗差下限（深度下限） | 29070/29074 等全部 | 待测 |
 
 > 已落码 `BioTechRecipeMaps` 配方 key 权威式为 `gtnhbiotech.recipes.<name>`（见 §10.4），与本节 config 键分属两类，勿混。数值岗若后续新增/调整权威键，本表随其更新，机制稿不自行命名、不填实测值。
 
