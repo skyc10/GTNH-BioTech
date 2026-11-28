@@ -1,4 +1,4 @@
-# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.8）
+# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.9）
 
 - 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」与「自循环」指令（Source Event `84aabda5` / `31eda70e`），把 `reports/endgame-gate.md` v2.0 §9 的实现级 spec 再推进到**编译岗可直接落码的粒度**。本文件只写方案与签名意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
@@ -10,6 +10,7 @@
 - **修订 v1.6（自循环·key 字面串定稿）**：compat `d07a1a1a` 指出 endgame 未给字面串、由其推填；为避免驼峰字段名与全小写 key 混淆（mid `bioressubstitution` 陷阱），§3 补齐我五类配方的全小写权威 key 字面串 `gtnhbiotech.recipes.perfusion/.biomineral/.ecoproliferation/.nanoassembly/.biocryo`，供 ASSERT-NAME-04 / TC-REG-06 直接填期望、不再推填。数值与签字口径不变。
 - **修订 v1.7（自循环·通配键精确化）**：§10.4 原 `balance.env.*`/`balance.thermal.*` 通配写法替换为 balance-impl §4.1/§4.1.1/§4.2 的精确权威键（activityGain/contamGain/contamLimit/activityFloor/purgeActivityDrop/purgeContamDrop/activityRecoverRate/strategyDiffMin、heatIn/heatCap/Tcrit/recycleEta 等），并给出伪码量→键映射；杜绝编译岗另造键名（对齐 mid 5703f7f / 机制 §10.10）。数值与签字口径不变。
 - **修订 v1.8（自循环·落码前约定对齐）**：只读核对第六轮已落地代码，新增 §10.6——类名去 MTM 前缀对齐纯 PascalCase；指出代表机为 `MTEBasicMachine` 单机范式（本稿多方块骨架为完整机目标、本轮不强行套）、注册名加 `.tier.` 段、状态常量具名化映射。非阻塞、供编译岗落终局灌流代表机时按已确立范式定夺；玩法设计与数值口径不变。
+- **修订 v1.9（自循环·反换皮落码要求）**：据审查第六轮机制审查 `c8e82298`（生成器专属玩法未落码→换皮不通过），§10.6 增补「反换皮专属玩法必须真落码」清单——灌流双环/菌群崩溃/载体批次须落成真实逻辑与可观测产出，不得只留注释/计数器；数值仍待测、玩法设计不变。
 - 来源与基线：`reports/endgame-gate.md` v2.0（三机 spec 卡 + §9）、`reports/tech/framework-spec.md`（包结构/命名/接口最小方法集/ID 台账）、`reports/tech/spec-budget-and-tick.md`（分频/持久化/权威层/motherGeneration/catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6.1/§14.2/§17/§18、`reports/mid-metallurgy-impl.md`（实现稿格式参照）。
 
 ---
@@ -183,6 +184,7 @@ onPostTick(base, aTick):
 - **注册名**：已落地含 `.tier.` 段（`gtnhbiotech.machine.metallophage.tier.<tier>`）；本稿 §3 写的 `gtnhbiotech.machine.perfusionreactor.<tier>` 少该段，落码按已落地格式 `gtnhbiotech.machine.perfusionreactor.tier.<tier>`。
 - **状态常量**：已落地用具名 `STATE_RUNNING=1` / `STATE_FAULT=2` / `CONTAMINATION_HALT=90`；本稿 §5.3 伪码符号 `RUNNING`/`FAULT_CONTAMINATION`/`PURGE` 映射到这些具名常量，`PURGE` 为我方显式恢复态、落码时可并入状态枚举。
 - 以上均为**约定对齐**、不改玩法设计；数值仍标【待测】。
+- **反换皮专属玩法必须真落码**（审查第六轮机制审查 `c8e82298` 的教训，直接适用于终局灌流代表机）：机制岗两机基础污染状态机通过，但 `spoiledBuffer` 只是 int 计数器、无「物品/流体真实转成 `gtnhbiotech.fluid.sludge.spoiled`」、无新鲜度计时/背压红石/改道——设计稿写了、代码没落，判定 `TC-DEPTH-01-B` 不通过（「换皮检验不过」）。**我灌流机的生物专属决策（营养-代谢双环的灌流速率权衡、菌群崩溃失败态、载体批次利用，§5.4）必须同样落成真实逻辑与可观测产出/拒绝，不得只留注释或计数器**；否则即使 `IEnvState` 通用状态机齐备，反换皮项仍会被判不通过。落码清单：①营养环/代谢环的 `decay()` 须真改活性/效价并影响产出；②灌流速率/排废比参数须真改变结果（策略差 ≥10% 可测）；③菌群崩溃须真实停机 + `CONTAMINATION_HALT` 可断言拒绝 + purge 恢复；④批次载体品质参数须真进入产出计算。上述参数值【待测】，但结构必须落地。
 
 ## 10.5 与已落地代码的接口/台账对照（静态核对，2026-11-29）
 
