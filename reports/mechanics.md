@@ -310,6 +310,35 @@
 
 > 断言通过只证明静态合规，**不等于实机可跑**；两条反换皮断言（TC-DEPTH-01-A/B）属机内运行时行为，仍须主人按手册实测判定。机制岗后续新增机器/类别时同步补本表条目，持续迭代。
 
+### 10.9 Phase1 代表机设计符合性验收清单（自循环第三轮·供审查/测试逐条打勾）
+
+> 编译岗 Phase1 拟先落框架 + 注册 + 1~2 台代表机（本稿推荐 29070 发酵塔 + 29074 缓冲仓）。本清单把机制设计意图翻成**可静态核对/可实机断言**的二元检查项，供审查岗随代码落地做设计符合性审查、测试岗挂 TC 用例。**逐项通过≠实机可跑**，数值仍待主人回填。任一项不满足即打回机制岗修正设计或编译岗修正实现，不以「待测」放行结构性问题。
+
+**A. 29070 活性发酵塔（验状态机 + 闸门 + 换皮双刃）**
+1. [ ] 注册名 `gtnhbiotech.machine.activetower.<tier>`、MTE 29070、落机制子段 29070–29099（ASSERT-NAME-03 / ID-01..04）。
+2. [ ] 实现 `IBioMachine` + `IEnvState`；挂闸门时实现 `IBudgetSink`，`tryConsume` 走世界级原子（§10.1）。
+3. [ ] 自有 NBT 键齐备：`bioActivity`/`bioContamination`/`bioTargetActivity`/`bioPurgeMode`/`bioSpoiledBuffer`/`bioPhase`/`bioTotalProduced`；仅变更写盘、不每 tick 写（§10.2）。
+4. [ ] `onPostTick` 保留 super，1 Hz 走 §10.3 发酵塔状态机：A 漂移、C 累积、C≥阈值污染停机改出 `gtnhbiotech.fluid.sludge.spoiled`、轻/深 purge 双刃（A 回落）。
+5. [ ] 配方只进 `fermentationRecipes`（key `gtnhbiotech.fermentation`），不注入原版 map；产出全新流体、无金属/星门材料（ASSERT-RECIPE-01/02）。
+6. [ ] **反换皮双刃静态可核**：purge 代码路径同时降低 A（好状态）与 C，非仅乘区；污染停机有可读 HUD/红石失败态（§2、§10.5）。
+7. [ ] 结构/hatch 按 §10.7 落位；吞吐 ≤ 同 tier 原版 2×（超限须 TPS 实测理由）。
+
+**B. 29074 背压缓冲仓（验物流 + 断言 B + 非配方机）**
+1. [ ] 注册名 `gtnhbiotech.machine.backpressuresilo.<tier>`、MTE 29074、落机制子段（ASSERT-NAME-03 / ID-01..04）。
+2. [ ] 实现 `IBioMachine` + `IEnvState`（新鲜度映射）；**无配方类别**，`getRecipeMap()` 返回 null、无 `checkRecipe` 配方路径（§10.1）。
+3. [ ] 自有 NBT 键齐备：`bioFreshness[]`/`bioBackpressure`/`bioPriority`；仅变更写盘（§10.2）。
+4. [ ] `onPostTick` 1 Hz 走 §10.3 缓冲仓状态机：新鲜度到期**真实转** `gtnhbiotech.fluid.sludge.spoiled`、背压阈值向来源发红石节流、输出堵塞按优先级改道。
+5. [ ] **TC-DEPTH-01-B 机内可断言**：腐败速率随上游活性 A/杂菌 C 变化、purge 能清淤恢复（非降速占位）；挂 TC-DEPTH-01-B 实测（§9.1）。
+6. [ ] 腐败转换不误触发旧「首次获得 X」任务（ASSERT-QUEST-01 + 任务书岗复核）。
+7. [ ] 不改变物品身份（非配方机、不违反硬规则 A 产出层）；待机 EU 待测留空。
+
+**C. 两台共性**
+1. [ ] 命名/前缀/子段/唯一 key 全过 §10.8 的 ASSERT 映射（静态断言通过≠实机可跑）。
+2. [ ] 手册 §7 四步已挂：spec 卡八项 + §19 TC 用例 ID + 留空数据表 + TC-BUILD-01 记录 CI 工件 commit/版本。
+3. [ ] 所有数值（EU/t、阈值 C_fail、purge 成本、新鲜度阈值、待机 EU）在代码/配置中为可调参数且标「待测」，未写死为实测值（对齐 balance-impl §三层载体）。
+
+> 本清单随编译岗实际落地的类名/config 键名迭代更新；后续 29071/29072/29073 落地时按同格式补 D/E/F 组。机制岗只维护设计意图与验收判据，不写 Java、不编译。
+
 ---
 
 ## 11. 来源索引
