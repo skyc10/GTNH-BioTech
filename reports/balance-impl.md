@@ -36,7 +36,9 @@
 
 ### 2.2 Config 键命名规范
 
-`balance.<域>.<字段>`，域：`tier` / `gate` / `breed` / `map` / `env` / `thermal`。数值岗给默认值（标注等级），编译岗按 `configuration.getFloat/getInt/getDouble(键, CATEGORY_BALANCE, 默认, 最小, 最大, 说明)` 落位。
+`balance.<域>.<字段>`，域：`tier` / `gate` / `breed` / `map` / `env` / `thermal` / `perfusion` / `biomineral`。数值岗给默认值（标注等级），编译岗按 `configuration.getFloat/getInt/getDouble(键, CATEGORY_BALANCE, 默认, 最小, 最大, 说明)` 落位。**所有机器专有参数键名由数值岗在此定权威值，编译岗与其它主题岗不得自行命名；未给键名的语义槽标【待测】留空、待数值岗补。**
+
+新增两域用途：`perfusion`（灌流双环专有 n/f/排废比）、`biomineral`（矿化结晶 r/d/L）。`env` 域承载全部 IEnvState 机的污染停机 / purge 恢复参数（阈值、ΔA、ΔC）。
 
 ---
 
@@ -72,6 +74,20 @@
 | `qualityContamK` | float | 待测 | — | C | `Q=Q0·a·(1−κ·m)` 的 κ | TC-COMP |
 | `contamLimit` | float | 待测 | — | C | `m>m_crit` 停机失败态 | TC-COMP |
 | `strategyDiffMin` | double | `0.10` | — | A | 不同 purge 策略产出 / 能耗差≥10%（深度下限） | TC-DEPTH-01 |
+
+### 4.1.1 IEnvState 污染停机 / purge 恢复权威键（`balance.env.*`）
+
+> 应早期生物岗 b5a6c380 与中期岗落码契约（审查 §24②：decay() 无 purge 入口致机器必失效）。**结构已定、数值全待测**，编译岗按此键名落码，不得另造。
+
+| 权威键 | 对应伪码量 | 类型 | 默认 | 等级 | 语义 / 约束 | 回填 |
+|---|---|---|---|---|---|---|
+| `balance.env.contamLimit` | C_fail / m_crit | float | 待测 | C | 杂菌≥阈值→FAULT_CONTAMINATION 停机、停主产、UI 可读原因 + 可断言 CheckRecipeResult | TC-DEPTH-01-B |
+| `balance.env.activityFloor` | ACT_FLOOR / a_crit | float | 待测 | C | 活性下限；活性归零**只令速度增益归零**、可 purge 恢复、非不可逆死锁（避免活性0死锁） | TC-DEPTH-01-B |
+| `balance.env.purgeActivityDrop` | ΔA | float | 待测 | C | 每次 purge 活性下降量（双刃：降杂菌同时降活性） | TC-DEPTH-01-B |
+| `balance.env.purgeContamDrop` | ΔC | float | 待测 | C | 每次 purge 杂菌下降量；轻/深 purge 按 bioPurgeMode 取不同 Δ | TC-DEPTH-01-B |
+| `balance.env.contamGain` | k_C | float | 待测 | C | `dm/dt` 杂菌累积系数（仅 RUNNING 态推进） | TC-COMP |
+
+> purge 为**玩家主动触发**的显式操作/配方入口，不自动回满；状态机 `…→FAULT_CONTAMINATION→(purge)→IDLE`。参数全 C 待测，实测由测试岗手册回填。
 
 ### 4.2 热惯性族（`balance.thermal.*`）
 
@@ -137,6 +153,24 @@
 | 过程辅助 29047 纳米组装 / 29048 热汇 | UIV/UHV | IBioMachine（热汇 +IEnvState） | nanoAssemblyRecipes / bioCryoRecipes | 待测 | 1 | 基底活性策略差≥10%；热惯性 §4.2 + 余热回供 η<1 | 不改原装配机参数；温区为真状态非负数倍率 | TC-DEPTH / TC-COMP |
 
 > 权威层字段落位（`gtnhbiotech_budget` WorldSavedData）：`used`/`cap`/`version`/`motherGeneration`/`catalystLedger`——与 §6.1 同一结构，终局三机不另设预算层。
+
+---
+
+### 5.3.1 终局专有参数权威键（`perfusion` / `biomineral` 域）
+
+> 应终局星门岗 2ef717c6：§5.3 表中灌流 n/f/排废比、矿化结晶 r/d/L 原只写语义槽，现给权威键名。**结构定、数值全测**，编译岗按此落键、不得自行命名。
+
+| 权威键 | 对应量 | 类型 | 默认 | 等级 | 约束 / 用途 | 回填 |
+|---|---|---|---|---|---|---|
+| `balance.perfusion.nutrientIn` | 营养浓度 n | float | 待测 | C | 营养环：n↑→生物量↑，超吸收上限转渗透胁迫→活性↓ | TC-COMP-02 |
+| `balance.perfusion.flowRate` | 灌流速率 f | float | 待测 | C | 代谢环：f↑→带走废物活性维持，过高冲刷菌体→有效菌量↓ | TC-COMP-02 |
+| `balance.perfusion.wasteRatio` | 排废比 | float | 待测 | C | 与 n/f 共同决定双环最优点；同机不同策略差≥10% | TC-DEPTH-01 |
+| `balance.biomineral.crystalRate` | 结晶速率 r | float | 待测 | C | r↑→吞吐↑但晶格缺陷↑ | TC-COMP |
+| `balance.biomineral.defectBase` | 缺陷基数 d0 | float | 待测 | C | `d=d0·r` | TC-COMP |
+| `balance.biomineral.lifeBase` | 寿命基数 L0 | int | 待测 | C | `L=L0/(1+κd·d)` | TC-COMP |
+| `balance.biomineral.lifeDefectK` | 寿命-缺陷系数 κd | float | 待测 | C | 结晶应力 vs 催化寿命权衡；同机策略差≥10% | TC-DEPTH-01 |
+
+> 灌流/矿化其余参数（活性/杂菌、热惯性、分频、EU/t 带）复用 §4.1/§4.2 与 §2.2 通用键，不另造。
 
 ---
 
