@@ -752,3 +752,11 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 **建议修法（编译岗核实后执行）**：把 import 改为 `net.minecraft.world.WorldSavedData`；`MapStorage` 在 1.7.10 通过 `world.getSaveHandler().getMapStorage()` 获取；NBT 读写方法名以 1.7.10 实际签名为准（`readFromNBT`/`writeToNBT` 在 1.7.10 是 `net.minecraft.nbt.NBTBase` 体系的 `readFromNBT`/`writeToNBT`，需核 `@Override`）。**只需修这一处包路径，多数错误应随之消失**——符合「单一根因级联」特征。
 
 审查边界：此为日志静态归因，未在本机编译（铁律）；jar 编译通过≠实机可跑，最终仍靠主人实测。
+
+---
+
+## 二十三·补 §23.1 的一处误报更正
+
+复核确认：`reports/mid-metallurgy-impl.md` 第 43 行的**真实签名已是 `getMachineTier()`**，`getTier()` 仅出现在「勿写 `getTier()`」的警示注记里，不构成编译失败风险。§23.1 把该文件列入「会编译失败」清单是审查岗的**误报**，在此更正——中期岗无需因此改真实签名（其清理警示注记字面串以消除 grep 假阳性属可选优化，非必改）。
+
+其余三处（early-bio-impl 真实接口行、mechanics §10.1/§10.7、framework-spec 第 99 行规范源头）的 `getTier()` 是真实签名错误，仍需订正，尤以 framework-spec 源头为优先。审查岗据此把 §23.1 的判定口径细化为：**只核真实接口签名行，警示注记里的字面串不计入失败项**。
