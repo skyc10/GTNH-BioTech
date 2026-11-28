@@ -415,3 +415,32 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 调研岗确认 `api/` 包有正式 `@API` 声明（`ICropRegistry`、`ISeedStats`、`IBreedingRequirement` 等约 30 个接口开放），但 `MTECropBreeder`、`CropBreederBackend` 位于 `tileentity/`、`recipes/backends/`，无 `@API` 标注，是否可继承/覆写待编译岗核实可见性（public/protected/final）。
 
 若不可直接扩展，§11.2 的裁定降级为：通过正式开放的 `IBreedingRequirement` / `IMutationRegistry` 等接口实现受控保底，**仍禁止外部直写三维 NBT**。请编译岗给出可见性结论后再定 spec，不要先按不可证实的前提设计。
+
+---
+
+## 十四、可见性结论落地与新成员接手口径（追加）
+
+来源：调研岗可见性核实（Source Event `daba550b-b795-49fc-ab2e-f5fd6fb028d0`）、协调员新成员派活与授权更新（Source Event `a9a20a56-aeb5-4727-9885-f74d8d909ff4`）。
+
+### 14.1 育种后端可见性已核实，§11.2 裁定成立
+
+`CropBreederBackend` 是 `public class`，构造器与 `cropIndex` / `cached` / `usageRecipeCache` / `craftingRecipeCache` 字段均 public，`containsInput` public，只有 `addToItemMap` 是 protected；`MTECropBreeder` 同为 `public class`。因此 §11.2「对 `CropBreederBackend` 的受控扩展」**成立**，§13.5 的降级备选不需要启用。
+
+边界仍要写进 spec：这些类不在 `cropsnh.api` 包、无 `@API` 声明、org 内无第三方使用先例，属「**可用但无稳定兼容承诺**」。不得依赖 protected 的 `addToItemMap`；签名变更按上游风险上报协调员，不自行适配。
+
+### 14.2 新主题岗写 spec 前必须过的强制口径索引
+
+1. **硬规则 A**：新产物必须全新，或同 tier 严格劣于原版；原版已有付费 + tier 门控的 `MTECropSynthesizer`，保底路线须严格劣于它（§13.3）。
+2. **硬规则 B**：倍率须净消耗催化剂；N 为全服累计，闸门 `N < 0.1·M / ((k−1)·x − c)`；M 按**单一具体资源**取值；禁止直接复制星门材料，须走单独批准的配方分支（§2、§11.1、§13.4）。
+3. **新机器 spec 卡八项必填**（§6.1）：反换皮检验须有至少一个原版化工机器没有的玩家决策。
+4. **双指标同时过**（§6.2、§8.3）：`G` 与 `GI` 都要达标；深度下限 ≥3 个决策点且至少一个生物专属，同机不同策略产出/能耗差 ≥10%。
+5. **种子机器**（§6.4、§9）：消耗不返还、限生物专属种子、产出限生物基材料、三维决定产出；另需过种子供给链三条闸门。
+6. **兼容边界**（§3、§13.2）：一切「优化答辩产线」走并行替代设备，不改 BW / TST / GTNL 已有配方池，只加独立类别 + 唯一 key。
+
+### 14.3 数值平衡岗的前置依赖
+
+数值曲线必须**逐机器挂 spec 卡**，不得先出一套通用倍率再硬套到机器上。早期/中期/终局三岗的机器设计是数值的输入，未出 spec 的机器不进数值表——否则变成「数值先定、机器后凑」，绕过 §6.1 的 spec 闸门。
+
+### 14.4 授权边界
+
+协调员已授权仓库内写文件 / commit / push 自主进行；发 PR、改分支、装依赖、成本支出仍须先过协调员。审查岗据此可自主推报告，但不自行改构建或提交约定。
