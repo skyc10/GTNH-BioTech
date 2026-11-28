@@ -75,6 +75,16 @@ public final class BioTechRecipeMaps {
         .maxIO(2, 1, 1, 0)
         .build();
 
+    public static final RecipeMap<RecipeMapBackend> photoBioreactorRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.algaephoto")
+        .maxIO(2, 1, 2, 0)
+        .build();
+
+    public static final RecipeMap<RecipeMapBackend> biomineralRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.biomineral")
+        .maxIO(2, 1, 1, 0)
+        .build();
+
     private BioTechRecipeMaps() {}
 
     /** Registers one baseline recipe per category (values are placeholders, not measured). */
@@ -163,5 +173,17 @@ public final class BioTechRecipeMaps {
             .duration(100)
             .eut(32)
             .addTo(thermalReactionRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioProtein))
+            .duration(100)
+            .eut(32)
+            .addTo(photoBioreactorRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioConcentrate))
+            .duration(100)
+            .eut(32)
+            .addTo(biomineralRecipes);
     }
 }

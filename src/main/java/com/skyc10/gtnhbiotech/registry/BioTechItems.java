@@ -10,8 +10,10 @@ import com.skyc10.gtnhbiotech.machines.early.CompostFermenter;
 import com.skyc10.gtnhbiotech.machines.early.EnzymeRefinery;
 import com.skyc10.gtnhbiotech.machines.early.SeedCracker;
 import com.skyc10.gtnhbiotech.machines.early.SeedSoaker;
+import com.skyc10.gtnhbiotech.machines.endgame.BiomineralMatrix;
 import com.skyc10.gtnhbiotech.machines.endgame.PerfusionBioreactor;
 import com.skyc10.gtnhbiotech.machines.mechanism.ActiveFermentationTower;
+import com.skyc10.gtnhbiotech.machines.mechanism.AlgaePhotoReactor;
 import com.skyc10.gtnhbiotech.machines.mechanism.BackpressureBuffer;
 import com.skyc10.gtnhbiotech.machines.mechanism.EnzymeRegenChamber;
 import com.skyc10.gtnhbiotech.machines.mechanism.ThermalBioreactor;
@@ -40,6 +42,8 @@ public final class BioTechItems {
     public static ItemStack perfusionReactorLuv;
     public static ItemStack enzymeRegenChamber;
     public static ItemStack thermalBioreactor;
+    public static ItemStack algaePhotoReactor;
+    public static ItemStack biomineralMatrix;
 
     private static boolean initialized = false;
 
@@ -74,5 +78,7 @@ public final class BioTechItems {
         perfusionReactorLuv = new PerfusionBioreactor(BioTechMTEIDs.END_PERFUSION_LUV, 6).getStackForm(1L);
         enzymeRegenChamber = new EnzymeRegenChamber(BioTechMTEIDs.MECH_ENZYME_REGEN, 3).getStackForm(1L);
         thermalBioreactor = new ThermalBioreactor(BioTechMTEIDs.MECH_THERMAL_REACTOR, 3).getStackForm(1L);
+        algaePhotoReactor = new AlgaePhotoReactor(BioTechMTEIDs.MECH_MICROALGAE, 3).getStackForm(1L);
+        biomineralMatrix = new BiomineralMatrix(BioTechMTEIDs.END_BIOMINERAL_UHV, 9).getStackForm(1L);
     }
 }
