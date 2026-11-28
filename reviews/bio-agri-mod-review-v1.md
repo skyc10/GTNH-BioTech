@@ -856,3 +856,18 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 **非阻塞提示**：`machineState != 1` 用魔法数字表示 RUNNING，建议后续重构为命名常量（如 `STATE_RUNNING`）以提升可维护性；不影响本轮修复正确性。
 
 **边界**：构建 success 只证明可编译、不崩溃，不等于实机可跑。TC-DEPTH-01-B / 29070 双刃的「已知缺口」是否解除以主人实机验收为准，测试岗保留标记、不自动解除的做法正确（手册 v2.17 §14/§17）。实测数据继续留空待回填。
+
+---
+
+## 二十七、第五轮静态审查：中期三机代码（commit 7131f62 / run 46194589406 success）
+
+审查岗只读核对已落代码，未编译。判定：**通过**。
+
+1. **配方类别 key**：`BioTechRecipeMaps` 已注册 `gtnhbiotech.recipes.metallophage` / `.photobioreactor` / `.bioressubstitution`，全部权威全小写带 `.recipes.`，与兼容清单 §11.2 一致。
+2. **污染停机契约**：`MetallophageArray` / `MicroalgaePhotobioreactor` 均用命名常量 `STATE_RUNNING=1` / `STATE_FAULT=2` / `CONTAMINATION_HALT=90`（非魔法数字），`decay()` 有 `machineState != STATE_RUNNING || isFailed()` 守卫，`checkRecipe` 失败态返回可断言 `BioTechCheckResult.fail("CONTAMINATION_HALT")`，purge 后回 RUNNING。与 §26 的修复范式一致。
+3. **硬规则 A/B**：两机 `implements IBioMachine, IEnvState`、**未挂 `IBudgetSink`**，符合 k=1 定位；代码中无 Pt/Pd/Rh/Ir/Naquadah/Radox/星门材料直出；MTE 29020/29021/29022 落 mid 权威子段 29020–29039，与 early 29000–29019 无重叠。
+4. **编译岗播报的「三机」为三个 MTE 实例**：`MetallophageArray` 两个 tier（29020 EV / 29021 IV）+ `MicroalgaePhotobioreactor` 一个（29022 EV），与 `BioTechItems` 注册一致，无缺号。
+
+**非阻塞观察**：`bioressubstitutionRecipes` 配方 map 已注册，但全仓暂无机器类消费它。若「生物替代材料」设计上经噬金属阵列催化剂槽闭环使用、不需独立配方机器，则属正常；若计划有独立设备，需在后续轮补机器类，否则该 map 为空注册。请中期岗确认设计意图，不阻塞本轮通过。
+
+**边界**：构建 success 只证明可编译、不崩；不等于实机可跑，仍待主人真实包加载与实测回填。
