@@ -1,4 +1,4 @@
-# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v1.2，合入审查岗判据订正）
+# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v1.3，合入锁定版本与注册层闸门）
 
 - 作者：GTNH 测试
 - 日期：2026-11-29
@@ -527,4 +527,31 @@ N 作用域已终裁为**全服/全周目累计**、权威层为世界级持久�
 - 各主题岗的具体机器设计到位后，§7 用例库按机器逐台扩展；分期验收判据不变。
 
 > 仓库内写文件/commit/push 已获主人授权，本方案继续自主提交；发 PR、改分支、装依赖、成本支出仍先过协调员。
+
+---
+
+## 18. v1.3 追加：锁定版本、注册层 ID 闸门与兼容项合并（2026-11-29）
+
+来源：编译岗 template 落地交付（commit 7a39da3 / cb528a1 / 1112888）、审查岗 §15（commit 885993a）、调研岗 tag 复核（commit 99543f6）、兼容岗 reports/compat-questbook.md（commit f524229）。
+
+### 18.1 TC-BUILD-01 锁定值不再是空表
+
+2.9.0 实测锁定值：MC 1.7.10 / Forge **10.13.4.1614** / GT5U **5.09.54.265** / GTNHLib **0.11.54** / CropsNH **2.0.140** / StructureLib **1.4.47**（来源：modpack README 版本表 + GTNH Maven 元数据；调研岗按精确 tag 复核成立）。操作手册 §1.2 已填入，实际实例仍须逐项核对，不一致即停止。
+
+官方模板用 **JDK 25 + Jabel 产 J8 字节码**，按官方规范采纳不自改；TC-BUILD-01 须**记录实际 JRE**并确认能加载 J8 字节码，方案阶段不下「必然兼容」结论。
+
+### 18.2 MTE ID 注册层闸门（硬规则 A 未覆盖维度）
+
+审查岗指出硬规则 A 管产出层经济冲突，**ID 段是注册层冲突**，须单列：MTE ID 预留 `29000–29999`，启动期扫全包已注册 ID 确认未占用，dev-only 断言重复 ID 直接抛错不静默注册；扩容超 29999 须重核段、不得借地段。
+
+- 新增 **TC-REG-07**：BASE 档启动期执行扫描与断言检查，纯启动期即可判定，不等实机产出数据。
+- 操作手册 §4.8 已加入该用例。
+
+### 18.3 兼容检查项合并执行
+
+兼容岗已交付 `reports/compat-questbook.md`（31 条检查项，含 A-新 5 / A-劣 4 / NEI 5 / OreDict 5 / 任务书 6 / TST-GTNL 6）。与本岗 TC-REG 的关系：**`CB-` 为设计期静态审计、`TC-` 为实机验证，按该报告映射表合并执行，不重复造检查表**。手册 §4.8 已注明。
+
+### 18.4 育种降级轨具体接口（补 TC-BREED-BACKEND 备选判据）
+
+编译岗复核确认降级轨存在：`api/IMutationRegistry`、`IBreedingRequirement`、`IMachineBreedingRequirement`、`IMutationPool`、`CropsNHMutationPools` 均在正式 api 包；`MutationRegistry.instance` 提供 public `register(ICropMutation)` 与 `getPossibleDeterministicMutations(...)`。首选仍是 CropBreederBackend 受控扩展，降级时改用上述开放接口；**两轨都禁止直写三维 NBT、禁止依赖 protected `addToItemMap`**，签名变更按 TC-UPSTREAM-DRIFT 上报。
 
