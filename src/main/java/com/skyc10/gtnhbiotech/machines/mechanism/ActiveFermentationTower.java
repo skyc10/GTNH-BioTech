@@ -168,8 +168,6 @@ public class ActiveFermentationTower extends MTEBasicMachine implements IBioMach
         return FOUND_AND_SUCCESSFULLY_USED_RECIPE;
     }
 
-
-
     /** Spec-specific output: live ferment fluid, quality follows activity/contamination. */
     protected ItemStack[] produceOutput() {
         int quality = Math.max(10, activity - contamination);
