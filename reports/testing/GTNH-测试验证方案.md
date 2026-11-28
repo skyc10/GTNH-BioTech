@@ -1,4 +1,4 @@
-# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v0.9，解除闸门待测并补版本对齐前置）
+# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v1.0，合入调研岗事实修正与量化输入）
 
 - 作者：GTNH 测试
 - 日期：2026-11-29
@@ -419,4 +419,56 @@ N 作用域已终裁为**全服/全周目累计**、权威层为世界级持久�
 | TC-BUILD-01 | 核对被测工件声明的依赖版本与 2.9.0 锁定版本（MC 1.7.10 + Forge/GT5U/GTNHLib）一致 | 版本一致，工件可在 2.9.0 加载；不一致则不进入 §2 各 Phase 验收 | P0 |
 
 > 模板复制的许可合规（保留原 LICENSE、作者署名、来源 URL、改动范围标注）由编译岗/协调员判定；测试岗不评判许可，仅在 §1.3 记录模板工件来源标识。
+
+---
+
+## 15. v1.0 追加：合入调研岗初版（commit `e864ffa`）
+
+来源：[reports/research/GTNH-fact-check-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/research/GTNH-fact-check-v1.md)。
+
+### 15.1 修正 §3 的 S3 场景：AE2 风险表述
+
+调研岗判定「AE2 会因每 tick NBT 爆炸」**不实**。真实风险是**每 tick 写 NBT 造成 TPS 下降与存档膨胀、ME 通道/容量过载**。因此：
+
+- S3 名称由「AE2 高 NBT 压测」改为「**高频 NBT 写入与 ME 通道负载**」；观测指标改为 tick 时间、存档体积增长、ME 通道占用/容量，**不再写「炸 AE2 / OOM」**。
+- TC-TPS-02 的预期改为「无持续 TPS 下降、存档膨胀可控、ME 通道不超限」，与 TC-NBT-WRITE（种子 NBT 每配方一次）联测。
+- 原报告 §3 中相关旧表述以本节为准。
+
+### 15.2 育种 G 基线：三档而非两档
+
+调研岗指出原版已有 `MTECropSynthesizer`：用 Data Orb + UUM 直接合成**指定 1–31 三维、已分析**的种子（成本 `tier·750 + (gr+ga+re)·100` UUM、基础 300 秒）。即「一键指定属性」原版已存在，但贵、慢、受 tier 门控。
+
+- TC-G-01 基线扩为**三档**：①纯手工选育；②`MTECropBreeder` 机器辅助；③`MTECropSynthesizer` 指定属性。
+- 减负幅度按**原版实际最优解**计算（审查看法：避免手工基线虚高）；Synthesizer 是付费指定属性路线，Breeder 是概率路线，两者分别作为不同目标的对照，不混用。
+- 调研岗源码估算「单维 ≈21 代、三维 ≈25–30 代」是**公式下界估算，不是实测**，只作实测数据的 sanity check，**禁止填入实测表**（与其 §七.2 一致）。
+
+### 15.3 M 基准与闸门计算
+
+调研岗给出**保守下界**：按单一稀缺资源 MagMatter 计，`512 + 2048 + 4096 = 6656` ingot 当量 + ≥48 nanite；完整 M **待测**，需递归展开 SGCraft 9×9 与全部子配方。
+
+- 新增 **TC-GATE-M-CALC**：用脚本按目标材料名遍历配方树递归求和，得到单一资源的完整 M；**不手填、不混用不同材料**。
+- 闸门 `N < 0.1·M / ((k−1)·x − c)` 中 M 与 N 必须按**同一种具体资源**取值（审查岗要求）；完整 M 未算出前，闸门用例只验相对关系，不写绝对数。
+
+### 15.4 TST / GTNL 订正与注入冲突回归
+
+调研岗订正：**TST = Twist Space Technology**；**GTNL = GTNotLeisure & ScienceNotLeisure**（不是 GTNHLib）。两者都向共享配方池注入（例：GTNL `BacterialVatRecipes` 与 TST `BottledChaosBiologicalRecipes` 同写 `bacterialVatRecipes`），风险为同 key 静默覆盖、注册竞态、NEI 排序错乱、任务书抢触发。
+
+- 新增 **TC-REG-06**：核对本 Mod 只注册**独立配方类别 + 唯一 key**，不覆盖 BW/TST/GTNL 已有配方；若复用其配方池须单独评审。
+- 注：`MTECropBreeder` / `CropBreederBackend` 是否可被附属继承/覆写仍待编译岗确认可见性，TC-BREED-BACKEND 保持待测。
+
+### 15.5 答辩线对比基线：BioVat 50% 陡峭度
+
+调研岗已定位 `MTEBioVat.calcMod` 抛物线顶点在 `outputCapacity/2`、峰值 1001x，但「必须精确」略夸张，偏离陡峭度待测。
+
+- 新增 **TC-COMP-02**：实测偏离 50% 液位 1% / 5% / 10% 时的实际倍率，作为「答辩线 vs 新线」效率对比的原版基线数据；此项仅补基线，不编造数值。
+
+### 15.6 本节新增用例
+
+| ID | 内容 | 预期 | 优先级 |
+|---|---|---|---|
+| TC-TPS-02' | 高频 NBT 写入与 ME 通道负载（替代旧 S3 判据） | 无持续 TPS 下降、存档膨胀可控、ME 通道不超限 | P0 |
+| TC-G-01' | 育种三档基线（手工 / Breeder / Synthesizer） | 三档 S/W/R 原始值齐全；减负按原版最优解算 | P0 |
+| TC-GATE-M-CALC | 脚本递归求单一稀缺资源完整 M | 不手填、不混材料；得出可代入闸门的 M | P1 |
+| TC-REG-06 | 配方类别与 key 独立性 | 不覆盖 BW/TST/GTNL 已有配方，无抢触发/NEI 错乱 | P0 |
+| TC-COMP-02 | BioVat 液位偏离陡峭度实测 | 得到 1%/5%/10% 偏离的实际倍率基线 | P2 |
 
