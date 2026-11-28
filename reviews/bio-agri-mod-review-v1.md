@@ -43,7 +43,7 @@
 6. **「专属多方块」不是豁免权**。专属机器只是把冲突从「配方表」挪到「产出物经济」，审查口径不变。
 
 **改进建议（最小改动）**：
-- 硬规则：新产物必须是**全新物品/流体**（`gtnhmod.` 前缀）；若必须产出已有物品，同 tier 下**严格劣于**原版路线（更慢或更贵），且至少前置一个原版专属材料。
+- 硬规则：新产物必须是**全新物品/流体**（以权威 modid `gtnhbiotech.` 为命名空间前缀，见 §16）；若必须产出已有物品，同 tier 下**严格劣于**原版路线（更慢或更贵），且至少前置一个原版专属材料。
 - 出一张**冲突对照表**：每条新配方 → 触碰的已有物品 → tier 对比 → 任务书影响，逐条签字。
 - 内部菌株/催化剂加 NEI 隐藏配置；任务书侧**新增**自己的任务并挂在母种前置上，不让新产出去触发旧任务。
 - 新 OreDict key 一律唯一；加入已有条目前单独评审。启动期加 dev-only 断言：配方 key 重复即报错。
@@ -471,3 +471,19 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 - 育种走 `CropBreederBackend` 受控扩展、不依赖 protected 方法：与 §14.1 一致。
 - 仅改 `gradle.properties` 占位符与 `dependencies.gradle` 版本，保留原 LICENSE/署名/来源：与 §12 合规清单一致，认可。
 - 依赖锁定（MC 1.7.10 / Forge 10.13.4.1614 / GT5U 5.09.54.265 / GTNHLib 0.11.54 / CropsNH 2.0.140 / StructureLib 1.4.47）与 TC-BUILD-01 对齐，无异议。
+
+---
+
+## 十六、命名占位订正：前缀不是 `gtnhmod.`
+
+来源：编译岗发现并同步的命名不一致（Source Event `880a1991-3934-4279-9908-2e9a98f7683e`，`framework-spec.md` commit a20b3db）。
+
+模板落地后 `gradle.properties` 的权威值是 `modId = gtnhbiotech`、`modGroup = com.skyc10.gtnhbiotech`。本报告 R1 改进建议原先写的 `gtnhmod.` 是早期占位名，已订正为 `gtnhbiotech.`。
+
+影响范围：
+
+- 硬规则 A 的「新产物命名空间唯一」闸门，以权威 modid `gtnhbiotech.` 为准；凡按 `gtnhmod.` 检查的清单都会误判，须同步替换。
+- 兼容任务书岗 `reports/compat-questbook.md` 的 A-新 / CB-A-01、CB-OD-01、CB-TG-06 同样需替换占位前缀（该岗已获同步）。
+- 仓库组名「gtnhmod 总组」是群组名称，不是 modid，不在订正范围。
+
+其余审查口径不变。
