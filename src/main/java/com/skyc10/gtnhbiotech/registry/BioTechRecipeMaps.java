@@ -60,6 +60,11 @@ public final class BioTechRecipeMaps {
         .maxIO(1, 1, 1, 0)
         .build();
 
+    public static final RecipeMap<RecipeMapBackend> perfusionRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.perfusion")
+        .maxIO(2, 1, 2, 1)
+        .build();
+
     private BioTechRecipeMaps() {}
 
     public static void init() {}

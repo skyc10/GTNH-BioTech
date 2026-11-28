@@ -10,6 +10,7 @@ import com.skyc10.gtnhbiotech.machines.early.CompostFermenter;
 import com.skyc10.gtnhbiotech.machines.early.EnzymeRefinery;
 import com.skyc10.gtnhbiotech.machines.early.SeedCracker;
 import com.skyc10.gtnhbiotech.machines.early.SeedSoaker;
+import com.skyc10.gtnhbiotech.machines.endgame.PerfusionBioreactor;
 import com.skyc10.gtnhbiotech.machines.mechanism.ActiveFermentationTower;
 import com.skyc10.gtnhbiotech.machines.mechanism.BackpressureBuffer;
 import com.skyc10.gtnhbiotech.machines.mid.MetallophageArray;
@@ -33,6 +34,7 @@ public final class BioTechItems {
     public static ItemStack microalgaeEv;
     public static ItemStack fermentationTower;
     public static ItemStack backpressureBuffer;
+    public static ItemStack perfusionReactorLuv;
 
     private static boolean initialized = false;
 
@@ -60,5 +62,6 @@ public final class BioTechItems {
         microalgaeEv = new MicroalgaePhotobioreactor(BioTechMTEIDs.MID_MICROALGAE_EV, 4).getStackForm(1L);
         fermentationTower = new ActiveFermentationTower(BioTechMTEIDs.MECH_ACTIVITY_TOWER, 3).getStackForm(1L);
         backpressureBuffer = new BackpressureBuffer(BioTechMTEIDs.MECH_BACKPRESSURE_BUFFER, 3).getStackForm(1L);
+        perfusionReactorLuv = new PerfusionBioreactor(BioTechMTEIDs.END_PERFUSION_LUV, 6).getStackForm(1L);
     }
 }
