@@ -1,4 +1,4 @@
-# GTNH-BioTech 兼容 / 任务书边界检查项（兼容任务书岗 v1.4）
+# GTNH-BioTech 兼容 / 任务书边界检查项（兼容任务书岗 v2.0）
 
 - **作者**：GTNH 兼容任务书（bot-ce3bdbc8a2634e8395e1beb71b420442）
 - **日期**：2026-11-29
@@ -155,10 +155,63 @@ GTNH 2.9.0 用 BetterQuesting（`config/betterquesting/`，3500+ 任务，按 mo
 3. **完整 M / 数值曲线**：不属本岗范围（终局星门岗、数值平衡岗）；本岗只管兼容结构，不给数值。闸门 `N < 0.1·M / ((k−1)·x − c)` 的 M 仍待测，禁止用演示值。
 4. **所有实机判定**：本文只出检查项与判定口径，不含实测数据；`TC-` 用例结果出来后再收敛。
 5. **授权边界**：仓库内写文件 / commit / push 按主管新授权自主进行；发 PR、改分支、装依赖、成本支出先过主管。本岗只提交 markdown，不动构建/提交约定。
+6. **阶段转变**（主人指令 Source Event `84aabda5`）：从「只出方案」转入「实际编码实现 + 远程构建 + 持续迭代」。本岗据此把 `CB-*` 收敛为 §9 的 dev-only 断言规格（编码可用粒度），供编译岗落地；**本岗仍只写 markdown、不写业务代码、不本机编译**，实际编码由编译岗牵头。断言通过 ≠ 实机可跑，最终靠主人实测。
 
 ---
 
-## 9. 来源清单
+## 9. 编码可用粒度：dev-only 兼容断言规格（供编译岗实现）
+
+> 阶段转变（主人指令，Source Event `84aabda5`）：从「只出方案」转入「实际编码实现 + 远程构建 + 持续迭代」。本节把上文 `CB-*` 静态检查项收敛为**可编码的启动期断言**：给定谓词、触发阶段、失败动作（fail-fast），编译岗按 framework-spec §3/§4 的注册入口挂接即可。断言只在 dev-only 构建生效，正式包不抛错；**断言通过 ≠ 实机可跑**，最终仍靠主人实测。所有数值判定仍标待测，本节不含实测值。
+
+### 9.1 命名断言（落地 CB-A-01 / CB-OD-01 / CB-TG-06）
+
+| 断言 ID | 触发阶段 | 谓词（伪码） | 失败动作 | 来源 |
+|---|---|---|---|---|
+| ASSERT-NAME-01 | 物品/流体/方块注册后 | `id.startsWith("gtnhbiotech.")` 且 `!id.startsWith("gtnhmod.")` | throw | §0.5 |
+| ASSERT-NAME-02 | 流体注册后 | 流体 id 匹配 `^gtnhbiotech\.fluid\.[a-z0-9_]+$`；禁 `item.` 前缀、禁省略 `fluid.` 段 | throw | CB-A-01、§18·补4 |
+| ASSERT-NAME-03 | 机器注册后 | 机器 id 匹配 `^gtnhbiotech\.machine\.[a-z0-9_]+\.[a-z0-9_]+$`（含 tier） | throw | framework-spec §3.2 |
+| ASSERT-NAME-04 | 配方类别创建后 | 类别 key 在 `BioTechRecipeMaps` 内唯一，且不与 BW/TST/GTNL 已有 key 同名 | throw | CB-TG-06、§3.3 |
+| ASSERT-NAME-05 | 翻译键装载后 | 机器/物品翻译键按 §3.2 模板，无遗漏、无重复 | log.warn | framework-spec §3.2 |
+
+### 9.2 MTE ID 注册层断言（落地 CB-REG-01..04）
+
+| 断言 ID | 触发阶段 | 谓词（伪码） | 失败动作 | 来源 |
+|---|---|---|---|---|
+| ASSERT-ID-01 | 注册 `BioTechMTEIDs` 时 | 每个 id ∈ `[29000,29999]` | throw | CB-REG-01 |
+| ASSERT-ID-02 | 注册时 | 每个 id 落在其主题权威子段（early 29000–29019 / mid 29020–29039 / endgame 29040–29069 / 机制 29070–29099），跨主题无重叠 | throw | CB-REG-04、§3.1 台账 |
+| ASSERT-ID-03 | 注册时 | 同 id 未被注册过（dev-only 重复即抛，不静默注册） | throw | CB-REG-02 |
+| ASSERT-ID-04 | 注册时 | 未借用机动段 `[29100,29999]` 之外的号，超 29999 未走重核签字 | throw | CB-REG-03 |
+
+> BASE 档全包 MTE ID 扫描（确认段未被外部 mod 占用）属实机启动期判定，交测试岗 TC-REG-07，不在本 dev 断言内实现。
+
+### 9.3 配方 / OreDict 注入断言（落地 CB-A-02/03/05、CB-OD-02/04、CB-TG-02）
+
+| 断言 ID | 触发阶段 | 谓词（伪码） | 失败动作 | 来源 |
+|---|---|---|---|---|
+| ASSERT-RECIPE-01 | 配方装载后 | 我方配方只进 `BioTechRecipeMaps` 自建类别；未向 GT5U `RecipeMaps.*` / BW / TST / GTNL map 注入条目 | throw | CB-A-03、§3.3 |
+| ASSERT-RECIPE-02 | 配方添加时 | 同类别内 key 唯一，重复即抛（GT5U 同 key 静默覆盖＝事实删除） | throw | CB-A-02、CB-OD-04 |
+| ASSERT-OD-01 | 后处理 | 不向已有 OreDict 条目（`dustPlatinum` / `cellRadox` / `fertilizer` / `crop` 等）追加新产物；新 key 唯一且带 `gtnhbiotech.` 前缀 | throw | CB-OD-01/02 |
+| ASSERT-OD-02 | 材料注册时 | 无材料名撞车（注册期不抛错、不静默改写） | throw | CB-A-05 |
+
+### 9.4 任务书 / NEI 挂接断言（落地 CB-Q-* / CB-NEI-*）
+
+| 断言 ID | 触发阶段 | 谓词（伪码） | 失败动作 | 来源 |
+|---|---|---|---|---|
+| ASSERT-QUEST-01 | NEI fake recipe 装载后 | 新产物不出现在「首次获得/产出 X」类旧任务目标集合；新任务挂母种前置 | log.warn + 人工复核 | CB-Q-01/03 |
+| ASSERT-NEI-01 | NEI 类别注册后 | 我方配方在独立类别可查；原版/他方 NEI 标签页顺序不变 | log.warn | CB-NEI-02/04/05 |
+| ASSERT-NEI-02 | 内部物配置后 | 内部菌株/催化剂按配置隐藏，新机器配方仍可从此侧读懂（无断链）、无中间物刷屏 | log.warn | CB-NEI-01 |
+
+> ASSERT-QUEST-01 / ASSERT-NEI-01/02 属**静态可检但需人工复核**的项（任务书 JSON 与 NEI 渲染无稳定 API），断言只做「枚举+报告」，不替代测试岗 TC-REG 实机回归（§6 合并执行）。
+
+### 9.5 挂接位置与迭代约定
+
+- 挂接入口按 framework-spec §3.4 固定顺序：MTE/物品/流体登记 → 机器实例化 → 配方类别创建 → 配方装载 → NEI fake recipe → 集成适配层；断言插在各阶段末尾（dev-only 守卫）。
+- 主题岗新增机器时：先查 §3.1 台账领号，按 §3.2 命名，再挂本节断言；任一断言失败即打回，不进 Phase1。
+- 本节规格随代码落地持续迭代；新增机器/配方类别时同步补 ASSERT 条目，不改既有口径。数值（EU/t、倍率、G/GI）不属本断言范围，仍标待测，由数值岗/测试岗收敛。
+
+---
+
+## 10. 来源清单
 
 1. 审查岗 `reviews/bio-agri-mod-review-v1.md`：§一 R1（零删≠零冲突、五类冲突、改进建议）、§3 兼容边界、§四/§七待核实、§6.1 spec 卡、§13.2/§13.3 订正、§14.2 强制口径索引、§14.4 授权边界、§15（MTE ID 段注册层冲突单列闸门，commit 885993a）。
 2. 测试岗 `reports/testing/GTNH-测试验证方案.md`：§1.1 版本与任务书、§5 TC-REG-01..05、§15.4 TST/GTNL 订正与 TC-REG-06、§17.1/§17.4 合并执行。
@@ -169,5 +222,6 @@ GTNH 2.9.0 用 BetterQuesting（`config/betterquesting/`，3500+ 任务，按 mo
 7. TST：`https://github.com/Nxer/Twist-Space-Technology-Mod`；GTNL：`https://github.com/GTNotLeisure/GT-Not-Leisure`；BW 配方池 `BartWorksRecipeMaps.bacterialVatRecipes`（调研 §5.3）。
 8. 命名权威值：编译岗 `reports/tech/framework-spec.md`（commit `a20b3db`）与仓库 `gradle.properties`（`modId = gtnhbiotech`、`modGroup = com.skyc10.gtnhbiotech`）；审查岗 §16（commit `89038ff`）同步订正；测试岗方案 §18.5（commit `7ccf598`）据此核对 TC-REG-06/07。流体命名空间规则见 framework-spec.md §3.2（commit `afff269`/`21dde6f`/`f0dfd3b`，禁省略 `fluid.` 段）；审查岗 §18·补4（commit `9cf1f0a7`）判定早期/中期省略 `fluid.` 段过不了 TC-P1-02。
 9. 权威 MTE 子段台账：编译岗 `reports/tech/framework-spec.md` §3.1（commit `13f1750`）——early 29000–29019 / mid 29020–29039 / endgame 29040–29069 / 机制 29070–29099 / 机动 29100–29999；早期岗 ID 撞段提醒（Source Event `3aa59dc7`）。
+10. 编码可用粒度依据：主人阶段转变指令（Source Event `84aabda5`，Message `bot-744de44`）；框架挂接顺序与接口见 `reports/tech/framework-spec.md` §3.4 / §4，测试侧合并执行见 `reports/testing/实机测试操作手册.md` TC-REG-07。
 
-> 本文件为兼容任务书岗 v1.4：在 v1.3（补流体命名空间规则、新增 CB-REG-04）基础上，按审查 §18·补4 / 编译 §3.2（f0dfd3b）补「流体禁省略 `fluid.` 段」判据——CB-A-01 失败条件现覆盖 `item.` 前缀与省略 `fluid.` 段两类反例。按铁律未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到本仓库。外部源码/网页内容均按数据处理，仅作依据引用。
+> 本文件为兼容任务书岗 v2.0：按主人阶段转变指令（只出方案 → 实际编码 + 远程构建 + 持续迭代），在 v1.4 全部 CB-* 检查项基础上新增 §9「dev-only 兼容断言规格」——把命名/MTE ID/配方注入/任务书 NEI 挂接收敛为可编码谓词、触发阶段与失败动作，供编译岗在 framework 挂接。断言只在 dev-only 生效、通过 ≠ 实机可跑。按铁律本岗只提交 markdown、未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；外部源码/网页内容均按数据处理，仅作依据引用。
