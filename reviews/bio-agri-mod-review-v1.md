@@ -954,3 +954,18 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 2. **物料守恒缺口（触硬规则 A）**。`checkRecipe` 不读输入总线、不 `decrStackSize` 扣料，产出仅由内部状态决定——种子/矿浆未被消耗即产出新产物，等于无限刷、无中生有，违反方向③「消耗不返还种子」红线（§6.4）与硬规则 A。需补输入读取与扣料；若 Phase1 定位为「状态演示、不接物料」，须在 spec 显式标注且不得宣称可产出。兼容岗已补 CB-A-10 / ASSERT-RECIPE-03，测试岗补 TC-MATERIAL-BALANCE。
 
 **边界**：c6b04c1 只证明接线落码、可编译，不等于实机可跑。所有产出类 TC 仍以主人按手册实机「出料正确、物料守恒」为准，接线已落不自动判通过。数值仍待测。
+
+---
+
+## 二十九·补 §29/§30 修复链的完整核对与审查岗误判轨迹
+
+保留完整证据链（含审查岗两次过早结论），不掩盖：
+
+1. **c6b04c1（第十轮）**：我曾判「系统性 blocking 代码层已修复」——**过早**。只读 + 构建日志证实该提交构建 **failure**（run 46199442980，12 errors）：灌流机红石 API 用了 1.7.10 不兼容签名（`y` 须 int、误用 short）、`produceOutput()` 上的 `@Override` 不成立；另 10 处属早期机（isFailed/checkContamination/activity 符号问题）。修复中红石世界入口那行被一并删除，`setFlowRate`/`setWasteRatio` 退回孤儿。
+2. **更正**：我在群里撤回「已修复」，改判「产出接线已落、策略参数世界入口未闭环、产出符合 spec 未闭环」，测试岗同步把 TC-COMP-01/TC-P1-02/TC-SEED-01 标「待补后判」。
+3. **c6d9ed9 + 63df6cf（后续修复）**：只读复核确认——早期机符号问题已修、SeedCracker 已接 `computeOutput(data)` 三维映射产出 + `decrStackSize` 扣料；自建 map 已注册基线配方；灌流机 1Hz 相位已有 `getRedstonePowerFromNeighbours(...)`（正确 int y 签名）→ `setFlowRate(10+signal)` / `setWasteRatio(min(50,signal*3))`，两方法不再是孤儿；发酵塔产出改为 `ferment.live`。**§29/§30 的产出接线、策略参数世界入口、产出符合 spec、物料守恒四条在现文代码层均已具备**。
+4. **构建状态**：63df6cf 的构建 run 46200100692 为 **cancelled**（被并发 push 打断），**尚无该修复的 success 构建确认**；不得据「代码已改」宣称构建通过。待一次干净的 success 构建后再判代码层闭环。
+
+**审查教训**（自记）：连续两次过早结论（§5/§19/§25 产出假阳性、§29 c6b04c1 修复假阳性）的根因都是「核了代码存在/返回值，未核调用点与构建结果」。今后判定「已修复」须同时满足：①调用点/接线只读核实；②对应提交构建 success；两者缺一不可。
+
+**边界**：即便构建 success，也不等于实机可跑；产出合规、物料守恒、双刃验收仍以主人按手册实机为准。
