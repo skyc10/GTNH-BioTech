@@ -93,6 +93,8 @@ onPostTick(base, aTick):
 | Growth | `getTickPeriod` 有效周期 `τ/(1+ρ_t·growth)`（下限截断） | 单调增（更快） |
 | Resistance | `bioStrainCarrier` 产量/寿命系数 `ρ_L·resistance`、污染耐受 | 单调增 |
 > 三维间取加法、不互放大；31/31/31 综合增益 ≤1.30×（审查 §18），测试 TC-SEED-01 逐项单调与上限断言。
+> **产出路径审计（自循环补记，回应审查 bc87ae52）**：只读复核落码发现 SeedCracker 两处实现偏差——① `produceOutput()` 产通用 `bioProtein × activity/50`，未调 `computeOutput()`（三维映射 Gain→bioOil/数量、Growth→速度、Resistance→催化寿命成了第二个孤儿）；② `checkRecipe()` 不读输入总线、不 `decrStackSize` 扣种子，产出纯由内部状态决定，**违反「消耗不返还种子」硬红线（审查 §6.4）、种子可无限刷、撞硬规则 A**。非数值问题、属玩法与合规缺口。落码须：produceOutput 改调 `computeOutput(readSeed(input))` 按三维产出；checkRecipe 先读已分析种子并扣料（消耗不返还）、门控 RUNNING+未污染+checkContamination。若 Phase1 定位"状态演示不接物料"，须在 spec 显式标注并同步测试调整 TC-SEED-02 预期，不默认放行。
+
 ### 5.5 状态存储（spec-budget §2）
 - TE NBT 自有键（先 `super.saveNBTData` 再追加）：`bioCatalystLife`、`bioPhase`；仅状态变更写 + `markDirty()`，不每 tick 写（TC-NBT-WRITE）。
 ### 5.6 种子供给链三闸门（审查 §9）→ 编码落点
