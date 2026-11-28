@@ -42,6 +42,18 @@ com.skyc10.gtnhbiotech
   3. 扩容超出 29999 必须重新核段，不得临时借地段。
   本轮不执行实机扫描，只把判定规则写进规范。
 
+**ID 分配台账（编译岗登记，权威）**：
+
+| 子段 | 归属 | 状态 |
+|---|---|---|
+| 29000–29019 | 早期生物（6 机按 tier 展开，见 `reports/early-bio.md` commit 06cdd53） | 已登记 |
+| 29020–29039 | 中期冶金（定向菌株阵列 EV/IV、微藻光反应器等） | 已登记；其报告 `reports/mid-metallurgy.md` 内的 29010/29011/29012 与本段冲突，**须改为 29020/29021/29022** |
+| 29040–29069 | 终局星门 | 预留 |
+| 29070–29099 | 机制策划 / 其他新机 | 预留 |
+| 29100–29999 | 机动扩容 | 未分配；超出须重核段 |
+
+> 编译岗据此裁定：保留早期生物的 29000–29019 申请，中期冶金改号并同步其报告。任何新机先查本表再占号，禁止自行借段。
+
 ### 3.2 命名统一
 
 | 对象 | 规则 | 示例 |
@@ -81,6 +93,15 @@ com.skyc10.gtnhbiotech
 | `IBreedingModifier` | 方向②保底：对 `CropBreederBackend` 的受控扩展 | **不另造平行属性系统、不外部直写三维属性**（审查岗 §11.2） |
 | `IBudgetSink` | 消耗全服预算的机器 | 必须走权威层的"检查+累加原子化"，本地 TE N 只作 UI/快速拒绝 |
 | `IEnvState` | 活性度/杂菌率/热惯性等状态载体 | 状态存 TE NBT，1 Hz 更新，不每 tick 写 |
+
+**接口最小方法集（供主题岗逐机映射，编译岗定方案，不写实现）**：
+
+- `IBioMachine`：`String getMachineId()`、`int getTier()`、`RecipeMap<?> getRecipeMap()`、`int getTickPeriod()`（20/100）。
+- `ISeedProcessor`：`ISeedData readSeed(ItemStack)`（经 `CropsNHUtils.getSeedData`，analyzedOnly=true）、`ItemStack[] computeOutput(ISeedData)`；契约：种子消耗不返还、产出限生物基、Gain/Growth/Resistance 决定数量/速度/催化寿命。
+- `IBreedingModifier`：`register(IMachineBreedingRequirement)` 或向 `CropBreederBackend` 注入 variation 概率偏置；**只改概率分布，不直写三维 NBT、不依赖 protected `addToItemMap`**。
+- `IEnvState`：`int getActivity()`、`int getContamination()`、`void decay()`；随 TE NBT 持久化，1 Hz 更新。
+- `IBudgetSink`：`boolean tryConsume(long amount)`——检查与扣减原子化走世界级权威层，本地 TE N 仅 UI/快速拒绝。
+- `IBioMachineFactory`：`void register(int mteId, int tier, Supplier<MetaTileEntity> factory)`，必须走 `BioTechMTEIDs` 台账。
 
 > 调研岗已核实：`CropBreederBackend` / `MTECropBreeder` 均为 public、可访问，但不在 `cropsnh.api` 包、无 `@API` 承诺、org 内无第三方先例——属"可用但无稳定兼容承诺"。因此 `IBreedingModifier` 不得依赖 protected `addToItemMap`，签名变更视为上游风险。
 > 降级轨（上游不可继承时）：走正式 `api` 包开放接口 `IMutationRegistry` / `IBreedingRequirement` / `IMachineBreedingRequirement` / `IMutationPool`（编译岗已复核 public 可访问）。两轨都禁止直写三维 NBT。保底须严格劣于原版 `MTECropSynthesizer`（审查 §13②）。
