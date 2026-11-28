@@ -46,15 +46,26 @@
 | 超频交互 | 单位时间周期数可能翻倍，但**总量闸门按累计产出而非周期数计** | 测试岗 TC-GATE-OVERCLOCK 验证"分频没变但周期数翻倍"不绕过总量上限 |
 | NBT 写入 | 仅状态变更时写 + `markDirty()` | 不每 tick 写；对齐 TC-NBT-WRITE 与 S3 的 AE2 压力场景（真实风险是 TPS/存档膨胀/ME 容量，非"炸 AE2"） |
 
-## 5. 方向②保底的技术落位
+## 5. 方向②保底的技术落位（双轨，按审查岗 §13④ 定稿）
 
-- 保底必须实现为**对 `CropBreederBackend` 的受控扩展**（提高目标性状概率、缩短代数），
-  不另造平行属性系统、不从外部直接写三维属性——否则同时违反硬规则 A 与审查 §11 的 R3，并丢失与原版机器兼容。
+**首选轨：`CropBreederBackend` 受控扩展**（提高目标性状概率、缩短代数）。
+**降级轨：走 CropsNH 正式 `api` 包开放接口**——已核实存在
+`api/IMutationRegistry`、`api/IBreedingRequirement`、`api/IMachineBreedingRequirement`、
+`api/IMutationPool`、`api/CropsNHMutationPools`；实现侧 `MutationRegistry.instance`
+为 public，提供 `register(ICropMutation)`、`getPossibleDeterministicMutations(...)` 等 public 方法。
+两轨都**禁止另造平行属性系统、禁止从外部直写三维 NBT**（审查 §11 R3）。
+
+- 扩展点可见性（调研岗 commit e864ffa，编译岗复核）：`CropBreederBackend` / `MTECropBreeder` 是
+  `public class`，主要入口与字段 public，附属技术上可访问；但**不在 `cropsnh.api` 包、无 `@API` 标注、
+  org 内无第三方先例**，属"可用但无稳定兼容承诺"。因此：
+  - 不依赖 protected `addToItemMap`；
+  - 记录 `cropIndex` / `containsInput` 等 public 签名为基线（测试岗 TC-UPSTREAM-DRIFT）；
+  - 上游签名变更按风险上报协调员，不自行适配。
+- **红线收窄（审查 §13②）**："一键满属性"仅在**免费 / 无成本 / 无 tier 门控**时否决；
+  原版 `MTECropSynthesizer` 用 Data Orb + UUM 合成指定 1–31 三维种子属付费受限的既有机制，
+  不是否决对象。我方保底路线必须**严格劣于 `MTECropSynthesizer`**（测试岗 TC-BREED-INFERIOR）。
 - G 基线按原版实际最优解：手工 / `MTECropBreeder` / `MTECropSynthesizer` 三档都测，
-  减负幅度按最优档算（测试岗 §15）。
-- 扩展点可见性（调研岗 commit e864ffa）：`CropBreederBackend`、`MTECropBreeder` 均 public 可访问，
-  但不在 `cropsnh.api`、无 `@API` 承诺、无第三方先例——属"可用但无稳定兼容承诺"；
-  不依赖 protected `addToItemMap`，上游签名变更视为风险。
+  减负幅度按最优档算（测试岗 §15）；21/25–30 代是源码估算，只作 sanity check，不填实测表。
 
 ## 6. 未做
 
