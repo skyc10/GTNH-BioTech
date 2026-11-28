@@ -41,7 +41,7 @@ api/（由编译岗发布）
 | 机器 | 实现接口 | 方法语义（实现意图） |
 |---|---|---|
 | 噬金属阵列 EV/IV | `IBioMachine`, `IEnvState` | `getMachineId()` 返回注册名；`getTier()` 返回 EV/IV；`getRecipeMap()` 返回 `metallophageRecipes`；`getTickPeriod()=20`；`getActivity()/getContamination()/decay()` 见 §6 |
-| 微藻反应器 EV | `IBioMachine`, `IEnvState` | `getRecipeMap()` 返回 `photobioreactorRecipes`；`getTickPeriod()=20`；`IEnvState` 附带热惯性状态（见 §6.3） |
+| 微藻反应器 EV | `IBioMachine`, `IEnvState` | `getRecipeMap()` 返回 `photobioreactorRecipes`；`getTickPeriod()=20`；`IEnvState` 附带热惯性状态（见 §7） |
 | 生物替代材料 | 无（物品/流体） | 经 `bioreSubstitutionRecipes` 注册；`IBudgetSink` 本版不挂（k=1） |
 > 本岗三机均 k=1，不实现 `IBudgetSink.tryConsume`；若未来引入 k>1，须按 spec-budget-and-tick 走 `catalystLedger` 网络级判定后补挂，不自行决定。
 
