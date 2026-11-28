@@ -50,6 +50,16 @@ public final class BioTechRecipeMaps {
         .maxIO(2, 1, 1, 0)
         .build();
 
+    public static final RecipeMap<RecipeMapBackend> fermentationRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.fermentation")
+        .maxIO(2, 1, 1, 0)
+        .build();
+
+    public static final RecipeMap<RecipeMapBackend> bufferPurgeRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.bufferpurge")
+        .maxIO(1, 1, 1, 0)
+        .build();
+
     private BioTechRecipeMaps() {}
 
     public static void init() {}

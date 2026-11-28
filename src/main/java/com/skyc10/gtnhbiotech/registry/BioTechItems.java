@@ -12,6 +12,8 @@ import com.skyc10.gtnhbiotech.machines.early.SeedCracker;
 import com.skyc10.gtnhbiotech.machines.early.SeedSoaker;
 import com.skyc10.gtnhbiotech.machines.mid.MetallophageArray;
 import com.skyc10.gtnhbiotech.machines.mid.MicroalgaePhotobioreactor;
+import com.skyc10.gtnhbiotech.machines.mechanism.ActiveFermentationTower;
+import com.skyc10.gtnhbiotech.machines.mechanism.BackpressureBuffer;
 
 import cpw.mods.fml.common.registry.GameRegistry;
 
@@ -29,6 +31,8 @@ public final class BioTechItems {
     public static ItemStack metallophageEv;
     public static ItemStack metallophageIv;
     public static ItemStack microalgaeEv;
+    public static ItemStack fermentationTower;
+    public static ItemStack backpressureBuffer;
 
     private static boolean initialized = false;
 
@@ -54,5 +58,7 @@ public final class BioTechItems {
         metallophageEv = new MetallophageArray(BioTechMTEIDs.MID_METALLOPHAGE_EV, 4).getStackForm(1L);
         metallophageIv = new MetallophageArray(BioTechMTEIDs.MID_METALLOPHAGE_IV, 5).getStackForm(1L);
         microalgaeEv = new MicroalgaePhotobioreactor(BioTechMTEIDs.MID_MICROALGAE_EV, 4).getStackForm(1L);
+        fermentationTower = new ActiveFermentationTower(BioTechMTEIDs.MECH_ACTIVITY_TOWER, 3).getStackForm(1L);
+        backpressureBuffer = new BackpressureBuffer(BioTechMTEIDs.MECH_BACKPRESSURE_BUFFER, 3).getStackForm(1L);
     }
 }
