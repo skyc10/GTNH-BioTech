@@ -827,3 +827,19 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 - 伪码写 `stopWithReason("污染停机")`，而 §6.1 第 2 条要求返回可断言 `BioTechCheckResult(CONTAMINATION_HALT)`；`stopWithReason` 不满足 TC-GATE-REJECT 的可断言性。
 
 建议中期岗把 §5.3 伪码同步为 §6.1 的状态机与拒绝写法，或在 §5.3 显式标注「以 §6.1 为准、本伪码仅为 tick 分频示意」。参数仍待测，无实质数值冲突。
+
+---
+
+## 二十五、第二轮构建结果与代码静态核对（run 46192396270 / head 0c155c92）
+
+第二轮 jar 构建 **success**（含六台早期机 + 原子 tryMint + 污染停机/purge），产物留痕由编译岗负责。审查岗在构建窗口内做了只读核对，未编译、未 push；窗口结束后记录如下。
+
+### 25.1 §24 两条必改的落地判定
+
+- **§24① tryMint 原子化：已解决**。`BioTechSaveData.tryMint()` 把「检查 `minted+amount ≤ consumed+supplyGranted`」与「累加 `entry[0]+=amount`」放在同一个 `synchronized` 方法内，符合 §11.1。
+- **发现新隐患（下轮必改）**：旧的 `canMint()` 与公开 `mint()` 仍保留，`mint()` 是**不带闸门的公开铸造入口**。当前全仓无调用点，属潜在绕过口——后续若有人误用即绕开 §21。建议删除 `mint()` 或改为 private 且内部只经 `tryMint()`；`canMint()` 若无调用点也应移除或标注只读审计用途。
+- **§24② purge 状态机：部分落地，未达契约**。三台早期 `IEnvState` 机（CompostFermenter / EnzymeRefinery / BioleachVat）已有 `purge(mode)` 双刃（轻 C−30/A−10、深 C=0/A=target）与 `spoiledBuffer`/`isFailed()`，方向正确。但：① `decay()` 守卫只有 `if (isFailed()) return`，**不是 RUNNING 态判定**，IDLE/故障时仍衰减，与 impl §6.1「仅 RUNNING 推进」不符；② `isFailed()` 要求 `contamination>=100 && spoiledBuffer>0`，达到污染阈值前无可读失败态；③ `checkRecipe` 未见返回可断言 `BioTechCheckResult.CONTAMINATION_HALT`。故「污染停机 + 明确拒绝原因 + purge 恢复」三者未齐，TC-DEPTH-01-B / 29070 双刃按测试岗口径继续标「已知缺口、待补后判」，不得提前通过。
+
+### 25.2 边界
+
+构建 success 只证明六台早期机代码可编译、不崩；**不等于实机可跑**。仍需主人按手册在真实 2.9.0 包加载 BASE/TEST 双档、确认注册触发并回填实测数据。
