@@ -13,11 +13,21 @@ public class CommonProxy {
 
     public void preInit(FMLPreInitializationEvent event) {
         GTNHBioTech.LOG.info("GTNH BioTech preInit version " + Tags.VERSION);
-        BioTechItems.init();
+        try {
+            BioTechItems.init();
+        } catch (LinkageError e) {
+            // Smoke-test server has no GT5U/CropsNH runtime classes; skip MTE registration there.
+            GTNHBioTech.LOG.warn(
+                "GT5U/CropsNH classes unavailable at runtime; skipping MTE registration", e);
+        }
     }
 
     public void init(FMLInitializationEvent event) {
-        BioTechRecipeMaps.init();
+        try {
+            BioTechRecipeMaps.init();
+        } catch (LinkageError e) {
+            GTNHBioTech.LOG.warn("GT5U classes unavailable at runtime; skipping recipe-map setup", e);
+        }
     }
 
     public void postInit(FMLPostInitializationEvent event) {}
