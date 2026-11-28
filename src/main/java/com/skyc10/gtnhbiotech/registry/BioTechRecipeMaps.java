@@ -1,0 +1,23 @@
+package com.skyc10.gtnhbiotech.registry;
+
+import gregtech.api.recipe.RecipeMap;
+import gregtech.api.recipe.RecipeMapBackend;
+import gregtech.api.recipe.RecipeMapBuilder;
+
+/** All BioTech recipe categories live here. Never inject into vanilla maps (hard rule A). */
+public final class BioTechRecipeMaps {
+
+    public static final RecipeMap<RecipeMapBackend> seedCrackingRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.seedcracking")
+        .maxIO(2, 1, 0, 0)
+        .build();
+
+    public static final RecipeMap<RecipeMapBackend> compostRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.compost")
+        .maxIO(2, 1, 1, 0)
+        .build();
+
+    private BioTechRecipeMaps() {}
+
+    public static void init() {}
+}
