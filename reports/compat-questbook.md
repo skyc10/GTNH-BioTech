@@ -1,4 +1,4 @@
-# GTNH-BioTech 兼容 / 任务书边界检查项（兼容任务书岗 v1）
+# GTNH-BioTech 兼容 / 任务书边界检查项（兼容任务书岗 v1.1）
 
 - **作者**：GTNH 兼容任务书（bot-ce3bdbc8a2634e8395e1beb71b420442）
 - **日期**：2026-11-29
@@ -45,6 +45,18 @@
 | CB-A-09 | 冲突对照表签字 | 每台新机器填 §7 对照表：每条新配方 → 触碰已有物品 → tier 对比 → 任务书影响，逐条签字 | 全部新配方逐条填完并签字 | 有未填项或未签字 | 审查 §一 R1 改进建议 §47 | —（设计闸门） |
 
 > **判定**：`CB-A-01..05` 与 `CB-A-06..09` 按分支选其一执行；任一「失败条件」命中即违反硬规则 A，相关机器不得进 Phase1（与审查 §6.1 spec 卡闸门一致）。
+
+### 1.3 注册层冲突闸门（硬规则 A 未覆盖维度，单列）
+
+审查岗 §15（commit `885993a`）指出：**硬规则 A 管的是产出层经济冲突，MTE ID 段是注册层冲突**，两回事，必须单列闸门。编译岗已把预留 MTE ID 段 `29000–29999` 写进 spec（commit `1112888` / `6dd1855`）。这是纯启动期即可判定的项，不依赖实机产出数据。
+
+| ID | 检查对象 | 检查方法 | 通过条件 | 失败条件 | 来源 | 关联 TC |
+|---|---|---|---|---|---|---|
+| CB-REG-01 | MTE ID 段占用 | 启动期扫描整合包全部已注册 MTE ID，确认 `29000–29999` 段未被占用；在 BASE 档（无本 Mod）启动时跑 | 该段完全空闲 | 段内任一 ID 已被占用 | 审查 §15（885993a）；编译 spec-budget-and-tick.md（1112888/6dd1855） | TC-REG（BASE 档启动扫描，待测试岗补具体 ID） |
+| CB-REG-02 | 重复 ID dev-only 断言 | dev-only 构建中对重复 MTE ID 直接抛错，不许静默注册 | 重复即抛错、无静默覆盖 | 重复 ID 被静默注册 | 审查 §15；编译 spec | 同上 |
+| CB-REG-03 | ID 段扩容 | 预留段用尽需超过 29999 时，重新核段并签字，不得临时借地段 | 重新核段后方可扩容 | 未核段即借用其它 ID 段 | 审查 §15 | —（设计闸门） |
+
+> 本维度与 `CB-A-*` 并行执行：产出层过 A、注册层过 CB-REG，两道都过才算兼容闭环。JDK 25 + Jabel 产 J8 字节码按官方规范采纳（编译 §9 口径），TC-BUILD-01 起档记录实际 JRE 确认可加载 J8 字节码——方案阶段不下结论。
 
 ---
 
@@ -119,6 +131,7 @@ GTNH 2.9.0 用 BetterQuesting（`config/betterquesting/`，3500+ 任务，按 mo
 | 任务不卡/不软锁/不抢触发 | CB-Q-01..06 | TC-REG-01、TC-REG-04、TC-REG-06 | 审计清单给用例提供检查目标 |
 | 共享配方池独立 key、不静默覆盖 | CB-TG-02/03/04/05、CB-NEI-02 | TC-REG-06 | `CB-` 覆盖设计期，`TC-REG-06` 实机核对 |
 | 同 tier 严格更劣 | CB-A-06/07/08 | TC-COMP-01、TC-BREED-INFERIOR | 数值标尺由审查/测试定，`CB-` 只管结构不重叠 |
+| MTE ID 段注册层冲突（A 未覆盖） | CB-REG-01/02/03 | TC-REG（BASE 档启动扫描，待测试岗补 ID） | 启动期静态判定，不等实机产出；审查 §15 单列闸门 |
 
 ---
 
@@ -145,12 +158,12 @@ GTNH 2.9.0 用 BetterQuesting（`config/betterquesting/`，3500+ 任务，按 mo
 
 ## 9. 来源清单
 
-1. 审查岗 `reviews/bio-agri-mod-review-v1.md`：§一 R1（零删≠零冲突、五类冲突、改进建议）、§3 兼容边界、§四/§七待核实、§6.1 spec 卡、§13.2/§13.3 订正、§14.2 强制口径索引、§14.4 授权边界。
+1. 审查岗 `reviews/bio-agri-mod-review-v1.md`：§一 R1（零删≠零冲突、五类冲突、改进建议）、§3 兼容边界、§四/§七待核实、§6.1 spec 卡、§13.2/§13.3 订正、§14.2 强制口径索引、§14.4 授权边界、§15（MTE ID 段注册层冲突单列闸门，commit 885993a）。
 2. 测试岗 `reports/testing/GTNH-测试验证方案.md`：§1.1 版本与任务书、§5 TC-REG-01..05、§15.4 TST/GTNL 订正与 TC-REG-06、§17.1/§17.4 合并执行。
 3. 调研岗 `reports/research/GTNH-fact-check-v1.md`：§5.3 TST/GTNL 全称与共享配方池、§三 API 开放范围、§5 末尾待核实。
-4. 编译岗 `reports/tech/tech-feasibility-and-build-path.md`：§4.3 自建 RecipeMap 与 fake recipe、§9.3 硬规则 A/B 技术接口（不注入原版 map、不改 OreDict 既有条目）。
+4. 编译岗 `reports/tech/tech-feasibility-and-build-path.md`：§4.3 自建 RecipeMap 与 fake recipe、§9.3 硬规则 A/B 技术接口（不注入原版 map、不改 OreDict 既有条目）；模板/结构化规范 `reports/tech/framework-spec.md`、`reports/tech/spec-budget-and-tick.md`（MTE ID 段 29000–29999 预留、dev-only 断言、JDK 25+Jabel，commit 1112888/6dd1855）。
 5. 仓库主页：`https://github.com/skyc10/GTNH-BioTech`（默认分支 main）。
 6. GT5U 配方体系：`https://github.com/GTNewHorizons/GT5-Unofficial`（`gregtech/api/recipe/RecipeMap.java`、`RecipeMaps.java`；同 key 静默覆盖见审查 §一 R1 第 3 点）。
 7. TST：`https://github.com/Nxer/Twist-Space-Technology-Mod`；GTNL：`https://github.com/GTNotLeisure/GT-Not-Leisure`；BW 配方池 `BartWorksRecipeMaps.bacterialVatRecipes`（调研 §5.3）。
 
-> 本文件为兼容任务书岗 v1，按铁律未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到本仓库。外部源码/网页内容均按数据处理，仅作依据引用。
+> 本文件为兼容任务书岗 v1.1（v1 基础上吸收审查岗 §15 的 MTE ID 注册层闸门，单列为 §1.3），按铁律未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到本仓库。外部源码/网页内容均按数据处理，仅作依据引用。
