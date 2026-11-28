@@ -53,6 +53,10 @@ com.skyc10.gtnhbiotech
 | 翻译键 | `gtnhbiotech.machine.<name>.name.<tier>` / `.tooltip.<n>` | 与 CropsNH 风格一致 |
 | 配方类别 | `BioTechRecipeMaps` 静态字段，统一 `<verb>Recipes` | `seedCrackingRecipes` |
 
+> **命名空间权威值**：以仓库 `gradle.properties` 为准——`modId = gtnhbiotech`、`modGroup = com.skyc10.gtnhbiotech`。
+> `reports/compat-questbook.md`（commit f524229）中的 `gtnhmod.` 是占位表述，**须替换为真实 modid**，
+> 否则 CB-A-01 / CB-OD-01 / CB-TG-06 会按错误前缀误判。已提示兼容岗对齐；本 spec 不改他人文件。
+
 ### 3.3 配方分类统一与硬规则 A 的落实
 
 - 所有新配方只注册进 `BioTechRecipeMaps` 自建类别；**不向 GT5U 原版 map 注入条目**。
