@@ -1,0 +1,155 @@
+# 早期生物六机 — 编码可用粒度实现 spec（早期生物岗 v1）
+
+- 作者：GTNH 早期生物　日期：2026-11-29
+- 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」指令，把 `reports/early-bio.md` v1 的六台机器 spec 卡推进到**编译岗可直接落代码的粒度**。本文件只写方案、类名、签名意图与伪代码，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
+- 数值纪律：所有 EU/t、耗时、倍率、三维系数、G/GI、概率与阈值均标「方案目标/待测」，不编造实测值；实测由测试岗手册回填。
+- 来源与基线：`reports/early-bio.md` v1（设计与合规对账）、`reports/tech/framework-spec.md`（包结构/命名/接口最小方法集/ID 台账 §3.1）、`reports/tech/spec-budget-and-tick.md`（分频/持久化/权威层/catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6.1/§6.3/§6.4/§9/§11/§14.2/§17/§18（spec 卡、种子红线、backend 扩展、网络级审计）、`reports/balance.md` v2.1 §5.3（全服催化剂收支审计表）、`reports/research/GTNH-fact-check-v1.md` §2（遗传规律/原版减肝设施/API 可见性）、`reports/testing/GTNH-测试验证方案.md` v2.1（TC 用例钩子）。
+
+---
+
+## 1. 落地范围与分期
+- **Phase1 首版编码范围**（本 spec 覆盖）：框架接入 + 注册 + 2 台代表机 —— `MTEseedcracker.ev`（方向③枢纽、优先做）与 `MTEbreedingaccelerator.lv`（方向②核心）。编译岗可先落地这两台验证骨架（注册/配方类别/分频/状态机/接口），再按同一范式复制到其余四机。
+- **阶段扩展（草案，不进首版编码）**：见 §11，编号仅预留、须编译岗登记台账后再动。
+- 星门前置、UIV–UXV、每玩家/可配置预算池均为**签字项**，本 spec 不写其配方与实现。
+
+## 2. 包与文件清单（对齐 framework §2）
+```
+machines/early/
+  MTEseedcracker.java          // 种子裂解机（LV/MV/HV 共用类，tier 构造参数）
+  MTEcompostfermenter.java     // 堆肥发酵仓（ULV/LV）
+  MTEseedsoaker.java           // 浸种台（ULV/LV）
+  MTEbreedingaccelerator.java  // 育种加速舱（LV/MV/HV）
+  MTEenzymerefinery.java       // 酶解炼制釜（MV/HV）
+  MTEbioleachvat.java          // 生物浸出槽（HV）
+recipes/early/
+  EarlyBioRecipeMaps.java      // 六个自建 RecipeMap + fake recipe loader
+  SeedCrackingRecipes.java / CompostRecipes.java / SoakingRecipes.java
+  BreedingBoostRecipes.java / EnzymaticRecipes.java / BioleachRecipes.java
+registry/                      // 编译岗统一入口，本岗只登记
+  BioTechMTEIDs.java           // 29000–29012 常量
+api/（编译岗发布，本岗只实现，不新增接口）
+  IBioMachine / ISeedProcessor / IBreedingModifier / IEnvState / IBudgetSink
+integration/cropsnh/
+  CropBreederHook.java         // 受控扩展注入点 + 上游签名漂移基线
+```
+> 本岗不改 `src/main/java` 现有模板文件；以上为**目标文件清单**，实际创建由编译岗按官方 README 步骤 4 替换包名后进行。
+
+## 3. 注册台账接入（framework §3 / §3.1）
+| 对象 | 权威值 | 落位 |
+|---|---|---|
+| MTE ID（early 子段 29000–29019） | 裂解机 `29000/29001/29002`(LV/MV/HV)、发酵仓 `29003/29004`(ULV/LV)、浸种台 `29005/29006`(ULV/LV)、育种加速舱 `29007/29008/29009`(LV/MV/HV)、酶解釜 `29010/29011`(MV/HV)、浸出槽 `29012`(HV) | `registry/BioTechMTEIDs`，启动期 dev 断言重复 ID 抛错；`29010–29012` 原为中期旧占位号，其已改 29020–29022 释放，仍须 BASE 扫描确认空闲 |
+| 机器注册名 | `gtnhbiotech.machine.seedcracker.<tier>` 等六类 | 经 `IBioMachineFactory.register(id,tier,Supplier)` 走台账 |
+| 配方类别 | `seedCrackingRecipes`/`compostRecipes`/`soakingRecipes`/`breedingBoostRecipes`/`enzymaticRecipes`/`bioleachRecipes` | `BioTechRecipeMaps` 静态字段，唯一 key，不向 GT5U/BW/TST/GTNL map 注入 |
+| 流体（`gtnhbiotech.fluid.<name>`） | `nutrientsolution`、`biogas`、`bioleachate`、`bioethanol`、`lacticacid`、`ligninphenol`、`sugarsolution` | 禁 `item.` 前缀、禁省略 `fluid.`（权威 §3.2，afff269/f0dfd3b） |
+| 物品（`gtnhbiotech.item.<name>`） | `bioOil`、`bioProteinMeal`、`bioFiberPulp`、`bioStrainCarrier`、`compost` | 全前缀写法；`early-bio.md` §3.1 的简写以此为准 |
+
+## 4. 接口映射（framework §4 最小方法集）
+| 机器 | 实现接口 | 方法语义（实现意图） |
+|---|---|---|
+| 种子裂解机 | `IBioMachine`, `ISeedProcessor` | `getMachineId()` 返回注册名；`getTier()`；`getRecipeMap()=seedCrackingRecipes`；`getTickPeriod()=20`；`readSeed()` 经 `CropsNHUtils.getSeedData(stack,true)`；`computeOutput(ISeedData)` 按三维算产物 |
+| 堆肥发酵仓 | `IBioMachine`, `IEnvState` | `getRecipeMap()=compostRecipes`；`getActivity()/getContamination()/decay()` 见 §7 |
+| 浸种台 | `IBioMachine`, `IBreedingModifier` | `register(IMachineBreedingRequirement)` 注入 bias；只改概率分布 |
+| 育种加速舱 | `IBioMachine`, `IBreedingModifier` | 同上 + 保底四约束（§6.2）；`getTickPeriod()=20` |
+| 酶解炼制釜 | `IBioMachine`, `IEnvState` | `getRecipeMap()=enzymaticRecipes`；酶活性随 `decay()` 衰减 |
+| 生物浸出槽 | `IBioMachine`, `IEnvState` | `getRecipeMap()=bioleachRecipes`；活性/污染见 §9 |
+> 六机均 k=1，**本版不挂 `IBudgetSink.tryConsume`**；若未来引入 k>1，须按 spec-budget 走 `catalystLedger` 网络级判定后补挂，不自行决定（见 §10）。
+
+## 5. 种子裂解机 — 实现级设计（MTEseedcracker，优先代表机）
+### 5.1 类骨架与 hatch（签名意图）
+```
+class MTEseedcracker extends MTEExtendedPowerMultiBlockBase<MTEseedcracker>
+        implements IBioMachine, ISeedProcessor {
+  MTEseedcracker(int aTier) { super(aTier); }
+  // hatch：1× 能量输入；≥1 输入 bus（仅收已分析 CropsNH 种子，analyzedOnly）；
+  //        ≥1 输出 bus（生物基物品）；1 维护 hatch；无流体输出（副产催化剂为固体物品）
+}
+```
+### 5.2 配方与唯一 key
+- 一条自建类别配方，身份由**新输出物品 + 独立类别 key**唯一确定；不复用原版 map key。
+- 输入：已分析达标性状种子 ×1（**消耗不返还**）；输出：`gtnhbiotech.item.bioOil`/`bioProteinMeal`/`bioFiberPulp` 按三维数量 + 微量 `gtnhbiotech.item.bioStrainCarrier`。产物限生物基，无金属/稀有/星门材料。
+### 5.3 逐 tick 逻辑（伪代码）
+```
+onPostTick(base, aTick):
+  if (!isServerSide(base)) return super.onPostTick(base,aTick)
+  if (aTick % 100 == 0) { updateUI(); }                     // 0.2 Hz
+  if (aTick % 20 == 0) {                                     // 1 Hz 重活
+    ItemStack s = peekInputSeed();
+    if (s == null) { idle(); return; }
+    ISeedData d = readSeed(s);                               // CropsNHUtils.getSeedData, analyzedOnly
+    if (d == null) { reject("仅收已分析达标种子"); return; }
+    ItemStack[] out = computeOutput(d);                      // 三维→数量/速度/催化寿命
+    if (!canInsert(out)) { blockWithReason("输出满/供给链闸门"); return; }
+    consumeSeed(); insert(out); markActivity();              // 状态变更才 markDirty
+  }
+  return super.onPostTick(base,aTick)                        // 保留结构检查
+```
+### 5.4 三维映射 → 编码钩子（审查 §6.4 / 测试 TC-SEED-01）
+| 属性 | 代码落点 | 单调性 |
+|---|---|---|
+| Gain | `computeOutput` 数量系数 `ρ_Q·gain`（上限待测，ρ≤0.30 按 §18，只作用最终产出、不与其他倍率连乘） | 单调增 |
+| Growth | `getTickPeriod` 有效周期 `τ/(1+ρ_t·growth)`（下限截断） | 单调增（更快） |
+| Resistance | `bioStrainCarrier` 产量/寿命系数 `ρ_L·resistance`、污染耐受 | 单调增 |
+> 三维间取加法、不互放大；31/31/31 综合增益 ≤1.30×（审查 §18），测试 TC-SEED-01 逐项单调与上限断言。
+### 5.5 状态存储（spec-budget §2）
+- TE NBT 自有键（先 `super.saveNBTData` 再追加）：`bioCatalystLife`、`bioPhase`；仅状态变更写 + `markDirty()`，不每 tick 写（TC-NBT-WRITE）。
+### 5.6 种子供给链三闸门（审查 §9）→ 编码落点
+- `canInsert` 前检查同 tier 农业种子产出速率 ≥ 满负荷消耗速率（参数待测）；不足差额须流水线自动补齐、不增人工步骤；优先接受杂交失败高属性种子；连续运行 1 小时库存「可控下降」而非归零——不满足则该机不得进 Phase1（TC-SEED-GATE）。
+
+## 6. 育种加速舱 + 浸种台 — 实现级设计（方向②核心）
+### 6.1 `CropBreederBackend` 受控扩展落点（审查 §11.2/§14.1）
+- `CropBreederHook` 只在既有遗传/杂交流程注入**确定性概率偏置**（提高目标性状 variation 出现概率、缩短代数），最终三维仍由 backend 在合法 [1,31] 计算；**不另造平行属性系统、不外部直写三维 NBT、不依赖 protected `addToItemMap`**（只走 public 入口 `cropIndex`/`containsInput` 等）。
+- 降级轨（上游不可继承）：走 `api` 包 `IMutationRegistry`/`IBreedingRequirement`/`IMachineBreedingRequirement`/`IMutationPool` + `MutationRegistry.instance.register/getPossibleDeterministicMutations`（编译岗已复核 public）。两轨都禁直写 NBT。
+### 6.2 保底四约束 → 代码（审查 §6.3 / 测试 §9.4）
+| 约束 | 代码落点 |
+|---|---|
+| 加性不替换 | 每周期目标项 +1，软上限 28；29→31 直接拒绝保底、只走原版杂交 |
+| 消耗不免费 | 每周期扣 `bioStrainCarrier` ×1（独特、早期不可再生） |
+| 边际成本递增 | `cost(s)=γ·2^s`（γ 待测），越近 28 越贵，使 28→31 走杂交更划算；严格劣于 `MTECropSynthesizer` 的成本/耗时/门控不等式按 balance §5.1 窗口 [24,28] 段算 |
+| 只救瓶颈项 | bias 默认指向 Resistance；Gain/Growth 仍走杂交 |
+### 6.3 浸种台概率偏置（1→24 段减肝，终裁②）
+- 种子 + `gtnhbiotech.fluid.nutrientsolution` → 带浸种标记的同批种子（经 `IBreedingRequirement`/`IAdditionalCropData` 记 bias 参数，**非新属性系统、不写三维 NBT**）；提高后续 1→24 段常规杂交命中率（目标 ≤原版同段 70%，TC-BREED-SEEDBED）。
+### 6.4 上游漂移基线（TC-UPSTREAM-DRIFT）
+- 记录当前 public 签名/字段（`cropIndex`、`containsInput`、构造器等）为基线；上游 CropsNH 版本变更后复测，签名变更按风险上报主管、不自行适配。
+### 6.5 状态与 tick
+- TE NBT：`bioPhase`、`bioCatalystLife`、`bioTargetStat`；`aTick%20` 重活、1 Hz、状态变更才写；拒绝原因可断言（TC-GATE-REJECT）。
+
+## 7. 堆肥发酵仓 — 实现级设计（MTEcompostfermenter）
+- 类骨架 `IEnvState`；hatch：能量、输入 hatch（残渣/杂草/失败种子 + 水 + `nutrientsolution` 少量）、输出 bus（`gtnhbiotech.item.compost`）、输出 hatch（`gtnhbiotech.fluid.biogas`，供能）、维护。
+- 逐 tick：`aTick%20` 跑 `decay()`（活性↑→分解快但杂菌↑→肥料品质↓），超污染阈值停机失败态可读；purge 消耗清洁培养基/冷却水降杂菌同时降活性（双刃），策略差 ≥10%（§7 决策钩子）。
+- 状态 NBT：`bioActivity`、`bioContamination`、`bioPhase`；参数待测。`compost`/`biogas` 新 key，不污染原版 OreDict `fertilizer`/`crop`。
+
+## 8. 酶解炼制釜 — 实现级设计（MTEenzymerefinery）
+- 类骨架 `IEnvState`；`getRecipeMap()=enzymaticRecipes`。
+- 输入：纤维浆/残渣 + 低阶酶 + 水/溶剂；输出：`gtnhbiotech.fluid.bioethanol`/`lacticacid`/`ligninphenol`/`sugarsolution`（新生物基平台化学品），不产出与原版重叠的石化前体（除非同 tier 严格更劣）。
+- 酶自增殖（反 R2 永动机）：复制严格净消耗低阶酶 + 稀缺生物质、输出催化价值<投入、酶阶 ≤ 机器 tier、同阶从废料再生，**禁止向上 bootstrap**；`aTick%20` 酶活性 `decay()`，参数待测。
+
+## 9. 生物浸出槽 — 实现级设计（MTEbioleachvat，HV）
+- 类骨架 `IEnvState`；`getRecipeMap()=bioleachRecipes`。
+- 输入：低品位矿/尾矿 + `gtnhbiotech.item.bioStrainCarrier`（噬酸菌）+ 浸出液；输出：`gtnhbiotech.fluid.bioleachate`（中间物，供中期 EV 阵列），同 tier 严格更劣且须前置原版专属材料。
+- 禁区：禁止直接产 Naquadah/Naquadria/Neutronium/Radox 及下游；不减星门投入；产率/组分/tier 门控待测，供中期接口锁定（已与中期 v1.2 对齐）。
+
+## 10. 全服催化剂收支审计（审查 §18 必改，本岗六机互供）
+- 本岗产线 A/B 互供 `bioStrainCarrier`/酶/biomass，**单台「净消耗」不等于网络净消耗**：必须按 `reports/balance.md` v2.1 §5.3 的 `catalystLedger`（编译岗权威层 WorldSavedData）以网络级 `Σminted / Σconsumed` 判定真净消耗，供测试 `TC-GATE-SUPPLY` 落判；本地 TE `bioCatalystLife` 仅 UI/快速拒绝。
+- 本版六机 k=1、不挂 `IBudgetSink`；若未来任一机引入 k>1，须走 `tryConsume` 原子化 + ledger 网络级判定后补挂，不自行决定。
+
+## 11. 阶段扩展（草案，不进首版编码）
+| 草案机 | 用途 | 编号（占位，待台账） |
+|---|---|---|
+| 堆肥发酵仓 MV | 中 tier 放大，0.2 Hz 重活 | 29013 |
+| 酶解炼制釜 ULV/LV | 下探早期 tier | 29014/29015 |
+| 浸出槽 EV | 中 tier 放大供中期 | 29016 |
+> 未经编译岗登记与审查 spec 卡通过，不进 Phase1、不写代码。
+
+## 12. 给编译岗的落地顺序
+1. 建 `BioTechMTEIDs` 十三常量、`BioTechRecipeMaps` 六类别 + 唯一 key + fake recipe loader；
+2. 先落地 `MTEseedcracker.ev`（骨架+hatch+`ISeedProcessor`+分频+供给链闸门+一组配方），跑通 TC-P1-01/P1-02 骨架项与 TC-SEED-01/02；
+3. 再落地 `MTEbreedingaccelerator.lv`（`IBreedingModifier` 受控扩展 + 保底四约束 + 上游漂移基线）；
+4. 其余四机按范式复制；物品/流体注册与两产线互供配方最后接；全程远程 CI 构建、产物与版本号留痕。
+
+## 13. 待测参数（交数值岗与测试岗，不编造）
+六机 EU/t/耗时/并行度、配方 q、三维系数 ρ_Q/ρ_t/ρ_L（≤0.30）、保底 γ/τ 与窗口 [24,28]、浸种偏置命中率（≤同段 70%）、活性/杂菌/酶活性/污染阈值、不同策略差 ≥10% 实测、种子供给链速率、网络级 catalysts 收支——全标待测，挂 spec 卡后由数值出曲线、测试回填。
+
+## 14. 待签字项（本 spec 不实现）
+星门前置、UIV–UXV 生态奇点/星门辅助、每玩家/可配置预算池——均属重大决定，须主管/主人签字；本 spec 不写其配方与实现。
+
+> 按铁律：本文件为编码可用粒度实现方案，未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到 skyc10/GTNH-BioTech。

@@ -6,6 +6,7 @@
 - **交付路径**：本仓库 `reports/early-bio.md`。
 - **任务来源**：主管派活（Source Event `a9a20a56-aeb5-4727-9885-f74d8d909ff4`）——深挖 CropsNH 联动、堆肥发酵/浸种台、酶解炼制、生物浸出，重点做"解决杂交费事"与"种子产物品新机器"的具体机器产线设计。
 - **主人计划**：全文由主管转发，审查岗 `reviews/bio-agri-mod-review-v1.md` §0 记录原始 Source Event `65e4aa49-...`/`ed8fa719-...`/`96bb1013-...`；本文按该报告 §总论/§六归纳的三方向（新机器/育种减肝/种子即原料）对齐，不另立口径。
+- **编码可用实现 spec**：`reports/early-bio-impl.md`（六机类名/MTE号/registry key/接口方法/伪代码/NBT 键/编译落地顺序，供编译岗落码；数值仍待测）。
 
 ---
 
@@ -73,7 +74,7 @@
 | EnzymeRefinery | 酶解炼制釜 | MV–HV / Phase1~2 | `IBioMachine` + `IEnvState` | `enzymaticRecipes` | 新生物基平台化学品 |
 | BioleachVat | 生物浸出槽 | HV / Phase2 | `IBioMachine` + `IEnvState` | `bioleachRecipes` | 新生物基浸出浓缩物（严格更劣，禁星门材料） |
 
-- **命名**：机器 `gtnhbiotech.machine.<name>.<tier>`；物品 `gtnhbiotech.item.<name>`；流体 `gtnhbiotech.<name>`；翻译键、配方类别按编译岗 `framework-spec.md` §3.2。
+- **命名**：机器 `gtnhbiotech.machine.<name>.<tier>`；物品 `gtnhbiotech.item.<name>`；流体 `gtnhbiotech.fluid.<name>`；翻译键、配方类别按编译岗 `framework-spec.md` §3.2。
 - **MTE ID**：提议在编译岗预留段 `29000–29999` 内划 early 子段 `29000–29019`（裂解机/发酵仓/浸种台/育种加速舱/酶解釜/浸出槽各按 tier 展开）。**此为提议，不自行定稿**：须编译岗在 `registry/BioTechMTEIDs` 登记，并按审查 §15.1 在 BASE 档启动扫描全包 ID 占用，重复即换段。
 - **来源**：编译 `framework-spec.md` §3.1–3.4、§4；审查 §15.1。
 
@@ -86,7 +87,7 @@
 | 字段 | 内容 |
 |---|---|
 | 名称/tier/阶段 | SeedCracker，LV–HV，Phase1 首台 |
-| 输入→输出 | 输入：达标性状或杂交失败高属性 CropsNH 种子（经 `CropsNHUtils.getSeedData` 读三维；**不返还种子**）；输出：`gtnhbiotech.item.bioOil`（生物油）、`bioProteinMeal`（蛋白粉）、`bioFiberPulp`（纤维浆）+ 微量 `bioStrainCarrier`（菌株载体，回流催化剂）。产出由三维决定，**全为生物基新物品**，无金属/稀有/星门材料 |
+| 输入→输出 | 输入：达标性状或杂交失败高属性 CropsNH 种子（经 `CropsNHUtils.getSeedData` 读三维；**不返还种子**）；输出：`gtnhbiotech.item.bioOil`（生物油）、`gtnhbiotech.item.bioProteinMeal`（蛋白粉）、`gtnhbiotech.item.bioFiberPulp`（纤维浆）+ 微量 `gtnhbiotech.item.bioStrainCarrier`（菌株载体，回流催化剂）。产出由三维决定，**全为生物基新物品**，无金属/稀有/星门材料 |
 | 三维映射（正向设计核心） | `Gain` → 产出数量（单调增）；`Growth` → 处理速度/tick 频率（单调增）；`Resistance` → 催化剂寿命/污染耐受（单调增）。三维须逐项单调性验证（测试 TC-SEED-01） |
 | EU/t 与耗时 | 处于同 tier 常规带（LV/MV/HV 分档），初值待数值平衡岗；产出/能耗落在审查 §6.4 标尺内 |
 | 倍率/催化剂 | 不做 k>1；菌株载体为副产催化剂，**净产出<投入的等效价值**，早期不可再生；不触碰硬规则 B 的 10% 闸门（不减星门投入） |
