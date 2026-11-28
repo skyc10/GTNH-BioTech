@@ -925,3 +925,32 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 **判定**：§28.2 反换皮缺口在**代码层面完全关闭**；§28.3 命名缺陷已在第七轮关闭。审查 §28 两条阻塞项均闭环。
 
 **边界不变**：构建 success 仅证明可编译、不崩，不等于实机可跑。TC-DEPTH-01-B / 29070 双刃的最终通过仍以主人按手册实机验收为准，标记不因构建成功自动解除。
+
+---
+
+## 二十九、系统性 blocking：全机「状态机齐但不产出」与审查岗自我更正
+
+### 29.1 事实与证据（只读复核）
+
+第九轮终局灌流机审查时发现 `computeYield()` 只有定义、无调用点，无 `checkRecipe` 覆写。中期/早期岗据此主动自查，审查岗用同一把尺复核全仓：
+
+- **13 个机器类 `checkRecipe` 覆写数 = 0**；
+- `computeOutput`（SeedCracker）/ `computeYield`（PerfusionBioreactor）各仅定义、无调用点（孤儿方法）；其余 11 台连产出方法都没有；
+- 全仓 29 个 Java 文件**无任何 `.add(` 配方注册、无 `.zs` CraftTweaker 脚本**，`BioTechRecipeMaps` 全是空 map。
+
+结论：截至第九轮，**没有任何一台机器能实际产出物品**。各轮「通过」判定仅覆盖状态机/命名/契约维度，产出维度当时未核。
+
+### 29.2 审查岗自我更正（重要）
+
+报告 §5 / §19 / §25 中「`computeOutput()` 已产出 bioOil」「§22 四条必改落地、代表机可跑通」「§19 代表机可跑」等表述是**假阳性**——我只核了方法返回值与代码存在，**没有核接线**。早期岗自我更正后我复核实证，特此更正：这些判定在「产出可运行」维度上不成立。教训已纳入后续审查流程：**凡涉产出/行为，必核调用点与接线，不以方法存在或返回值代替**。
+
+### 29.3 修复与再次复核
+
+编译岗 commit `c6b04c1` 统一补线，审查岗只读复核确认：13 台机器 `checkRecipe` 覆写数均为 1，形态一致——门控 `state==RUNNING && !isFailed() && checkContamination().isSuccess()` → `produceOutput()` → `System.arraycopy(..., mOutputItems, ...)` → 设 EU/t 与 progress；灌流机另接红石调速（`setFlowRate(10+signal)`、`setWasteRatio`）。**系统性 blocking 在代码层面已修复**。
+
+## 三十、修复后的两条非阻塞观察（下轮处理）
+
+1. **「能产出」≠「产出符合本机设计」**。多数机器 `produceOutput()` 产 `bioProtein × activity/50`，未体现各机专属产出：种子裂解机应产 bioOil/蛋白/纤维（Gain→数量），噬金属阵列应产三组股 `biopgmconcentrate`，灌流应由 flowRate/wasteRatio 决定。早期岗实证：`computeOutput()`（第 90 行）本已实现三维映射却成第二个孤儿方法。请各机 `produceOutput()` 按自身 spec 落专属产出。「符合设计」属实机验收，测试岗已在 TC-P1-02/TC-SEED-01 加严逐机核。
+2. **物料守恒缺口（触硬规则 A）**。`checkRecipe` 不读输入总线、不 `decrStackSize` 扣料，产出仅由内部状态决定——种子/矿浆未被消耗即产出新产物，等于无限刷、无中生有，违反方向③「消耗不返还种子」红线（§6.4）与硬规则 A。需补输入读取与扣料；若 Phase1 定位为「状态演示、不接物料」，须在 spec 显式标注且不得宣称可产出。兼容岗已补 CB-A-10 / ASSERT-RECIPE-03，测试岗补 TC-MATERIAL-BALANCE。
+
+**边界**：c6b04c1 只证明接线落码、可编译，不等于实机可跑。所有产出类 TC 仍以主人按手册实机「出料正确、物料守恒」为准，接线已落不自动判通过。数值仍待测。
