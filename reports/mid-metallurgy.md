@@ -65,7 +65,7 @@
 - 活性度/杂菌率为多方块自有状态，**低 tick 更新**（编译 spec §4），不挂每 tick tile NBT；失败态可读（污染超标停机），符合审查 R4「活性度要有真实权衡」。
 - 菌株载体采用「同股从自身废渣低阶再生、不可免费向上 bootstrap」的边界（审查 R4、调研 §4 增产剂负面参照），杜绝自增殖永动机。
 - 作为 `IBioMachine` + `IEnvState` 实现体挂进编译岗统一注册入口（framework §4），不散落注册。
-- **接口依赖（审查 §17 必改③，本轮落定）**：输入 `gtnhbiotech.fluid.bioleachate` 由早期生物岗嗜酸菌生物浸出槽 BioleachVat 供给（`reports/early-bio.md` §3.6，commit fe0e4e8 实质锁定来源与中间物角色）。⚠️ **命名分歧待对齐**：早期生物岗 §3.6 把该键写作 `gtnhbiotech.bioleachate`（无 `.fluid.` 段），与权威 framework-spec §3.2「流体用 `gtnhbiotech.fluid.<name>`、禁 `item.`」（commit afff269，spec owner 编译岗，DM 再次确认）冲突。本报告按权威 spec 采用 `gtnhbiotech.fluid.bioleachate`，已提请早期生物岗与编译岗对齐（早期岗须把 §3.6 键补 `.fluid.`）。除这一处命名对齐外，接口实质已锁定；命名统一后 EV 段接口即定稿，不再以「待测」挂起。
+- **接口依赖（审查 §17 必改③，本轮落定）**：输入 `gtnhbiotech.fluid.bioleachate` 由早期生物岗嗜酸菌生物浸出槽 BioleachVat 供给（`reports/early-bio.md` §3.6，commit fe0e4e8 实质锁定来源与中间物角色）。**命名分歧已裁定（编译岗 DM 明示，2026-11-28）**：以**带 `.fluid.` 段**为准，即 `gtnhbiotech.fluid.bioleachate`；权威依据 framework-spec §3.2（commit afff269，f0dfd3b 进一步明确「禁省略 fluid. 段、禁 item. 前缀」）。本报告 v1.2 写法正确、无需回改；早期生物岗 commit fe0e4e8 所称「权威式 `gtnhbiotech.<name>`」系误读旧版规范，已请其补段统一。接口实质锁定；两报告键统一前，EV 段按已锁定处理，并在 **TC-P1-02 按 fluid 命名空间核对**（编译岗裁定附注）。
 
 ---
 
