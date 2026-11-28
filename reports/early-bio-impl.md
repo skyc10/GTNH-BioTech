@@ -158,7 +158,7 @@ onPostTick(base, aTick):
 | 种子裂解机 | `balance.map.rhoGain/rhoGrowth/rhoResistance`、`baseOutputQ0`、`baseTimeT0`、`carrierYield` | ρ≤0.30、综合≤1.30×，TC-SEED-01/02；`carrierYield` 净产出价值<投入 | 
 | 浸种台 | `balance.breed.soakBeta` | 只改概率分布、1→24 段 ≤70%，TC-BREED-SEEDBED |
 | 育种加速舱 | `balance.breed.gamma`、`balance.breed.softCap`(=28)、`BREED_WINDOW_LO/HI`(24/28)、`S_CAP_RATIO`(0.70/0.50) | Δ(s)=γ·2^s、24→28 <50%、严格劣于 Synthesizer，TC-BREED-INFERIOR |
-| 堆肥发酵仓 / 生物浸出槽 | `balance.env.*`（活性/杂菌/污染阈值，§4.1） | purge 差 ≥10%、禁星门材料，TC-COMP-* |
+| 堆肥发酵仓 / 生物浸出槽 | `balance.env.contamLimit`/`activityFloor`/`contamGain`/`purgeActivityDrop`/`purgeContamDrop`（§4.1.1，commit 6b2ded8） | purge 差 ≥10%、禁星门材料，TC-COMP-* |
 | 酶解炼制釜 | `balance.env.*` + `catalystValueRatio`(ρ<1)、`enzymeMaxTier` | 禁 bootstrap、多副流体口容量核，TC-GATE-SUPPLY |
 | 全机 EU/t | 配方常量（带 `[0.5,2]·V(v)`），非 Config 键 | balance §5.1【方案目标】，测试实测回填 |
 
@@ -193,17 +193,17 @@ onPostTick(base, aTick):
 ```
 IDLE → CHECKING → RUNNING → (YIELD | FAULT_CONTAMINATION | FAULT_ACTIVITY) → IDLE
 ```
-- `FAULT_CONTAMINATION`：`contamination >= CONTAM_LIMIT`（阈值 balance.env.*，待测）；`FAULT_ACTIVITY`：`activity <= ACT_FLOOR`。两态**必须在机器 UI 可读原因**，且通过 `CheckRecipeResult` 返回明确拒绝原因（如「污染停机，需 purge」/「活性不足，需养菌」），不静默吞料、不硬崩。
-- `decay()` **只在 RUNNING 态执行**，且活性/杂菌变化率由 balance.env.* 参数控制（待测），非无条件 `--/++`；到故障态即停 `decay()`，等待玩家干预。
+- `FAULT_CONTAMINATION`：`contamination >= CONTAM_LIMIT`（`balance.env.contamLimit`，待测）；`FAULT_ACTIVITY`：`activity <= ACT_FLOOR`。两态**必须在机器 UI 可读原因**，且通过 `CheckRecipeResult` 返回明确拒绝原因（如「污染停机，需 purge」/「活性不足，需养菌」），不静默吞料、不硬崩。
+- `decay()` **只在 RUNNING 态执行**，且杂菌累积由 `balance.env.contamGain`（k_C）控制、活性变化率同域（均待测），非无条件 `--/++`；到故障态即停 `decay()`，等待玩家干预。
 
 ### 16.2 purge 入口（双刃决策的代码落点）
 - 每台机在其 `BioTechRecipeMaps` 自建类别下加一条**独立 purge 配方 key**（如 `compostPurgeRecipes`/`enzymePurgeRecipes`/`leachPurgeRecipes`，唯一 key、不注入原版 map）：玩家投入清洁培养基/冷却水（发酵仓、浸出槽）/低阶酶载体（酶解釜）触发。
-- purge 效果（双刃，必须同时成立）：`contamination -= ΔC`（降杂菌）**且** `activity -= ΔA`（连提供速度的活性一起降）——这是原版化工机器没有的权衡决策，满足反换皮检验；ΔA/ΔC 与阈值标【待测】、落 balance.env.* 键（§13.1）。
+- purge 效果（双刃，必须同时成立）：`contamination -= ΔC`（降杂菌）**且** `activity -= ΔA`（连提供速度的活性一起降）——这是原版化工机器没有的权衡决策，满足反换皮检验；ΔA=`balance.env.purgeActivityDrop`、ΔC=`balance.env.purgeContamDrop`（轻/深 purge 按 bioPurgeMode 取不同 Δ），与阈值均标【待测】（§13.1）。
 - purge 后状态机 `FAULT_* → CHECKING → IDLE`，恢复须玩家主动投料触发，不自动回满。
 
 ### 16.3 与代码/测试的对齐
 - 编译岗：按 §16.1/§16.2 给 `IEnvState.decay()` 加状态守卫、给三机各加 purge 配方与拒绝原因枚举；`canMint`/`mint` 的原子化另按审查 §24① 合并为单个 `tryMint(...)`（权威层，本岗 k=1 不直接调用，但账本接口一致性须保留）。
 - 测试岗：TC-DEPTH-01-B 的「腐败随 A/C 变化且 purge 可清除恢复」与 29070 双刃验收，在补上 purge 前标「已知缺口、待补后判」，不提前判失败（测试岗已如此记录）。
-- 数值岗：ΔA/ΔC、CONTAM_LIMIT、ACT_FLOOR、活性/杂菌增速落 balance.env.* 字段表（待测、非实测）。
+- 数值岗：权威键已给（balance §4.1.1，commit 6b2ded8）：CONTAM_LIMIT=`balance.env.contamLimit`、ACT_FLOOR=`balance.env.activityFloor`、ΔA=`balance.env.purgeActivityDrop`、ΔC=`balance.env.purgeContamDrop`、k_C=`balance.env.contamGain`，编译岗按此落码不另造键名（均待测）。
 
 > 按铁律：本文件为编码可用粒度实现方案，未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到 skyc10/GTNH-BioTech。
