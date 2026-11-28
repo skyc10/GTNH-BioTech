@@ -147,6 +147,18 @@ GTNH 内部可借鉴：Forestry + **Gendustry**（Industrial Apiary / Mutator / 
 
 ---
 
+## 六·补、对 2.9.0 锁定版本的复核（编译岗公布版本后追加）
+
+编译岗公布的 2.9.0 锁定版本：CropsNH **2.0.140**、GT5U **5.09.54.265**、GTNHLib 0.11.54、MC 1.7.10 / Forge 10.13.4.1614。我此前结论取自各仓库 master；现按精确 tag 复核，核心结论**全部成立**：
+
+- CropsNH 2.0.140（commit `db0a9936bd`，2026-10-19，早于 2.9.0 发布）：`MAX_SEED_STAT=31 / MIN=1`；`api/package-info.java` 的 `@API(..., apiVersion="1.0")`；`breedingChance` 默认 3；高肥 variation `[0,0,0,1,2,3,4]`；`CropBreederBackend` 仍为 `public class`、public 构造器与 `cropIndex`，`addToItemMap` 仍 protected。
+- GT5U 5.09.54.265：`EIGSeedBucket` 仍要求 `item instanceof IPlantable` 且只 switch `ItemSeeds/ItemSeedFood`（CropsNH 种子仍不兼容）；`MTEBioVat.calcMod()` 仍以 `outputCapacity/2` 为顶点，`bioVatMaxParallelBonus = 1_000`，`getExpectedMultiplier` 仍 `calcMod+1` → 1001x。
+- MTECropBreeder / MTECropSynthesizer 首 commit 均为 2026-03-01（Crop Rework 2.0），早于 2.9.0，故测试岗以 MTECropBreeder 作公平基线有效。
+
+结论：本报告的事实判定可直接作为 2.9.0 基线使用，不因 master/tag 差异返工。
+
+---
+
 ## 七、待测 / 存疑清单（不编造）
 
 1. **M 完整值**：递归展开星门全部子配方的单一稀缺资源总量 —— 待测（已给 MagMatter 下界 6656 ingot 当量 + 48 nanite）。
