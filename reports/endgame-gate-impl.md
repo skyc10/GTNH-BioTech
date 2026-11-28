@@ -1,4 +1,4 @@
-# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.7）
+# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.8）
 
 - 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」与「自循环」指令（Source Event `84aabda5` / `31eda70e`），把 `reports/endgame-gate.md` v2.0 §9 的实现级 spec 再推进到**编译岗可直接落码的粒度**。本文件只写方案与签名意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
@@ -9,6 +9,7 @@
 - **修订 v1.5（自循环·数值键回填）**：§10.4 灌流/矿化专有参数由数值岗 commit `6b2ded8` 补齐权威键（`balance.perfusion.*` / `balance.biomineral.*`），替换原「待测留槽待补」行；§5.4 反换皮行 `stopWithReason` 改为可断言 `CONTAMINATION_HALT`（对齐 §5.3/§6 与审查 eed4c619 口径）。全标待测，数值与签字口径不变。
 - **修订 v1.6（自循环·key 字面串定稿）**：compat `d07a1a1a` 指出 endgame 未给字面串、由其推填；为避免驼峰字段名与全小写 key 混淆（mid `bioressubstitution` 陷阱），§3 补齐我五类配方的全小写权威 key 字面串 `gtnhbiotech.recipes.perfusion/.biomineral/.ecoproliferation/.nanoassembly/.biocryo`，供 ASSERT-NAME-04 / TC-REG-06 直接填期望、不再推填。数值与签字口径不变。
 - **修订 v1.7（自循环·通配键精确化）**：§10.4 原 `balance.env.*`/`balance.thermal.*` 通配写法替换为 balance-impl §4.1/§4.1.1/§4.2 的精确权威键（activityGain/contamGain/contamLimit/activityFloor/purgeActivityDrop/purgeContamDrop/activityRecoverRate/strategyDiffMin、heatIn/heatCap/Tcrit/recycleEta 等），并给出伪码量→键映射；杜绝编译岗另造键名（对齐 mid 5703f7f / 机制 §10.10）。数值与签字口径不变。
+- **修订 v1.8（自循环·落码前约定对齐）**：只读核对第六轮已落地代码，新增 §10.6——类名去 MTM 前缀对齐纯 PascalCase；指出代表机为 `MTEBasicMachine` 单机范式（本稿多方块骨架为完整机目标、本轮不强行套）、注册名加 `.tier.` 段、状态常量具名化映射。非阻塞、供编译岗落终局灌流代表机时按已确立范式定夺；玩法设计与数值口径不变。
 - 来源与基线：`reports/endgame-gate.md` v2.0（三机 spec 卡 + §9）、`reports/tech/framework-spec.md`（包结构/命名/接口最小方法集/ID 台账）、`reports/tech/spec-budget-and-tick.md`（分频/持久化/权威层/motherGeneration/catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6.1/§14.2/§17/§18、`reports/mid-metallurgy-impl.md`（实现稿格式参照）。
 
 ---
@@ -23,9 +24,9 @@
 
 ```
 machines/endgame/
-  MTMPerfusionBioreactor.java     // 灌流反应器（LuV/UV 共用类，tier 构造参数）——代表机
-  MTMBiomineralMatrix.java        // 生物矿化矩阵（UHV/UEV）
-  MTMEcologicalSingularity.java   // 生态奇点增殖炉（UIV/UMV/UXV，愿景）
+  PerfusionBioreactor.java     // 灌流反应器（LuV/UV 共用类，tier 构造参数）——代表机
+  BiomineralMatrix.java        // 生物矿化矩阵（UHV/UEV）
+  EcologicalSingularity.java   // 生态奇点增殖炉（UIV/UMV/UXV，愿景）
 recipes/endgame/
   EndgameRecipeMaps.java          // 自建 RecipeMap 注册 + fake recipe loader
   PerfusionRecipes.java           // 灌流配方装载
@@ -57,13 +58,13 @@ api/                              // 编译岗发布，本岗只实现不新增�
 | 生态奇点 UIV+（愿景） | `IBioMachine`, `IEnvState`, `IBudgetSink` | `getRecipeMap()=ecoProliferationRecipes`；`tryConsume` 走权威层原子（§8） |
 > 灌流/矿化 **不实现 `IBudgetSink`**：无 k>1 复制、菌株载体与催化剂净消耗且寿命可耗尽，不走全服预算闸门。奇点是唯一 k>1 承载者，`tryConsume` 必须世界级原子、`motherGeneration` 与 N 同层（TC-PERSIST-04）。
 
-## 5. 灌流反应器 — 实现级设计（MTMPerfusionBioreactor，代表机）
+## 5. 灌流反应器 — 实现级设计（PerfusionBioreactor，代表机）
 
 ### 5.1 类骨架与 hatch 配置（签名意图，编译岗实现）
 ```
-class MTMPerfusionBioreactor extends MTEExtendedPowerMultiBlockBase<MTMPerfusionBioreactor>
+class PerfusionBioreactor extends MTEExtendedPowerMultiBlockBase<PerfusionBioreactor>
         implements IBioMachine, IEnvState {
-  MTMPerfusionBioreactor(int aTier) { super(aTier); /* MTE ID 由工厂注入 */ }
+  PerfusionBioreactor(int aTier) { super(aTier); /* MTE ID 由工厂注入 */ }
   // 结构：立式多层生物反应腔，bottom 能量/输入，top 排废；pattern 由编译岗按 StructureUtility 定
   // hatch：1× 能量输入(多安培)、≥1 输入 bus(活性菌株载体，本 Mod 新物品)
   //        ≥1 输入 hatch(营养液 nutrientsolution / 冷却水)、1 输出 hatch(菌泥浓缩物 bioslurry)
@@ -122,7 +123,7 @@ onPostTick(base, aTick):
 - 状态机：`IDLE → CHECKING → RUNNING → (YIELD | FAULT_CONTAMINATION) → PURGE → IDLE`；**decay() 仅 RUNNING 态推进、非无条件**（审查 §24②）；越界→FAULT_CONTAMINATION 停机 + `BioTechCheckResult.CONTAMINATION_HALT` 可断言拒绝原因 + UI 可读；**purge 为显式恢复入口**（清洁培养基降杂菌同时降活性，双刃），成功后回 IDLE；活性 0 只令速度增益归零、可恢复、非不可逆死锁。上述三者齐备前，反换皮「双刃」决策与 TC-DEPTH 类验收不得判通过（对齐中期岗 3da6f8e / 机制岗 §10.3）。
 - 数值槽（编译岗只留参数位、不填值；交数值岗 spec 卡曲线、测试手册回填）：进液营养上限、灌流速率档、排废比、活性/杂菌增速、purge 效率、崩溃阈值、EU/t、耗时、产出 q₃/n₂。
 
-## 7. 生物矿化矩阵 — 实现级设计（MTMBiomineralMatrix）
+## 7. 生物矿化矩阵 — 实现级设计（BiomineralMatrix）
 
 - 类骨架同 §5.1，`getRecipeMap()=biomineralRecipes`，`getTickPeriod()=20`。
 - hatch：能量输入、输入 hatch（`ionicliquor`/矿浆 + 热）、输入 bus（极端环境菌株，批次消耗）、输出 bus（生物矿化长效催化剂载体 `gtnhbiotech.item.biomineralcatalyst`）、维护 hatch。
@@ -130,7 +131,7 @@ onPostTick(base, aTick):
 - 反换皮钩子：**结晶应力 vs 催化寿命权衡**——快速沉淀（配方 key A）→缺陷多、寿命短、吞吐高；慢速生长（key B）→晶体纯、寿命长、慢；玩家按下游需求选。催化剂 `bioCatalystLife` 随使用扣减、不可永久复用（c>0）。
 - **边界**：产出为全新生物基长效催化剂，**不产出 Radox/Naquadah/Naquadria/Neutronium 本身**；接入 QFT/Radox/热锭降前置属【需签字】，本表不写该后段配方。
 
-## 8. 生态奇点增殖炉 — 实现级设计（MTMEcologicalSingularity，愿景）
+## 8. 生态奇点增殖炉 — 实现级设计（EcologicalSingularity，愿景）
 
 - 类骨架同 §5.1，`getRecipeMap()=ecoProliferationRecipes`，实现 `IBudgetSink`。
 - `tryConsume(long amount)`：检查与扣减在**同一方法同一 tick** 原子完成，走权威层 `gtnhbiotech_budget`；本地 TE N 仅 UI/快速拒绝；世代数 `motherGeneration` 与 N 同层 WorldSavedData（TC-PERSIST-04）；`catalystLedger` 按类型记 minted/consumed，网络级判定 k>1 是否真净消耗（TC-GATE-SUPPLY）。
@@ -151,7 +152,7 @@ onPostTick(base, aTick):
 ## 10. 给编译岗的落地顺序
 
 1. 先建 `BioTechMTEIDs` 九常量、`EndgameRecipeMaps` 类别 + 唯一 key、fake recipe loader；
-2. 落地 `MTMPerfusionBioreactor.luv` 一台（骨架+hatch+双环状态机+一组配方+键表），跑通 TC-P1-01/P1-02 骨架项；这是终局段最具体、不碰星门、可独立验收的代表机；
+2. 落地 `PerfusionBioreactor.luv` 一台（骨架+hatch+双环状态机+一组配方+键表），跑通 TC-P1-01/P1-02 骨架项；这是终局段最具体、不碰星门、可独立验收的代表机；
 3. 复制到 UV 与矿化矩阵，补 `IEnvState` 结晶应力与应力→寿命映射；
 4. 生态奇点（愿景）只登记 ID 与接口骨架、不接星门；全程远程 CI 构建、产物与版本号留痕。
 
@@ -172,6 +173,16 @@ onPostTick(base, aTick):
 
 - **权威层字段**（`gtnhbiotech_budget` WorldSavedData）：`used`/`cap`/`version`/`motherGeneration`/`catalystLedger`——终局三机不另设预算层（balance-impl §5.3 尾注）。
 - 数值岗后续在 balance-impl §5.3 为灌流/矿化专有参数补权威键名时，本岗同步此表；在此之前那些槽位保持【待测】、不落死值。
+
+## 10.6 落码前约定对齐（观察已落地第六轮代码，2026-11-29）
+
+> 依据：只读核对 main 已落地的 `machines/mid/MetallophageArray.java`、`machines/mechanism/ActiveFermentationTower.java`（第六轮构建 commit `3ccffa4`）。编译岗预告下一轮落终局灌流代表机，故提前把约定差异写清，避免落码后审查返工。非阻塞、供编译岗按已确立范式定夺。
+
+- **类名约定**：已落地机器是**纯 PascalCase、无 MTE/MTM 前缀**（`MetallophageArray` / `ActiveFermentationTower` / `SeedCracker`）。本稿三机名已据此去掉 MTM 前缀：`PerfusionBioreactor` / `BiomineralMatrix` / `EcologicalSingularity`。
+- **基类与构造**：已落地 Phase1 代表机是**单机 `extends MTEBasicMachine`**、构造 `(int id, int tier)`、`super(id, "gtnhbiotech.machine.<name>.tier."+tier, …)`；本稿 §5.1 曾按**多方块** `MTEExtendedPowerMultiBlockBase<T>` + hatch/StructureUtility 写骨架。两者层级不同：代表机为验证骨架的单机简化版，终局灌流的**多方块 hatch 结构是完整机设计目标**。请编译岗落代表机时沿用已确立的 `MTEBasicMachine` 单机范式（双环状态机/配置键/配方 key 照本稿），多方块版本作为后续扩展，不在本轮强行套 `MTEExtendedPowerMultiBlockBase` 造成与既有机器不一致。
+- **注册名**：已落地含 `.tier.` 段（`gtnhbiotech.machine.metallophage.tier.<tier>`）；本稿 §3 写的 `gtnhbiotech.machine.perfusionreactor.<tier>` 少该段，落码按已落地格式 `gtnhbiotech.machine.perfusionreactor.tier.<tier>`。
+- **状态常量**：已落地用具名 `STATE_RUNNING=1` / `STATE_FAULT=2` / `CONTAMINATION_HALT=90`；本稿 §5.3 伪码符号 `RUNNING`/`FAULT_CONTAMINATION`/`PURGE` 映射到这些具名常量，`PURGE` 为我方显式恢复态、落码时可并入状态枚举。
+- 以上均为**约定对齐**、不改玩法设计；数值仍标【待测】。
 
 ## 10.5 与已落地代码的接口/台账对照（静态核对，2026-11-29）
 
