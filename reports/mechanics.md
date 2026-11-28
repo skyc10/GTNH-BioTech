@@ -18,7 +18,7 @@
 | 深度下限 | ≥3 个关键决策点，**至少一个生物专属**；同机不同策略产出/能耗差 ≥10%（「策略差」指同一机器内，不是机器之间）。 | 审查 §8.3；测试 §4 |
 | 反换皮检验 | **把生物名词替换成化工名词，若玩法完全等价即为换皮**；必须存在至少一个原版化工机器没有的玩家决策（维护/权衡/背压/性状利用）。 | 审查 §4/R4、§6.1、§14.2；调研 §四 |
 | 状态存储 / tick | 状态存多方块自有 NBT，`onPostTick` 1 Hz 重活、`aTick%100==0` 0.2 Hz 更重活；仅状态变更写 NBT + `markDirty()`，**不每 tick 写**。 | spec-budget-and-tick §4；编译 `IEnvState`/`IBudgetSink` 接口意图 |
-| 注册 / 配方 | MTE ID 预留段 `29000–29999`，命名 `<MACHINE>_<TIER>_MTE_ID`；机器名 `gtnhbiotech.machine.<name>.<tier>`；配方只进 `BioTechRecipeMaps` 自建类别 + 唯一 key，不注入 GT5U 原版 map、不静默覆盖 TST/GTNL。 | 框架 spec §3.1–3.4；审查 §14.2 第 6 条 |
+| 注册 / 配方 | MTE ID 大预留段 `29000–29999`，**机制岗权威子段 `29070–29099`**（编译岗 commit `13f1750` 台账：early 29000–29019 / mid 29020–29039 / endgame 29040–29069 / 机制 29070–29099 / 机动 29100–29999）；命名 `<MACHINE>_<TIER>_MTE_ID`；机器名 `gtnhbiotech.machine.<name>.<tier>`；配方只进 `BioTechRecipeMaps` 自建类别 + 唯一 key，不注入 GT5U 原版 map、不静默覆盖 TST/GTNL。 | 框架 spec §3.1–3.4（commit `13f1750`）；审查 §14.2 第 6 条 |
 
 ---
 
@@ -38,7 +38,7 @@
 
 **定位**：把「活性度/杂菌率」从「一个会涨的数乘产出」升级为**有代价的活体权衡**。tier HV 起步、引入 Phase1；属基础设施型多方块。
 
-- **注册名**：`gtnhbiotech.machine.activetower.<tier>`（MTE ID 在 `29000–29999` 段登记）。
+- **注册名**：`gtnhbiotech.machine.activetower.<tier>`（机制子段内拟占 `29070`，最终由编译岗台账登记 + dev 断言/BASE 启动扫描确认）。
 - **输入 → 输出**（均为全新物品/流体，符合硬规则 A）：
   - 输入：营养基质 `gtnhbiotech.item.substrate`、清洁培养基 `gtnhbiotech.item.cleanmedium`、冷却水 `gtnhbiotech.coolant`、催化剂载体 `gtnhbiotech.item.carrier`。
   - 主产出：`gtnhbiotech.ferment.live`（活性发酵液，全新流体，生物基）。
@@ -67,7 +67,7 @@
 
 **定位**：纠正原计划写反的「自增殖」——DSP 增产剂是**消耗品且会衰减**。本机器把「增殖」落为**同阶从废料再生 + 严格净消耗**，绝不免费向上 bootstrap。tier HV 起步、引入 Phase1。
 
-- **注册名**：`gtnhbiotech.machine.enzymeregen.<tier>`。
+- **注册名**：`gtnhbiotech.machine.enzymeregen.<tier>`（机制子段内拟占 `29071`，最终由编译岗台账登记确认）。
 - **输入 → 输出**（全新物品，符合硬规则 A）：
   - 输入：`gtnhbiotech.item.enzyme.spent.<tier>`（其他生物机器用尽的失活酶，作为「自身废料」）、`gtnhbiotech.biomass.refined`（稀缺生物质）、必要时 `gtnhbiotech.item.carrier`。
   - 输出：`gtnhbiotech.item.enzyme.active.<tier>`（有寿命上限的活性酶）。**只输出酶类新物品，绝不输出星门材料/金属**。
@@ -96,7 +96,7 @@
 
 **定位**：把「温度不对降效率」的换皮写法，升级为**有热惯性、会失控、余热与废气有正收益回用**的闭环。tier MV–IV、引入 Phase1–2。
 
-- **注册名**：`gtnhbiotech.machine.thermobioreactor.<tier>`；配套 `gtnhbiotech.machine.algaereactor.<tier>`（微藻光反应器）。
+- **注册名**：`gtnhbiotech.machine.thermobioreactor.<tier>`（拟占 `29072`）；配套 `gtnhbiotech.machine.algaereactor.<tier>`（微藻光反应器，拟占 `29073`）——均在机制子段 `29070–29099` 内，最终由编译岗台账登记确认。
 - **输入 → 输出**（全新物品/流体）：
   - 热反应器输入：营养/培养基、冷却水；输出 `gtnhbiotech.therm.broth`（温敏发酵产物，新流体）、废气 `gtnhbiotech.gas.co2bio`、`gtnhbiotech.gas.ammonia`（新气体）、余热经换热产 `gtnhbiotech.steam.low`（低压蒸汽，新流体）。
   - 微藻反应器输入：`gtnhbiotech.gas.co2bio` / `gtnhbiotech.gas.ammonia`（**必须/远优于外购 CO₂**）、光；输出 `gtnhbiotech.biomass.refined`（供 §3 酶再生与 §2 发酵）。
@@ -124,7 +124,7 @@
 
 **定位**：Satisfactory 的「背压/缓冲/防堵」在 GTNH 没有冲突判定，需自行定义。本机器把「缓冲」做成**带腐败代价的活体物流节点**，而非大号箱子。tier HV 起步（物流基础设施）、引入 Phase1。
 
-- **注册名**：`gtnhbiotech.machine.backpressuresilo.<tier>`。
+- **注册名**：`gtnhbiotech.machine.backpressuresilo.<tier>`（机制子段内拟占 `29074`，最终由编译岗台账登记确认）。
 - **输入 → 输出**：多输入/多输出仓，暂存上述生物线产物；**不改变物品身份**（非配方机器，不违反硬规则 A 的产出层）。唯一新产物是腐败转换物 `gtnhbiotech.sludge.spoiled`（新流体/物品，送 §6 生态网）。
 - **EU/t 与 tick**：待机 EU 待测；1 Hz 做新鲜度计时/背压判定/改道判定。
 - **状态存储**：每格生物货有新鲜度计时 `bioFreshness`，存自有 NBT，`IEnvState`；到期转腐败淤渣。
@@ -182,7 +182,7 @@
 
 - **不越权**：本稿只做方案；未写业务代码、未编译、未 PR、未改分支、未装依赖、未支出成本。
 - **星门红线**：四台机器产物均为新生物基物品/流体，**不产出也不复制星门材料**；「帮减星门前置」按主管/审查口径属重大决定，需主人签字，本稿不推进。
-- **注册层**：MTE ID 只在预留段 `29000–29999` 内分配，启动期 dev-only 断言防重复，实测扫描交测试岗 TC-REG（待测）。
+- **注册层**：机制四机 MTE ID 只在**机制权威子段 `29070–29099`** 内分配（编译岗 commit `13f1750` 台账，避开 early/mid/endgame 子段）；拟占 `29070` 发酵塔 / `29071` 酶再生舱 / `29072` 热惯性反应器 / `29073` 微藻反应器 / `29074` 背压缓冲仓，最终由编译岗台账登记；启动期 dev-only 断言防重复，实测扫描交测试岗 TC-REG（待测）。
 - **配方层**：只进 `BioTechRecipeMaps` 自建类别 + 唯一 key，不注入 GT5U 原版 map，不与 TST/GTNL 静默覆盖（审查 §14.2 第 6 条、TC-REG-06）。
 - **经济层**：新流体/气体若下游转已有物品，须审查岗逐条判「同 tier 严格更劣」；任何数值以测试实测为准（待测）。
 
