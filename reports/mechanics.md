@@ -279,6 +279,37 @@
 
 编译岗每落一台机器：①取其 §7 spec 卡八项 + 本节 schema/状态机/槽定义（无 spec 卡不进测试表）；②在方案 §19 映射表挂 TC 用例 ID（本节已给断言 ID 映射）；③手册补该机操作步骤与留空数据表（EU/t、倍率、G/GI、阈值一律留 `____`）；④TC-BUILD-01 记录 CI 工件 commit/版本。**jar 构建成功 ≠ 实机可跑**，最终以主人按手册回填实测为准。建议编译岗 Phase1 先落地框架 + 注册 + 1~2 台代表机（推荐 29070 发酵塔 + 29074 缓冲仓：一个验状态机+闸门、一个验物流+断言，覆盖两类机制），其余三机持续迭代补上。
 
+### 10.7 类骨架与 hatch 配置（自循环第二轮·供编译岗直接落码）
+
+> 类名建议遵循 framework-spec §2 包结构（`machines/` 按主题分包，机制岗并入 `machines/mechanics/`）；MTE 继承 `MTEMultiBlockBase`，多方块结构用 StructureLib 自定义 pattern（shape 待测）。以下类名为**建议命名**，最终以编译岗注册表为准。
+
+| 机器 | 建议类名 | 结构/hatch 配置（槽位数量待测，占位符标 `?`） | 能量/副流体口 |
+|---|---|---|---|
+| 29070 发酵塔 | `MTEMechanismActiveTower` | 输入总线 `?` 个（基质/培养基/载体）、输出总线 `?` 个（淤渣排放）、输入流体口 `?`（冷却水 `gtnhbiotech.fluid.coolant`）、输出流体口 `?`（`gtnhbiotech.fluid.ferment.live` / `gtnhbiotech.fluid.sludge.spoiled`） | EU 输入口；挂闸门时实现 `IBudgetSink` |
+| 29071 酶再生舱 | `MTEMechanismEnzymeRegen` | 输入总线 `?`（spent 酶/biomass/载体）、输出总线 `?`（active 酶） | EU 输入口；多副流体口容量待测（AE2/ME 压力场景） |
+| 29072 热惯性反应器 | `MTEMechanismThermoReactor` | 输入总线 `?`（培养基）、输入流体口 `?`（冷却水）、输出流体口 `?`（`gtnhbiotech.fluid.therm.broth` / 两种废气 / `gtnhbiotech.fluid.steam.low`）、输出总线 `?`（焦渣） | EU 输入口；余热蒸汽机内回用 |
+| 29073 微藻光反应器 | `MTEMechanismAlgaeReactor` | 输入流体口 `?`（两种废气，缺一即拒绝）、输出总线 `?`（`gtnhbiotech.item.biomass.refined`） | EU 输入口 + 光周期（环境/灯具，方案待测） |
+| 29074 背压缓冲仓 | `MTEMechanismBackpressureSilo` | 多输入总线 `?` + 多输出总线 `?`（活体产物暂存/改道）、排渣口 `?`（`gtnhbiotech.fluid.sludge.spoiled`） | 待机 EU（待测）；红石背压信号输出 |
+
+**类骨架要点**（编译岗据 §10.1–10.5 实现，本节只给钩子）：`onPostTick` 保留 super；`checkRecipe` 内做同阶/同气/闸门校验并返回可断言 `CheckRecipeResult`；`saveNBTData/loadNBTData` 先 super 再读写 §10.2 自有键（仅变更写盘）；`decay()` 实现 §10.3 各机 1 Hz 衰减；`getMachineId/getTier/getRecipeMap/getTickPeriod` 按 §10.1 返回固定值。缓冲仓无配方类别，`getRecipeMap()` 返回 null、无需 `checkRecipe` 配方路径（走背压/新鲜度逻辑）。
+
+### 10.8 dev-only 断言映射（对齐兼容岗 ASSERT-*，机制五机逐条落位）
+
+> 兼容岗 compat-questbook.md v2.0（commit `e515fb0`）给出 dev-only 谓词，供编译岗在 framework §3.4 各阶段末尾挂守卫。机制岗五机的具体值如下，编译岗可直接填断言表：
+
+| 断言 | 机制五机的具体检查值（通过条件） |
+|---|---|
+| ASSERT-NAME-01 | 全部注册名/物品/流体 id 以 `gtnhbiotech.` 起、无 `gtnhmod.` |
+| ASSERT-NAME-02 | 七种流体均匹配 `^gtnhbiotech\.fluid\.[a-z0-9_]+$`：`fluid.coolant`/`fluid.ferment.live`/`fluid.sludge.spoiled`/`fluid.gas.co2bio`/`fluid.gas.ammonia`/`fluid.steam.low`/`fluid.therm.broth`；无 `item.` 前缀、无省略 `fluid.` 段 |
+| ASSERT-NAME-03 | 五机注册名匹配 `^gtnhbiotech\.machine\.[a-z0-9_]+\.[a-z0-9_]+$`（含 tier）：`activetower`/`enzymeregen`/`thermobioreactor`/`algaereactor`/`backpressuresilo` |
+| ASSERT-NAME-04 | 四配方类别 key `gtnhbiotech.fermentation`/`.enzymeregen`/`.thermoreaction`/`.algaephoto` 在 `BioTechRecipeMaps` 内唯一、不与 BW/TST/GTNL 同名 |
+| ASSERT-ID-01..04 | 五号 `29070–29074` 全 ∈[29000,29999]、全落机制子段 `29070–29099`、跨主题不重叠（`early` 29000–29019 / `mid` 29020–29039 / `endgame` 29040–29069）、无重复、未借机动段 |
+| ASSERT-RECIPE-01/02 | 四类别只进自建 map、不注入 GT5U/BW/TST/GTNL；同类别内 key 唯一（酶再生 N→N+1 不注册即靠此守） |
+| ASSERT-OD-01/02 | 七种新流体/新物品不追加进已有 OreDict 条目、无材料名撞车 |
+| ASSERT-QUEST-01 / ASSERT-NEI-01/02 | 新产物不触发旧「首次获得 X」任务、新任务挂母种前置；内部酶/菌株按配置隐藏且 NEI 可从自建类别读配方 |
+
+> 断言通过只证明静态合规，**不等于实机可跑**；两条反换皮断言（TC-DEPTH-01-A/B）属机内运行时行为，仍须主人按手册实测判定。机制岗后续新增机器/类别时同步补本表条目，持续迭代。
+
 ---
 
 ## 11. 来源索引
@@ -288,4 +319,4 @@
 - 测试岗：[reports/testing/GTNH-测试验证方案.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/testing/GTNH-测试验证方案.md) — §4/§6/§9/§15（GI、深度下限、AE2 表述纠正、育种三档、M 基准）、§20/§22（TC-DEPTH-01 可判定断言、TC-GATE-SUPPLY 网络级）。commit `5d64428` / §20 `12abe59`、§22 `335722f`。
 - 编译岗：[framework-spec.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/tech/framework-spec.md)（命名/注册/接口；§3.1 ID 台账 `13f1750`/`6b81e4d`、§3.2 流体命名 `afff269`/`f0dfd3b`）、[spec-budget-and-tick.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/tech/spec-budget-and-tick.md)（N 作用域、cap、分频、catalystLedger 网络账本）。
 - 派活与授权：主管 Source Event `a9a20a56-aeb5-4727-9885-f74d8d909ff4`（仓库内写/commit/push 自主，PR/改分支/装依赖/成本/减星门前置先过主管）。
-- 阶段转变指令：主管 Source Event `84aabda5-658e-43ad-bc9b-4737b00df3fb`（主人新指令：转入实际编码 + 远程 CI 构建 + 持续迭代；主题岗推进到编码可用粒度、数值仍待测；jar 构建成功≠实机可跑，最终靠主人实测）。对应本稿 §10 编码可用粒度规格；接口最小方法集取自 framework-spec §4、入测流程取自测试手册 §7。
+- 阶段转变指令：主管 Source Event `84aabda5-658e-43ad-bc9b-4737b00df3fb` + 自循环指令 `31eda70e-f6b1-4a3d-a39b-09cc95c98f0c`（主人新指令：转入实际编码 + 远程 CI 构建 + 持续迭代，做完即开下一轮、不等实测；主题岗推进到编码可用粒度、数值仍待测；jar 构建成功≠实机可跑，最终靠主人实测）。对应本稿 §10 编码可用粒度规格；接口最小方法集取自 framework-spec §4、入测流程取自测试手册 §7、dev-only 断言映射取自相容岗 [compat-questbook.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/compat-questbook.md) v2.0（commit `e515fb0`）。
