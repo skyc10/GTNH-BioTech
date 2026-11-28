@@ -75,6 +75,18 @@ public class BioTechSaveData extends WorldSavedData {
         return BioTechCheckResult.OK;
     }
 
+    /** Review section 24 item 1: check and increment in one atomic method. */
+    public synchronized BioTechCheckResult tryMint(String catalyst, long amount) {
+        if (amount <= 0) return BioTechCheckResult.OK;
+        long[] entry = catalystLedger.computeIfAbsent(catalyst, k -> new long[2]);
+        if (entry[0] + amount > entry[1] + supplyGranted) {
+            return BioTechCheckResult.fail("catalyst mint exceeds consumed + supply");
+        }
+        entry[0] += amount;
+        markDirty();
+        return BioTechCheckResult.OK;
+    }
+
     public synchronized void mint(String catalyst, long amount) {
         long[] entry = catalystLedger.computeIfAbsent(catalyst, k -> new long[2]);
         entry[0] += amount;

@@ -4,8 +4,12 @@ import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
+import com.skyc10.gtnhbiotech.machines.early.BioleachVat;
+import com.skyc10.gtnhbiotech.machines.early.BreedingAccelerator;
 import com.skyc10.gtnhbiotech.machines.early.CompostFermenter;
+import com.skyc10.gtnhbiotech.machines.early.EnzymeRefinery;
 import com.skyc10.gtnhbiotech.machines.early.SeedCracker;
+import com.skyc10.gtnhbiotech.machines.early.SeedSoaker;
 
 import cpw.mods.fml.common.registry.GameRegistry;
 
@@ -16,6 +20,10 @@ public final class BioTechItems {
 
     public static ItemStack seedCrackerHv;
     public static ItemStack compostFermenterLv;
+    public static ItemStack seedSoakerLv;
+    public static ItemStack breedingAcceleratorLv;
+    public static ItemStack enzymeRefineryMv;
+    public static ItemStack bioleachVatHv;
 
     private static boolean initialized = false;
 
@@ -34,5 +42,9 @@ public final class BioTechItems {
         // Constructing an MTE with an id registers it with GregTech (framework-spec 3.1).
         seedCrackerHv = new SeedCracker(BioTechMTEIDs.EARLY_SEED_CRACKER_HV, 3).getStackForm(1L);
         compostFermenterLv = new CompostFermenter(BioTechMTEIDs.EARLY_COMPOST_FERMENTER_LV, 1).getStackForm(1L);
+        seedSoakerLv = new SeedSoaker(BioTechMTEIDs.EARLY_SEED_SOAKER_LV, 1).getStackForm(1L);
+        breedingAcceleratorLv = new BreedingAccelerator(BioTechMTEIDs.EARLY_BREEDING_ACCEL_LV, 1).getStackForm(1L);
+        enzymeRefineryMv = new EnzymeRefinery(BioTechMTEIDs.EARLY_ENZYME_REFINERY_MV, 2).getStackForm(1L);
+        bioleachVatHv = new BioleachVat(BioTechMTEIDs.EARLY_BIOLEACH_VAT_HV, 3).getStackForm(1L);
     }
 }

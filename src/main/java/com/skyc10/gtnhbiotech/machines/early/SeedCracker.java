@@ -24,8 +24,13 @@ import gregtech.api.recipe.RecipeMap;
 /** Phase1 representative machine: analyzed seed -> bio-based output (early-bio seed cracker). */
 public class SeedCracker extends MTEBasicMachine implements IBioMachine, ISeedProcessor, IEnvState {
 
+    private static final int CONTAMINATION_FAIL = 100;
+
     private int activity = 100;
     private int contamination = 0;
+    private int targetActivity = 100;
+    private byte purgeMode = 1;
+    private int spoiledBuffer = 0;
 
     public SeedCracker(int id, int tier) {
         super(
@@ -122,7 +127,28 @@ public class SeedCracker extends MTEBasicMachine implements IBioMachine, ISeedPr
 
     @Override
     public void decay() {
+        if (isFailed()) return;
         if (activity > 0) activity--;
-        contamination = Math.min(100, contamination + 1);
+        contamination = Math.min(CONTAMINATION_FAIL, contamination + 1);
+        if (contamination >= CONTAMINATION_FAIL) spoiledBuffer++;
+    }
+
+    @Override
+    public void purge(byte mode) {
+        this.purgeMode = mode;
+        if (mode == 2) {
+            contamination = 0;
+            activity = targetActivity;
+        } else {
+            contamination = Math.max(0, contamination - 30);
+            activity = Math.max(0, activity - 10); // double-edged: cleaning costs activity
+        }
+        spoiledBuffer = 0;
+        markDirty();
+    }
+
+    @Override
+    public boolean isFailed() {
+        return contamination >= CONTAMINATION_FAIL && spoiledBuffer > 0;
     }
 }
