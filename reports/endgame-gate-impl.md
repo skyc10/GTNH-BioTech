@@ -136,6 +136,17 @@ onPostTick(base, aTick):
 3. 复制到 UV 与矿化矩阵，补 `IEnvState` 结晶应力与应力→寿命映射；
 4. 生态奇点（愿景）只登记 ID 与接口骨架、不接星门；全程远程 CI 构建、产物与版本号留痕。
 
+## 10.5 与已落地代码的接口/台账对照（静态核对，2026-11-29）
+
+> 依据：对仓库 main 实际 landing 代码（commit `c772d37` 起）的静态阅读，非编译、不判通过。供编译岗落码时避免签名漂移。
+
+- **`IBioMachine` 实际签名**（`src/main/java/com/skyc10/gtnhbiotech/api/IBioMachine.java`）：`getMachineId()` / **`getMachineTier()`** / `getRecipeMap()` / `getTickPeriod()`。本稿与主报告 §9.2 已统一为 `getMachineTier()`；**不要写成 `getTier()`**（会编译失败）。
+- **`IEnvState`**（`api/IEnvState.java`）：`getActivity()` / `getContamination()` / `decay()`，与本稿 §4/§5.3 一致。
+- **`IBudgetSink`**（`api/IBudgetSink.java`）：`boolean tryConsume(long amount)`，与本稿 §4/§8 一致，仅生态奇点实现。
+- **MTE ID 台账**（`registry/BioTechMTEIDs.java`）：当前只有 `// endgame: 29040-29069` 注释占位，**尚无 29040–29048 常量**。本稿 §3 的九个 ID 是**本岗申请值**，须编译岗在台账补常量并经 BASE 扫描/dev 断言确认后才算登记；在此之前不视为已落账。
+- **配方类别**（`registry/BioTechRecipeMaps.java`）：当前仅 `seedCrackingRecipes` / `compostRecipes` 两类；本稿 §3 五类 `perfusionRecipes` 等**待编译岗在同类新增**，不向原版 map 注入。
+- **包/命名**：落地代码包为 `com.skyc10.gtnhbiotech.*`、modid `gtnhbiotech`，与本稿一致；审查岗 §19（commit `790b2a2`）指出的占位 `com.myname.mymodid` 属编译岗首版迁包待办，不在本岗稿内。
+
 ## 11. 待实测/待测参数（交数值岗与测试岗）
 
 1. 三机 EU/t、耗时、吞吐、并行度、配方 q₁/q₂/q₃/n₁/n₂、催化寿命、结晶速率档（全待测）。
