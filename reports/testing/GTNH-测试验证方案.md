@@ -1,4 +1,4 @@
-# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v2.5，补早期机号与 CI 留痕）
+# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v2.6，补冷启动闸门用例）
 
 - 作者：GTNH 测试
 - 日期：2026-11-29
@@ -772,3 +772,13 @@ N 作用域已终裁为**全服/全周目累计**、权威层为世界级持久�
 - **早期网络级审计**：六机互供菌株载体/酶/biomass，按 balance §5.3 `catalystLedger` 核网络级净消耗，挂 TC-GATE-SUPPLY（已在 §22.2 覆盖）；本版 k=1 不挂 IBudgetSink。
 - **TC-BUILD-01 留痕加项**：审查岗指出 CI 复用工作流钉在 `@master`，上游变更会影响构建行为；**记录所用 workflow SHA** 与产物 commit/版本一并留痕，不因官方惯例不强改就不记。
 - 审查岗首次静态审查发现 main 仅有 starter 模板类与 CI、尚无业务代码，且占位 modid/包名未迁、mcmod.info 仍为示例——这些属编码期必改，测试侧只登记工件来源，**不以构建成功判通过**。
+
+---
+
+## 30. v2.6 追加：催化剂闸门冷启动用例（审查岗 §20，commit `cd3d6a7`）
+
+审查岗指出程序化闸门 `require(sum_consumed > sum_minted)` 在**新档初始两边均为 0** 时为假，第一次投料即被拒——首用卡死。balance.md §5.3 文字允许「初始母种/菌株一次性投入（须来自硬门控供给层）」，但表达式未编入例外；审查建议 `sum_consumed > sum_minted || externallySeeded`，且 `externallySeeded` 只由供给层唯一来源置位、置位次数计入供给上限，防反复绕过。
+
+- **新增 TC-GATE-SUPPLY-COLD**：全新存档、账本两侧均为 0 时投第一次料，**不得被拒、不得崩溃**；初始投入须来自硬门控供给层，置位次数计入供给上限；随后已置位状态下再核 `sum_consumed > sum_minted`。数据留空：初始 minted ____ / consumed ____ / externallySeeded ____ / 首次投料结果 ____。
+- **拒绝方式联测 TC-GATE-REJECT**：闸门拒绝须返回可断言的 `CheckRecipeResult`，**不静默吞料也不硬崩**；用 `require()` 抛异常导致崩溃即判不通过。
+- 审查岗另提「1:1 闭环（产出=消耗）是否过严、k=1 机器净零但真消耗生物质是否误判」——属设计结论，非测试侧拍板范围；**在给出明确设计结论前，测试侧只记录现象不下通过/不通过判定**，避免把未定口径当判据。
