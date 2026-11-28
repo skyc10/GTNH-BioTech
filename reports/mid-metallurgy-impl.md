@@ -33,7 +33,7 @@ api/（由编译岗发布）
 |---|---|---|
 | MTE ID | `METALLOPHAGE_EV=29020`、`METALLOPHAGE_IV=29021`、`MICROALGAE_EV=29022` | `registry/BioTechMTEIDs`，启动期 dev 断言重复 ID 抛错 |
 | 机器注册名 | `gtnhbiotech.machine.metallophagearray.ev/.iv`、`gtnhbiotech.machine.microalgaereactor.ev` | 经 `IBioMachineFactory.register(id,tier,Supplier)` 走台账 |
-| 配方类别 | `metallophageRecipes` / `photobioreactorRecipes` / `bioreSubstitutionRecipes` | `BioTechRecipeMaps` 静态字段，唯一 key，不向 GT5U/BW/TST/GTNL map 注入 |
+| 配方类别 | 字段 `metallophageRecipes` / `photobioreactorRecipes` / `bioreSubstitutionRecipes` | `BioTechRecipeMaps` 静态字段，唯一 key。**权威 key 字面串按已落码约定 `gtnhbiotech.recipes.<name>`**（小写+下划线，对齐 `gtnhbiotech.recipes.seedcracking`/`.compost`）：`gtnhbiotech.recipes.metallophage` / `.photobioreactor` / `.bioressubstitution`；不向 GT5U/BW/TST/GTNL map 注入（ASSERT-NAME-04） |
 | 流体 | `gtnhbiotech.fluid.bioleachate`（输入，早期岗供）、`gtnhbiotech.fluid.biopgmconcentrate.pdpt/.rhru/.iros`（输出）、`gtnhbiotech.fluid.biore.concentrate` | 按 §3.2 `gtnhbiotech.fluid.<name>`，禁 `item.` 前缀、禁省略 `fluid.` |
 | 物品 | `gtnhbiotech.item.straincarrier.<group>`、`gtnhbiotech.item.biocatalyst.pgmanalog`、`gtnhbiotech.item.algaestrain`、`gtnhbiotech.item.algaebiomass`/`algaeoil`/`culturemedium` | `gtnhbiotech.item.<name>` |
 
