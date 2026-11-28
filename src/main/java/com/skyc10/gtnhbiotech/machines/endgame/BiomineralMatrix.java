@@ -1,4 +1,4 @@
-package com.skyc10.gtnhbiotech.machines.mechanism;
+package com.skyc10.gtnhbiotech.machines.endgame;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
