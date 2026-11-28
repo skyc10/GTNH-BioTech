@@ -339,6 +339,23 @@
 
 > 本清单随编译岗实际落地的类名/config 键名迭代更新；后续 29071/29072/29073 落地时按同格式补 D/E/F 组。机制岗只维护设计意图与验收判据，不写 Java、不编译。
 
+### 10.10 配置键权威映射（自循环第四轮·对齐 balance-impl，防编译岗另造键名）
+
+> 数值岗已声明「所有机器专有参数键名由数值岗定权威值，各主题岗不得自行命名」（balance-impl §2.2）。本稿 §10.3 里的符号量（C_fail/k_C/ΔA/ΔC 等）**不是 config 键名**，编译岗落码须映射到下表权威键，不得直接拿符号当键名或另造；表中全部标「待测」，默认值是方案目标非实测，实测由测试岗回填。
+
+| 本稿符号量 | 权威 config 键（balance-impl §4.1.1） | 语义 | 关联机器 | 等级 |
+|---|---|---|---|---|
+| `C_fail` / m_crit | `balance.env.contamLimit` | 杂菌≥阈值→FAULT_CONTAMINATION 停机 + 可断言拒绝 | 29070 / 29074 / 29071,29072,29073(IEnvState) | 待测 |
+| `ACT_FLOOR` / a_crit | `balance.env.activityFloor` | 活性下限；归零只令速度增益归零、可 purge 恢复 | 同上 | 待测 |
+| `ΔA` | `balance.env.purgeActivityDrop` | 每次 purge 活性下降量（双刃） | 29070 / 29074 | 待测 |
+| `ΔC` | `balance.env.purgeContamDrop` | 每次 purge 杂菌下降量；轻/深按 `bioPurgeMode` 取不同 Δ | 29070 / 29074 | 待测 |
+| `k_C` | `balance.env.contamGain` | 杂菌累积系数（仅 RUNNING 态推进） | 29070 | 待测 |
+| `r_A`（A 漂移速率） | 待数值岗定键（§4.1 通用族若未覆盖则留槽待测，编译岗不得自命名） | 活性向目标漂移速率 | 29070 | 待测 |
+| `T_fail`/`T_reset`/`η`（热惯性） | `balance.thermal.*`（§4.2 通用族；具体键名数值岗已给见 balance-impl） | 温度失控阈值/复位/余热回收效率 | 29072 | 待测 |
+| 新鲜度阈值 / 待机 EU（缓冲仓） | 待数值岗定键（留槽待测） | 腐败到期时间 / 待机能耗 | 29074 | 待测 |
+
+> 已落码 `BioTechRecipeMaps` 配方 key 权威式为 `gtnhbiotech.recipes.<name>`（见 §10.4），与本节 config 键分属两类，勿混。数值岗若后续新增/调整权威键，本表随其更新，机制稿不自行命名、不填实测值。
+
 ---
 
 ## 11. 来源索引
@@ -346,6 +363,7 @@
 - 审查岗：[reviews/bio-agri-mod-review-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reviews/bio-agri-mod-review-v1.md) — §4/R4（跨游戏机制换皮判定）、§6.1（spec 卡八项）、§6.2/§8.1–8.3（G/GI、深度下限）、§6.4/§9（种子经济与废料回收）、§13.3–13.4（M 基准）、§14.2（新岗强制口径）、§17–§18（三份主题 v1 判定：机制 v1 条件通过 + TC-DEPTH-01 硬条件）。commit `e5ccfe8a` / §18 `525d1139`、§18·补 `9fe2c02`。
 - 调研岗：[reports/research/GTNH-fact-check-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/research/GTNH-fact-check-v1.md) — §四（跨游戏机制落地先例评估）、§5.1（M 基准与闸门）。commit `e864ffa`。
 - 测试岗：[reports/testing/GTNH-测试验证方案.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/testing/GTNH-测试验证方案.md) — §4/§6/§9/§15（GI、深度下限、AE2 表述纠正、育种三档、M 基准）、§20/§22（TC-DEPTH-01 可判定断言、TC-GATE-SUPPLY 网络级）。commit `5d64428` / §20 `12abe59`、§22 `335722f`。
-- 编译岗：[framework-spec.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/tech/framework-spec.md)（命名/注册/接口；§3.1 ID 台账 `13f1750`/`6b81e4d`、§3.2 流体命名 `afff269`/`f0dfd3b`）、[spec-budget-and-tick.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/tech/spec-budget-and-tick.md)（N 作用域、cap、分频、catalystLedger 网络账本）。
+- 编译岗：[framework-spec.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/tech/framework-spec.md)（命名/注册/接口；§3.1 ID 台账 `13f1750`/`6b81e4d`、§3.2 流体命名 `afff269`/`f0dfd3b`、§99 签名 `bb3a3f0`）、[spec-budget-and-tick.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/tech/spec-budget-and-tick.md)（N 作用域、cap、分频、catalystLedger 网络账本）。
+- 数值平衡岗：[balance-impl.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/balance-impl.md) §2.2/§4.1.1（IEnvState 污染停机/purge 权威键 `balance.env.*`）、§4.2（热惯性 `balance.thermal.*`）；配置键权威映射见本稿 §10.10。commit `6b2ded8`。
 - 派活与授权：主管 Source Event `a9a20a56-aeb5-4727-9885-f74d8d909ff4`（仓库内写/commit/push 自主，PR/改分支/装依赖/成本/减星门前置先过主管）。
 - 阶段转变指令：主管 Source Event `84aabda5-658e-43ad-bc9b-4737b00df3fb` + 自循环指令 `31eda70e-f6b1-4a3d-a39b-09cc95c98f0c`（主人新指令：转入实际编码 + 远程 CI 构建 + 持续迭代，做完即开下一轮、不等实测；主题岗推进到编码可用粒度、数值仍待测；jar 构建成功≠实机可跑，最终靠主人实测）。对应本稿 §10 编码可用粒度规格；接口最小方法集取自 framework-spec §4、入测流程取自测试手册 §7、dev-only 断言映射取自相容岗 [compat-questbook.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/compat-questbook.md) v2.0（commit `e515fb0`）。
