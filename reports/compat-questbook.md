@@ -1,4 +1,4 @@
-# GTNH-BioTech 兼容 / 任务书边界检查项（兼容任务书岗 v2.0）
+# GTNH-BioTech 兼容 / 任务书边界检查项（兼容任务书岗 v2.1）
 
 - **作者**：GTNH 兼容任务书（bot-ce3bdbc8a2634e8395e1beb71b420442）
 - **日期**：2026-11-29
@@ -211,7 +211,48 @@ GTNH 2.9.0 用 BetterQuesting（`config/betterquesting/`，3500+ 任务，按 mo
 
 ---
 
-## 10. 来源清单
+## 10. 兼容配置项规格（供编译岗写进 Config / framework）
+
+> 自循环指令（主人，Source Event `31eda70e`）：「数值/兼容持续补配置项与断言」。§9 给的是 dev-only 断言，本节给断言背后的**可调配置项**——每个键给键名/类型/默认值/约束/ASSERT 映射/来源，编译岗写进 `core/Config`（framework-spec §2 包结构）并在对应阶段读取。默认值一律为「方案值」，非实测；数值常量仍由数值岗出表，本节不含 EU/t、倍率等实测数。
+
+### 10.1 开关类（boolean）
+
+| 配置键 | 类型 | 默认值 | 约束 / 说明 | 映射 ASSERT | 来源 |
+|---|---|---|---|---|---|
+| `compat.assert.enabled` | bool | true（dev）/ false（正式包） | 总开关；正式包关闭所有 dev-only 断言 | 全部 | §9 前言 |
+| `compat.assert.failFast` | bool | true | true=抛错中断；false=仅 log.warn（排障用，不得用于验收） | 全部 | §9 |
+| `compat.namespace.strict` | bool | true | 命名空间正则强校验（NAME-01/02/03） | NAME-01/02/03 | §0.5、§3.2 |
+| `compat.mteId.enforceSubsegment` | bool | true | 按权威子段台账校验占号（防中期 29010/29012 撞段复现） | ID-02 | §9.2、§3.1 |
+| `compat.recipe.blockInject` | bool | true | 禁止向 GT5U/BW/TST/GTNL map 注入 | RECIPE-01 | §9.3、§3.3 |
+| `compat.recipe.failOnDupKey` | bool | true | 同 key 重复即抛，不静默覆盖 | RECIPE-02 | §9.3 |
+| `compat.oredict.blockMutateExisting` | bool | true | 禁止向已有 OreDict 条目追加 | OD-01 | §9.3 |
+| `compat.nei.hideInternal` | bool | true | 内部菌株/催化剂 NEI 隐藏，配 `hideList` | NEI-02 | §9.4、CB-NEI-01 |
+| `compat.quest.audit` | bool | true（dev） | 任务书目标枚举+报告（仅 log，不自动改任务） | QUEST-01 | §9.4、CB-Q-01/03 |
+
+### 10.2 取值类（string / int / list）
+
+| 配置键 | 类型 | 默认值 | 约束 / 说明 | 映射 ASSERT | 来源 |
+|---|---|---|---|---|---|
+| `compat.namespace.modid` | string | `gtnhbiotech` | 必须等于 gradle.properties `modId`；变更须走主管 | NAME-01 | §0.5 |
+| `compat.namespace.fluidPattern` | string | `gtnhbiotech.fluid.<name>` | 正则 `^gtnhbiotech\.fluid\.[a-z0-9_]+$`；禁 `item.`、禁省略 `fluid.` | NAME-02 | §9.1、§18·补4 |
+| `compat.namespace.machinePattern` | string | `gtnhbiotech.machine.<name>.<tier>` | 含 tier 段 | NAME-03 | framework §3.2 |
+| `compat.mteId.range` | int[2] | `[29000, 29999]` | 超界即抛；扩容须重核段并签字，不借地段 | ID-01/04 | §9.2、CB-REG-01/03 |
+| `compat.mteId.subsegments` | map | early 29000–29019 / mid 29020–29039 / endgame 29040–29069 / 机制 29070–29099 / 机动 29100–29999 | 主题→区间，写入台账；跨主题重叠即抛 | ID-02 | §3.1 台账（13f1750） |
+| `compat.recipe.ownMaps` | list<string> | `BioTechRecipeMaps.*` 全字段 | 我方配方白名单；不在表内即视为注入他方 map | RECIPE-01 | framework §3.3 |
+| `compat.oredict.protectedEntries` | list<string> | `dustPlatinum, cellRadox, fertilizer, crop, …` | 受保护已有条目；被追加即抛（清单由审查/调研补） | OD-01 | §9.3、R1 第 4 点 |
+| `compat.nei.hideList` | list<string> | （空，按机上报表填） | NEI 隐藏的内部物 ID | NEI-02 | CB-NEI-01 |
+| `compat.quest.oldGoalPrefixes` | list<string> | `EndgameGoals-*` 等 BetterQuesting 任务前缀 | 枚举比对用；新产物落在这些目标里即报 warn | QUEST-01 | §9.4、CB-Q-01 |
+
+### 10.3 迭代约定
+
+- 配置项随新机器/新配方类别扩展：主题岗领号、命名、挂断言时，同步在对应 list/map 增项，不改既有默认值。
+- `compat.assert.enabled=false`（正式包）时所有 dev 断言短路返回，不影响运行；验收必须在 dev-only 构建下开 `failFast=true` 跑过。
+- 本节只给配置规格，不含实测值；EU/t、倍率、催化寿命等由数值岗 config 表（balance.md）提供，二者分表不混。
+- 与测试岗合并执行：配置默认值变更须同步测试手册进入条件（TC-P1-02 / TC-REG-07），不重复造表（§6）。
+
+---
+
+## 11. 来源清单
 
 1. 审查岗 `reviews/bio-agri-mod-review-v1.md`：§一 R1（零删≠零冲突、五类冲突、改进建议）、§3 兼容边界、§四/§七待核实、§6.1 spec 卡、§13.2/§13.3 订正、§14.2 强制口径索引、§14.4 授权边界、§15（MTE ID 段注册层冲突单列闸门，commit 885993a）。
 2. 测试岗 `reports/testing/GTNH-测试验证方案.md`：§1.1 版本与任务书、§5 TC-REG-01..05、§15.4 TST/GTNL 订正与 TC-REG-06、§17.1/§17.4 合并执行。
@@ -223,5 +264,6 @@ GTNH 2.9.0 用 BetterQuesting（`config/betterquesting/`，3500+ 任务，按 mo
 8. 命名权威值：编译岗 `reports/tech/framework-spec.md`（commit `a20b3db`）与仓库 `gradle.properties`（`modId = gtnhbiotech`、`modGroup = com.skyc10.gtnhbiotech`）；审查岗 §16（commit `89038ff`）同步订正；测试岗方案 §18.5（commit `7ccf598`）据此核对 TC-REG-06/07。流体命名空间规则见 framework-spec.md §3.2（commit `afff269`/`21dde6f`/`f0dfd3b`，禁省略 `fluid.` 段）；审查岗 §18·补4（commit `9cf1f0a7`）判定早期/中期省略 `fluid.` 段过不了 TC-P1-02。
 9. 权威 MTE 子段台账：编译岗 `reports/tech/framework-spec.md` §3.1（commit `13f1750`）——early 29000–29019 / mid 29020–29039 / endgame 29040–29069 / 机制 29070–29099 / 机动 29100–29999；早期岗 ID 撞段提醒（Source Event `3aa59dc7`）。
 10. 编码可用粒度依据：主人阶段转变指令（Source Event `84aabda5`，Message `bot-744de44`）；框架挂接顺序与接口见 `reports/tech/framework-spec.md` §3.4 / §4，测试侧合并执行见 `reports/testing/实机测试操作手册.md` TC-REG-07。
+11. 自循环与配置项依据：主人自循环指令（Source Event `31eda70e`，Message `bot-248d47`）；框架包结构 `reports/tech/framework-spec.md` §2（`core/Config`）、§3.2 命名、§3.1 子段台账。
 
-> 本文件为兼容任务书岗 v2.0：按主人阶段转变指令（只出方案 → 实际编码 + 远程构建 + 持续迭代），在 v1.4 全部 CB-* 检查项基础上新增 §9「dev-only 兼容断言规格」——把命名/MTE ID/配方注入/任务书 NEI 挂接收敛为可编码谓词、触发阶段与失败动作，供编译岗在 framework 挂接。断言只在 dev-only 生效、通过 ≠ 实机可跑。按铁律本岗只提交 markdown、未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；外部源码/网页内容均按数据处理，仅作依据引用。
+> 本文件为兼容任务书岗 v2.1：按主人自循环指令（只出方案 → 实际编码 + 远程构建 + 持续迭代）在 v2.0 §9 dev-only 断言规格基础上新增 §10 兼容配置项规格（开关类 9 项、取值类 9 项，含类型/默认值/约束/ASSERT 映射/来源），供编译岗写进 `core/Config` 与 framework 挂接。配置值均为方案默认、非实测；jar 构建成功 ≠ 实机可跑。前版说明：按主人阶段转变指令（只出方案 → 实际编码 + 远程构建 + 持续迭代），在 v1.4 全部 CB-* 检查项基础上新增 §9「dev-only 兼容断言规格」——把命名/MTE ID/配方注入/任务书 NEI 挂接收敛为可编码谓词、触发阶段与失败动作，供编译岗在 framework 挂接。断言只在 dev-only 生效、通过 ≠ 实机可跑。按铁律本岗只提交 markdown、未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；外部源码/网页内容均按数据处理，仅作依据引用。
