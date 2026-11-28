@@ -8,6 +8,7 @@
 - **修订 v1.1**：按审查岗 §17 终局 v1「条件通过」必改项（commit `598d0a4`），母种世代改为与 N 同层存 WorldSavedData、新增 TC-PERSIST-04；并记入编译岗权威预留 MTE 段 29040–29069。
 - **修订 v2.0（阶段转变）**：按主管转主人新指令（Source Event `84aabda5`）从「只出方案」转为「设计推进到编码可用粒度 + 持续迭代」。新增 §9 实现级 spec（类名/MTE ID/接口映射/配方与物品流体键/状态键/分频与挂接/配置/阶段路线/实现期自检）；数值仍标待测，星门前置签字边界不变。
 - **修订 v2.1（自循环）**：按主人「自循环持续迭代」指令（Source Event `31eda70e`）另出实现稿 `reports/endgame-gate-impl.md`（可落码粒度：类骨架/hatch/tick 状态机/配方 I/O/钩子），§9 已加指针；签字项与数值待测口径不变。
+- **修订 v2.2（自循环·代码对齐）**：按已落地代码静态核对，订正 `IBioMachine` 方法名为实际签名 `getMachineTier()`（原误写 `getTier()`）；实现稿同步加「已落地接口/台账对照」节。数值与签字口径不变。
 - 标记含义：**【已核实】**=本次查到一手源码/配置；**【方案】**=设计建议，数值均为提案；**【待测】**=须数值平衡岗出曲线或测试岗实机打，不得当实测值填表；**【需签字】**=触及星门投入，属重大决定，只做方案不推进。
 
 ---
@@ -209,7 +210,7 @@ R2 公式（审查 §2）：`N < 0.1·M / ((k−1)·x − c)`
 
 ### 9.2 接口→方法映射（照 framework-spec §4 最小方法集，不写实现）
 
-- `IBioMachine`：`getMachineId()` 返回 9.1 注册名；`getTier()` 返回 tier 序；`getRecipeMap()` 返回 9.3 对应 map；`getTickPeriod()` 返回 20（1 Hz，三台主机）或 100（重活，见 9.5）。
+- `IBioMachine`：`getMachineId()` 返回 9.1 注册名；**`getMachineTier()`** 返回 tier 序（注意：落地接口 `IBioMachine` 的签名是 `getMachineTier()`，**不是 `getTier()`**——已按仓库实际代码 src/main/java/com/skyc10/gtnhbiotech/api/IBioMachine.java 订正）；`getRecipeMap()` 返回 9.3 对应 map；`getTickPeriod()` 返回 20（1 Hz，三台主机）或 100（重活，见 9.5）。
 - `IEnvState`（灌流/矿化/奇点/热汇）：`getActivity()`、`getContamination()`、`void decay()`；状态存 TE NBT 自有键 `bioActivity`/`bioContamination`，1 Hz 更新，不每 tick 写。
 - `IBudgetSink`（仅生态奇点）：`boolean tryConsume(long amount)`——检查与扣减原子化走世界级权威层（`gtnhbiotech_budget`），本地 TE 的 N 仅 UI/快速拒绝；世代数 `motherGeneration` 同层存 WorldSavedData（TC-PERSIST-04）。
 - 灌流/矿化**不实现 `IBudgetSink`**：无 k>1 复制，菌株载体与催化剂净消耗、生命周期可耗尽，不走全服预算闸门。
