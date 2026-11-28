@@ -814,3 +814,16 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 来源：机制岗澄清（Source Event `1a9f9250-61b1-4f70-9a17-61d4cf10df46`）。只读复核 `reports/mechanics.md` 确认：§10.2（239 行）已预留 `bioTargetActivity`/`bioPurgeMode`/`bioSpoiledBuffer`；§10.3（251 行）给出 `C≥C_fail` 污染停机改出 `gtnhbiotech.fluid.sludge.spoiled` + 红石、轻/深 purge 双刃（A 回落）；§10.5（272 行）转移表；§10.9（321/323 行）验收打勾项。
 
 因此 §24.2② 的准确定性是：**设计稿已给出完整状态机与修法，缺口在 Phase1 代码尚未把状态/入口从伪码落成实现**。机制稿无需改动，编译岗照 `mechanics.md` §10 落码即可；`C_fail`/`k_C`/purge 成本仍待测。测试岗把该项标「已知缺口、待补后判」属正确处置，不提前判失败。
+
+---
+
+## 二十四·补2 中期 impl 稿 §5.3 伪码与 §6.1 契约的内部不一致
+
+来源：中期岗 §24② 落码契约交付（Source Event `5bf25be9-91f1-4be5-8d11-0f19c54d2eeb`）。§6.1 契约（99–103 行）本身完整、认可：decay 仅 RUNNING 态推进、FAULT_CONTAMINATION 可读停机、显式 purge 双刃恢复、活性 0 不死锁。
+
+但**同一文件 §5.3 伪码（71–73 行）仍是旧写法**，与 §6.1 冲突，可能误导编译岗照抄：
+
+- 伪码写 `if (mActive) { decay(); ... }`，而 §6.1 第 1 条要求 `state == RUNNING` 才 decay；`mActive` 不等于状态机 RUNNING。
+- 伪码写 `stopWithReason("污染停机")`，而 §6.1 第 2 条要求返回可断言 `BioTechCheckResult(CONTAMINATION_HALT)`；`stopWithReason` 不满足 TC-GATE-REJECT 的可断言性。
+
+建议中期岗把 §5.3 伪码同步为 §6.1 的状态机与拒绝写法，或在 §5.3 显式标注「以 §6.1 为准、本伪码仅为 tick 分频示意」。参数仍待测，无实质数值冲突。
