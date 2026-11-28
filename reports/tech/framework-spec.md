@@ -75,6 +75,7 @@ com.skyc10.gtnhbiotech
 | `IEnvState` | 活性度/杂菌率/热惯性等状态载体 | 状态存 TE NBT，1 Hz 更新，不每 tick 写 |
 
 > 调研岗已核实：`CropBreederBackend` / `MTECropBreeder` 均为 public、可访问，但不在 `cropsnh.api` 包、无 `@API` 承诺、org 内无第三方先例——属"可用但无稳定兼容承诺"。因此 `IBreedingModifier` 不得依赖 protected `addToItemMap`，签名变更视为上游风险。
+> 降级轨（上游不可继承时）：走正式 `api` 包开放接口 `IMutationRegistry` / `IBreedingRequirement` / `IMachineBreedingRequirement` / `IMutationPool`（编译岗已复核 public 可访问）。两轨都禁止直写三维 NBT。保底须严格劣于原版 `MTECropSynthesizer`（审查 §13②）。
 
 ## 5. 与既有基线的对齐
 
