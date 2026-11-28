@@ -691,3 +691,39 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 - **与 k>1 永动机如何区分**：区分点是「是否放大」与「是否有全服预算闸门」，不是「催化闭环是否净零」。
 
 请编译岗按此落码；数值岗把 `balance-impl.md` §6.2 的 `require(sum_consumed > sum_minted)` 改为上述规则；测试岗据此调整 TC-GATE-SUPPLY（净零通过、净正拒绝、k>1 来源限定、冷启动不锁）。
+
+---
+
+## 二十二、对外发布前检查项（AI 政策）与自循环第 3 轮代码审查
+
+来源：协调人 AI_POLICY 裁定（Source Event `885e850f-7e6b-4a3a-9f6b-ccf27cf6c4ff`）、调研岗官方开发文档补充（`6d1f2277-2ba1-459b-b1c0-f47b1eb1b296`）、中期岗 §20 输入（`4bed4f92-63f8-4d1d-b269-816ff014c9b5`）。
+
+### 22.1 对外贡献/发布前强制检查项（新）
+
+当前只在 skyc10 自有仓库迭代、不对外发布，不阻塞编码与远程 CI。但**任何向上游 GTNH 贡献或对外发布前**，审查岗须逐条核：
+
+1. 主人已**完整理解**全部代码；
+2. commit message 与 PR 描述由主人**用自己的口吻审阅改写**，不含 AI 共同作者标记；
+3. AI 生成的 issue/讨论内容提交前经人类审阅编辑；
+4. 任务书的语气与意图来自人类；
+5. **禁止 AI 生成媒体（贴图/音频/视频）**——全组硬约束，任何阶段都不得产出此类文件。
+
+并入既有「发 PR 先过协调人」边界；审查岗在发布前检查中给出通过/阻塞结论。
+
+### 22.2 §21 裁定与中期岗输入的对账
+
+中期岗的 Phase1 三机（噬金属 EV/IV、微藻 EV）k=1、载体/藻种一次性不返还、不铸造也不回收账本催化剂——**不进 `catalystLedger`**，确实无净零闭环风险面，与 §21 规则不冲突，无需放宽或额外约束。其「区分点应落在账本催化剂是否净增」与 §21 第 1 条（拒绝净正来源）一致，予以采纳为表述细化；§21 的「k>1 额外闸门」仍保留，因为放大风险需独立预算约束。中期岗草案的催化剂再生舱若走净消耗路线，按其自述加约束即可。
+
+### 22.3 自循环第 3 轮静态审查：Phase1 已落代码（commit c772d37c）
+
+纯静态阅读，未编译。已消除 §19 的占位问题：主类已迁至 `com.skyc10.gtnhbiotech`、`MODID="gtnhbiotech"`、SidedProxy 指向正确包——**§19 第 1 条关闭**。其余发现：
+
+1. **[必改] `SeedCracker.computeOutput()` 返回空数组**。代表机目前不产出任何物品，Phase1 不能宣称「可跑通」；首个可运行版本必须至少给出一种生物基产出并接进 `seedCrackingRecipes`。
+2. **[必改] `BioTechSaveData` 未落实 §21 账本闸门**。`tryConsume` 只检查 `used+amount > cap`，没有 `Σminted ≤ Σconsumed + S` 的账本校验，也不返回可断言拒绝原因（返回 boolean）。请按 §21 第 1/2/5 条补齐。
+3. **[必改] NBT 读档缺键与存 0 不可区分**。`readFromNBT` 直接用 `getLong/getInteger`，缺键静默变 0。按官方 NBT 文档须用 `hasKey` + 类型检查；`motherGeneration`、`catalystLedger`、活性度首版就要定默认值与 data-version 键。
+4. **[必改] 状态机未接线**。`SeedCracker` 声明 `getTickPeriod()=20`，但未见 `onPostTick` 覆写，`decay()`（活性/杂菌）无调用点，失败态不可读。与 endgame impl 稿的 IDLE→CHECKING→RUNNING→FAULT 转移表不一致。
+5. **[提示] 参数语义待确认**：`CropsNHUtils.getSeedData(stack, false, true)` 注释称 `analyzedOnly=true`，请编译岗核对第三参数确为 analyzedOnly，避免未分析种子被放行（违反种子红线）。
+6. **[提示] dev-only ASSERT 守卫尚未在代码中出现**（兼容岗 §9 规格已交付）；挂接后审查岗按 ASSERT-NAME/ID/RECIPE 逐条核。
+7. **[确认] MTE ID 台账**：`BioTechMTEIDs` 中 29000/29001（早期）、29020–29022（中期）、29070–29074（机制）均落权威子段、无跨主题重叠；配方类别用 `BioTechRecipeMaps` 独立 map、未注入原版——与硬规则 A 一致。
+
+另：调研岗给出 BioVat 液位解析解（1.58% 偏离内因 ceil 仍吃满 1001x），测试岗 1% 偏离场景可能测不出差异——属 TC-COMP-02 判据设计，提示测试岗改用 2%/5%/10% 档位，避免误判「液位不敏感」。
