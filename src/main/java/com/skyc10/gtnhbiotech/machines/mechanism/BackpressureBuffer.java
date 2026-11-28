@@ -1,6 +1,7 @@
 package com.skyc10.gtnhbiotech.machines.mechanism;
 
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.FluidStack;
 
 import com.skyc10.gtnhbiotech.api.BioTechCheckResult;
@@ -10,6 +11,7 @@ import com.skyc10.gtnhbiotech.registry.BioTechFluids;
 import com.skyc10.gtnhbiotech.util.TickPhase;
 
 import gregtech.api.interfaces.ITexture;
+import gregtech.api.interfaces.tileentity.IRedstoneEmitter;
 import gregtech.api.interfaces.metatileentity.IMetaTileEntity;
 import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 import gregtech.api.metatileentity.implementations.MTEBasicMachine;
@@ -27,7 +29,10 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
     private int contamination = 0;
     private int spoiledBuffer = 0;
     private int freshness = 0;
+    private int occupied = 0;
+    private int bioPriority = 1;
     private static final int FRESHNESS_LIMIT = 100;
+    private static final int BACKPRESSURE_LIMIT = 60;
 
     public BackpressureBuffer(int id, int tier) {
         super(
@@ -114,9 +119,16 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
         if (activity > 0) activity--;
         freshness++;
         if (freshness >= FRESHNESS_LIMIT) {
-            mOutputFluid = new FluidStack(BioTechFluids.spoiledSludge, 100);
+            // Reroute by priority: blocked output sends a smaller sludge pulse instead of stalling.
+            int amount = mOutputFluid == null ? 100 : (bioPriority == 1 ? 50 : 20);
+            mOutputFluid = new FluidStack(BioTechFluids.spoiledSludge, amount);
             freshness = 0;
+            occupied = 0;
             contamination = Math.min(CONTAMINATION_HALT, contamination + 10);
+        }
+        occupied = Math.min(100, occupied + 1);
+        if (occupied >= BACKPRESSURE_LIMIT && getBaseMetaTileEntity() instanceof IRedstoneEmitter) {
+            ((IRedstoneEmitter) getBaseMetaTileEntity()).setOutputRedstoneSignal(ForgeDirection.UNKNOWN, (byte) 15);
         }
         contamination = Math.min(CONTAMINATION_HALT, contamination + 1);
         if (contamination >= CONTAMINATION_HALT) spoiledBuffer++;
@@ -133,6 +145,7 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
         }
         spoiledBuffer = 0;
         freshness = 0;
+        occupied = 0;
         machineState = STATE_RUNNING;
         markDirty();
     }

@@ -115,6 +115,10 @@ public class ActiveFermentationTower extends MTEBasicMachine implements IBioMach
         if (contamination >= CONTAMINATION_HALT) {
             spoiledBuffer++;
             mOutputFluid = new FluidStack(BioTechFluids.spoiledSludge, 100);
+            // Material conservation: spoilage really consumes the input stack.
+            if (getBaseMetaTileEntity().getStackInSlot(0) != null) {
+                getBaseMetaTileEntity().decrStackSize(0, 1);
+            }
         }
     }
 
