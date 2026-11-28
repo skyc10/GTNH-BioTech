@@ -109,6 +109,14 @@
 | Run ID | `46198516833`（rerun 后 success） |
 | 内容 | 灌流反应器 LuV（29040），配方 key `gtnhbiotech.recipes.perfusion`；营养-代谢双环 decay 真改变 nutrient/metabolite，computeYield 以 flowRate/wasteRatio/activity 决定产出（策略差可测）；FAULT 转淤泥 + CONTAMINATION_HALT + purge 双刃；k=1 不挂 IBudgetSink |
 
+## 第十轮构建（收口 success）
+
+| 项 | 值 |
+|---|---|
+| 提交 | `62ca2c7`（main） |
+| Run ID | `46201075591`（rerun 后 success） |
+| 内容 | 全机 checkRecipe 产出接线 + 输入真实扣料；SeedCracker 三维映射产 bioOil；自建 map 注册基线配方；灌流策略参数改走权威 `balance.perfusion.*` 配置入口（规避 1.7.10 红石 API 陷阱）；发酵塔产 `ferment.live`；编译与 Spotless 全绿 |
+
 ## 边界声明
 
 **jar 构建成功 ≠ 实机可跑**。最终验证以主人在 GTNH 2.9.0 存档中按 `reports/testing/实机测试操作手册.md` 回填的数据为准。本机全程未编译、未 PR、未改分支、未装依赖。
