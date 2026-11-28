@@ -1,4 +1,4 @@
-# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v1.3，合入锁定版本与注册层闸门）
+# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v1.4，补版本来源行号与权威 modid）
 
 - 作者：GTNH 测试
 - 日期：2026-11-29
@@ -536,7 +536,7 @@ N 作用域已终裁为**全服/全周目累计**、权威层为世界级持久�
 
 ### 18.1 TC-BUILD-01 锁定值不再是空表
 
-2.9.0 实测锁定值：MC 1.7.10 / Forge **10.13.4.1614** / GT5U **5.09.54.265** / GTNHLib **0.11.54** / CropsNH **2.0.140** / StructureLib **1.4.47**（来源：modpack README 版本表 + GTNH Maven 元数据；调研岗按精确 tag 复核成立）。操作手册 §1.2 已填入，实际实例仍须逐项核对，不一致即停止。
+2.9.0 实测锁定值：MC 1.7.10 / Forge **10.13.4.1614** / GT5U **5.09.54.265** / GTNHLib **0.11.54** / CropsNH **2.0.140** / StructureLib **1.4.47**（来源：modpack README 版本表 + GTNH Maven 元数据；调研岗按精确 tag 复核成立）。其中 CropsNH 2.0.140 / GTNHLib 0.11.54 / StructureLib 1.4.47 可直接查 [README](https://github.com/GTNewHorizons/GT-New-Horizons-Modpack/blob/master/README.md) 第 326 / 368 / 460 行；Forge 与 GT5U 不在 README 表内，按 TC-BUILD-01 从实例读取核验。操作手册 §1.2 已填入，实际实例仍须逐项核对，不一致即停止。
 
 官方模板用 **JDK 25 + Jabel 产 J8 字节码**，按官方规范采纳不自改；TC-BUILD-01 须**记录实际 JRE**并确认能加载 J8 字节码，方案阶段不下「必然兼容」结论。
 
@@ -555,3 +555,6 @@ N 作用域已终裁为**全服/全周目累计**、权威层为世界级持久�
 
 编译岗复核确认降级轨存在：`api/IMutationRegistry`、`IBreedingRequirement`、`IMachineBreedingRequirement`、`IMutationPool`、`CropsNHMutationPools` 均在正式 api 包；`MutationRegistry.instance` 提供 public `register(ICropMutation)` 与 `getPossibleDeterministicMutations(...)`。首选仍是 CropBreederBackend 受控扩展，降级时改用上述开放接口；**两轨都禁止直写三维 NBT、禁止依赖 protected `addToItemMap`**，签名变更按 TC-UPSTREAM-DRIFT 上报。
 
+### 18.5 命名权威值（避免 TC-REG 误判）
+
+编译岗指出模板落地后 `gradle.properties` 权威值为 `modId = gtnhbiotech`、`modGroup = com.skyc10.gtnhbiotech`（framework-spec.md，commit a20b3db）。兼容清单中早期 `gtnhmod.` 前缀为占位，TC-REG-06/07 一律按真实 modid 核对，不按占位前缀判定。手册 §4.8 已同步。
