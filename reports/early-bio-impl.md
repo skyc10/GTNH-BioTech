@@ -167,4 +167,22 @@ onPostTick(base, aTick):
 ## 14. 待签字项（本 spec 不实现）
 星门前置、UIV–UXV 生态奇点/星门辅助、每玩家/可配置预算池——均属重大决定，须主管/主人签字；本 spec 不写其配方与实现。
 
+## 15. 官方开发文档对齐（tick 错峰 + NBT schema，调研岗自循环第 2 轮）
+> 来源：`reports/research/official-dev-doc-and-ai-policy.md` §3.1/§3.2（官方 GTNH Dev Doc，commit 48557cb）。本岗六机实现须遵守，非重大决定。
+
+### 15.1 tick 分频错峰（改 §5.3/§6.5/§7–§9 的伪代码）
+- 本文各机伪代码写的 `aTick % 20 == 0` / `% 100 == 0` 只表**周期**，落码须加**由机器维度+坐标导出的稳定相位偏移**：`if ((aTick + phase(machine)) % 20 == 0)`；`phase` 取自 `dimensionId`/`x/y/z` 的确定性散列，**不得用首载时间戳**（同区块一起加载会同时重活）。
+- 理由：若所有机器都在第 20 tick 重检查，均值好看但该 tick 卡；错峰才有 S2（十台满并行）P95 无持续 >100 ms 尖刺。编译岗在 `IBioMachine.getTickPeriod()` 之外补相位导出工具，测试岗 TPS S0–S4 据此判定。
+
+### 15.2 NBT 持久 schema（改 §5.5/§6.5/§7–§9 的状态键）
+- 本岗自有键（`bioPhase`、`bioCatalystLife`、`bioTargetStat`、`bioActivity`、`bioContamination`）落码须按 schema 纪律：
+  1. 读时用 `hasKey` + 类型检查区分「缺键」与「存 0」，不能直接用 `getInteger` 缺键返回 0 当默认（可能是想要的另一默认值）；
+  2. 先 `super.loadNBTData` / 后追加自有键，避开父类拥有的 key；
+  3. 首版即定各键默认值与 **data-version 键**（如 `bioSchemaVersion`）；后续改单位/改名须读旧写新、保留语义不变键，不复用废弃 key。
+- 与权威层 `motherGeneration`/`catalystLedger` 同纪律（编译岗 spec-budget），本岗不自定与之冲突的键。
+
+### 15.3 给标尺 owner 的一条设计输入（审查 §20 第三条，非本岗裁定）
+- 本岗六机**全部 k=1、不挂 `IBudgetSink`**（§4/§10）；其催化剂（菌株载体）净零或近零，真实反永动机性来自**种子/生物质净消耗 + 供给层唯一来源门控**，而非「催化剂 net<0」。
+- 若把硬规则 B「每类催化剂消耗严格大于产出」机械套到 k=1 机，本岗六机会被误判为失败。请审查岗（标尺 owner）定夺时区分 k>1（永动机风险）与 k=1（净零催化闭环但消耗生物质）：或明确写「有意禁止任何净零催化闭环」并在早期供给层实现载体净消耗，或给 k=1 可判定豁免。结论出来前本岗不改 §4/§10 的 k=1 口径、编译岗不按宽松解释落地。
+
 > 按铁律：本文件为编码可用粒度实现方案，未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到 skyc10/GTNH-BioTech。
