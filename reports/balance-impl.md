@@ -36,9 +36,9 @@
 
 ### 2.2 Config 键命名规范
 
-`balance.<域>.<字段>`，域：`tier` / `gate` / `breed` / `map` / `env` / `thermal` / `perfusion` / `biomineral`。数值岗给默认值（标注等级），编译岗按 `configuration.getFloat/getInt/getDouble(键, CATEGORY_BALANCE, 默认, 最小, 最大, 说明)` 落位。**所有机器专有参数键名由数值岗在此定权威值，编译岗与其它主题岗不得自行命名；未给键名的语义槽标【待测】留空、待数值岗补。**
+`balance.<域>.<字段>`，域：`tier` / `gate` / `breed` / `map` / `env` / `thermal` / `perfusion` / `biomineral` / `logistics`。数值岗给默认值（标注等级），编译岗按 `configuration.getFloat/getInt/getDouble(键, CATEGORY_BALANCE, 默认, 最小, 最大, 说明)` 落位。**所有机器专有参数键名由数值岗在此定权威值，编译岗与其它主题岗不得自行命名；未给键名的语义槽标【待测】留空、待数值岗补。**
 
-新增两域用途：`perfusion`（灌流双环专有 n/f/排废比）、`biomineral`（矿化结晶 r/d/L）。`env` 域承载全部 IEnvState 机的污染停机 / purge 恢复参数（阈值、ΔA、ΔC）。
+新增域用途：`perfusion`（灌流双环 n/f/排废比）、`biomineral`（矿化结晶 r/d/L）、`logistics`（背压缓冲仓物流：新鲜度阈值 / 待机 EU）。`env` 域承载全部 IEnvState 机的污染停机 / purge 恢复参数（阈值、ΔA、ΔC）与活性漂移速率 r_A。
 
 ---
 
@@ -86,8 +86,18 @@
 | `balance.env.purgeActivityDrop` | ΔA | float | 待测 | C | 每次 purge 活性下降量（双刃：降杂菌同时降活性） | TC-DEPTH-01-B |
 | `balance.env.purgeContamDrop` | ΔC | float | 待测 | C | 每次 purge 杂菌下降量；轻/深 purge 按 bioPurgeMode 取不同 Δ | TC-DEPTH-01-B |
 | `balance.env.contamGain` | k_C | float | 待测 | C | `dm/dt` 杂菌累积系数（仅 RUNNING 态推进） | TC-COMP |
+| `balance.env.activityRecoverRate` | r_A | float | 待测 | C | 活性 A 向 `bioTargetActivity` 设定点漂移速率（仅 RUNNING 态推进；与 k_C 杂菌累积构成双刃动态） | TC-COMP |
 
 > purge 为**玩家主动触发**的显式操作/配方入口，不自动回满；状态机 `…→FAULT_CONTAMINATION→(purge)→IDLE`。参数全 C 待测，实测由测试岗手册回填。
+
+### 4.1.2 背压缓冲仓物流权威键（`balance.logistics.*`）
+
+> 应机制岗 c896f1d0 留槽待补的三量中的两项。**结构定、数值全测**，编译岗按此落键、不得另造；与配方 key `gtnhbiotech.recipes.<name>` 是两类，勿混。
+
+| 权威键 | 对应伪码量 | 类型 | 默认 | 等级 | 语义 / 约束 | 回填 |
+|---|---|---|---|---|---|---|
+| `balance.logistics.freshnessLimit` | 新鲜度到期阈值 | int | 待测 | C | `bioFreshness[]` 每格计时达阈值→真实转 `gtnhbiotech.fluid.sludge.spoiled`（非降速）；衰减速率 f(A,C of 上游发酵塔) 联动活性，TC-DEPTH-01-B | TC-DEPTH-01-B |
+| `balance.logistics.standbyEu` | 待机 EU | int | 待测 | C | 缓冲仓待机能耗 EU/t（物流机非配方机，无 getRecipeMap）；同机策略差≥10% | TC-COMP / TPS |
 
 ### 4.2 热惯性族（`balance.thermal.*`）
 
