@@ -125,13 +125,18 @@
 | 生物替代材料 | — | — | — | — | — | κ_bio<κ_orig【待测】 | 只在闭环、禁注册原版 PGM 配方 | TC-COMP-01 |
 | MicroalgaePhotobioreactor | EV | 64–128【目标，非实测】 | 2048 | 0.031–0.063 | 1 | §4.2 热惯性 + 光周期字段 | 真需 CO₂/氨气（断气停产断言）；余热回供 η | TC-DEPTH-01-A |
 
-### 5.3 终局星门（草案，不进首版编码）
+### 5.3 终局星门（实现级字段表，Phase3/愿景，不进首版编码）
 
-| 机器 | tier | EU/t | k | 关键字段槽 | 约束 | 回填 |
-|---|---|---|---|---|---|---|
-| PerfusionBioreactor | LuV–UV | 待测 | 1 | 营养 / 灌流速率 / 排废比 + §4.1 | 不改 BW 50% 倍率；双环策略差≥10% | TC-COMP |
-| BiomineralMatrix | UHV–UEV | 待测 | 1 | 结晶速率 r、`d0`、寿命 L0/`κd` | 不碰 Radox/Naquadah/Naquadria/Neutronium；接入签字 | TC-COMP |
-| EcologicalSingularity | UIV–UXV | 待测 | >1 | k/x/c【待测】、母种世代、M=6656 单资源 | R2 闸门 `N<0.1M/g`；母种不可复用；接入签字 | TC-GATE-M-CALC |
+> 对齐 endgame-gate.md v2.0 §9（commit a19e2dc）的具体机号 / 接口 / 键名。均为 Phase3 或愿景，本版只落字段槽，不进首版编码；数值全标【待测】。
+
+| 机器 / MTE | tier | 接口 | 配方类别 | EU/t | k | 关键字段槽（Config / 权威层） | 约束 | 回填 |
+|---|---|---|---|---|---|---|---|---|
+| MTMPerfusionBioreactor 29040/29041 | LuV/UV | IBioMachine, IEnvState | perfusionRecipes | 待测（带 [0.5,2]·V(v)） | 1 | 营养浓度 n、灌流速率 f、排废比 + §4.1 活性 / 杂菌字段 | 不改 BW 50% 1001x 倍率；双环策略差≥10%；并行替代设备 | TC-COMP-02 |
+| MTMBiomineralMatrix 29042/29043 | UHV/UEV | IBioMachine, IEnvState | biomineralRecipes | 待测 | 1 | 结晶速率 r、缺陷 d=d0·r、寿命 L=L0/(1+κd·d) | 不产 Radox/Naquadah/Naquadria/Neutronium；星门接入【需签字】 | TC-COMP |
+| MTMEcologicalSingularity 29044–29046 | UIV/UMV/UXV | IBioMachine, IEnvState, IBudgetSink | ecoProliferationRecipes | 待测 | >1 | k/x/c【待测】、motherGeneration（WorldSavedData 与 N 同层）、M=6656 单资源 | R2 `N<0.1M/g`，c>0 账本真净消耗；母种不可复用；接入【需签字】 | TC-GATE-M-CALC / TC-GATE-SUPPLY |
+| 过程辅助 29047 纳米组装 / 29048 热汇 | UIV/UHV | IBioMachine（热汇 +IEnvState） | nanoAssemblyRecipes / bioCryoRecipes | 待测 | 1 | 基底活性策略差≥10%；热惯性 §4.2 + 余热回供 η<1 | 不改原装配机参数；温区为真状态非负数倍率 | TC-DEPTH / TC-COMP |
+
+> 权威层字段落位（`gtnhbiotech_budget` WorldSavedData）：`used`/`cap`/`version`/`motherGeneration`/`catalystLedger`——与 §6.1 同一结构，终局三机不另设预算层。
 
 ---
 
@@ -190,8 +195,17 @@ M 由测试 TC-GATE-M-CALC 递归求值、不手填、不用演示值 1000、多
 
 ## 9. 阶段扩展草案（不进首版编码）
 
-- 终局三机、机制岗五机（29070–29074）的数值字段按 §4 / §5 同格式挂卡，编号 / 字段仅预留；
-- 新机先经编译岗登记 ID 台账、审查岗 spec 卡通过，再按本 spec 出数值表，不先定通用倍率（§14.3）。
+> 对齐 mechanics.md §10.7/10.8（commit 52c2248）的五机类骨架与状态键。本版给数值字段槽，编号 / 字段仅预留，须编译岗台账 + 审查 spec 卡通过后再挂卡（§14.3）；数值全标【待测】。
+
+| 机器 / MTE | 接口 | 配方类别 | 数值字段槽（状态键 → 参数） | 约束 / 断言 | 回填 |
+|---|---|---|---|---|---|
+| 29070 发酵塔 `MTEMechanismActiveTower` | IBioMachine, IEnvState, (IBudgetSink*) | fermentationRecipes | bioTargetActivity(A*)、bioPurgeMode、bioSpoiledBuffer；§4.1 的 r_A、k_C、C_fail、purge 双刃 | A 向 A* 漂移、C 累积超 C_fail→污染停机；反换皮双刃（purge 同时降 A/C） | TC-DEPTH / TC-COMP |
+| 29071 酶再生舱 `MTEMechanismEnzymeRegen` | IBioMachine, IBudgetSink, IEnvState | enzymeRegenRecipes | bioEnzymeTier(≤v)、bioLifeCeiling(递减 Δ)、bioSpentCount；catalystLedger[酶] minted/consumed | 同阶校验（spent.tier≠tier 拒绝）；V_out=ρ·V_in, ρ<1；禁 N→N+1 分支 | TC-GATE-REJECT / TC-GATE-SUPPLY |
+| 29072 热惯性反应器 `MTEMechanismThermoReactor` | IBioMachine, IEnvState | thermoReactionRecipes | bioTemp、bioHeatCap、bioRunaway；§4.2 的 Q_in/Q_out、T_fail、T_reset、η<1 | 超温→失控产焦渣 + 锁定；余热回供 EU<投入 | TC-DEPTH / TC-COMP-02 |
+| 29073 微藻反应器 `MTEMechanismAlgaeReactor` | IBioMachine, IEnvState | algaePhotoRecipes | bioGasFed、bioLightPhase；光周期速度系数、§4.2 热惯性 | **断 CO₂/氨气即停产**（TC-DEPTH-01-A），外购替代明显更贵 | TC-DEPTH-01-A |
+| 29074 背压缓冲仓 `MTEMechanismBackpressureSilo` | IBioMachine, IEnvState(新鲜度) | 无（物流机） | bioFreshness[]、bioBackpressure、bioPriority；新鲜度衰减 f(A,C of 29070) | 到期真实转淤渣（非降速）、联动上游活性（TC-DEPTH-01-B）、背压节流 + 改道 | TC-DEPTH-01-B |
+
+> **两表分列口径**（应兼容岗 eb9f3432）：本表是「数值平衡字段表」——只列机器级数值字段、默认值、约束、回填入口；兼容岗 §10 是「兼容配置项表」——dev 开关、命名空间正则、MTE 段 / 白名单。两者同置 `core/Config` 但分 `CATEGORY_BALANCE` 与兼容分类，键名前缀 `balance.*` vs `compat.*`，不混表、不重名；默认值变更各自同步测试手册进入条件。
 
 ---
 
