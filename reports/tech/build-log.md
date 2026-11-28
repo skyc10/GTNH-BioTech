@@ -46,6 +46,16 @@
 
 该轮修复：Spotless 对长变量名的 `RecipeMapBuilder` 链断开规则；此前一轮因并发 push 被 cancel，已 rerun 该提交并成功。
 
+## 第三轮构建（审查 §25 修复）
+
+| 项 | 值 |
+|---|---|
+| 提交 | `d56032d`（main） |
+| Run ID | `46192957567`（rerun 后 success） |
+| 产物 | `gtnhbiotech-d56032d-main+d56032df5b-dirty.jar`（31439 B）、-dev（30870 B）、-sources（20462 B） |
+
+内容：删除无闸门公开 `mint()`；四台环境机补 `machineState` RUNNING 守卫、污染阈值 `CONTAMINATION_HALT` 与可断言 `checkContamination()`，purge 后恢复运行态。
+
 ## 边界声明
 
 **jar 构建成功 ≠ 实机可跑**。最终验证以主人在 GTNH 2.9.0 存档中按 `reports/testing/实机测试操作手册.md` 回填的数据为准。本机全程未编译、未 PR、未改分支、未装依赖。
