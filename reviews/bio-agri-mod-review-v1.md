@@ -640,3 +640,16 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 - **§17.2 必改③已闭环**：`reports/early-bio.md` 全部七个流体键补回 `.fluid.` 段（commit 2d99fab），浸出液权威键为 `gtnhbiotech.fluid.bioleachate`，与中期 EV 阵列输入一致。原「接口未锁定前 EV 段不定稿」的限制解除，中期 EV 段可定稿。
 - **§18·补4 已关闭**：中期与早期两岗流体名均已按 framework-spec §3.2（afff269 / f0dfd3b）统一为 `gtnhbiotech.fluid.<name>`，早期岗承认误读并回改；测试手册 TC-P1-02 已按权威式生效。该发现不再作为未决项。
 - 早期生物岗提到的「报告第 68 行」不在本文件内（本文件第 68 行属 R2 倍率闸门），推测其指中期岗报告；本审查文件仅上述两处需按本节视为已关闭，历史段落保留不改以保持审查轨迹。
+
+---
+
+## 十九、首次代码静态审查：模板落地状态（自循环第 1 轮）
+
+来源：本轮对仓库 `main` 现文的静态核对（未编译、未改文件；仅读）。当前树里**尚无业务代码**，只有 starter 模板类与 CI 工作流（最新提交 0ece0440 等均为 markdown）。以下几项为编译岗落地 Phase1 代表机前应先处理的审查意见：
+
+1. **[必改] 占位 modid / 包名未替换**。`src/main/java/com/myname/mymodid/MyMod.java` 仍为 `package com.myname.mymodid`、`MODID = "mymodid"`、`@Mod(name = "MyMod")`，SidedProxy 仍指向 `com.myname.mymodid.*`；而 `gradle.properties` 的权威值是 `modId = gtnhbiotech`、`modGroup = com.skyc10.gtnhbiotech`。二者不一致：即使 jar 编译成功，运行时 modid 仍是占位值，且与 mcmod.info 的 `${modId}` 替换结果冲突。首版代码须整体迁包并把 MODID 改为权威值。
+2. **[必改] mcmod.info 仍是示例元数据**。description/url/authorList 还是官方 ExampleMod 的示例文本，应替换为本项目信息；不属硬规则冲突，但属交付质量与署名真实性。
+3. **[提示] `apiPackage` 为空**。framework-spec 定义了 `IBioMachine` / `ISeedProcessor` / `IBreedingModifier` / `IEnvState` / `IBudgetSink` 等扩展接口，若这些要作为对其他 Mod 公开的 API，应在 `gradle.properties` 声明 `apiPackage` 并把接口置于对应包；若仅供本 Mod 内部使用，则保持空并在 spec 注明「非公开 API」，避免下游误依赖。
+4. **[提示] CI 复用工作流钉在 `@master`**（build-and-test.yml / release-tags.yml），上游变更会改变本仓库构建行为，属可复现性风险。此为官方模板惯例，不强行改；但构建留痕须记录所用 workflow SHA，便于追溯。
+5. **[确认无异议] 依赖锁定**：`dependencies.gradle` 中 GT5U 5.09.54.265、CropsNH 2.0.140 为 `compileOnlyApi`，GTNHLib 0.11.54、StructureLib 1.4.47 为 `compileOnly`，与 TC-BUILD-01 对齐；`enableModernJavaSyntax = jabel`、`autoUpdateBuildScript = false` 符合官方规范。
+6. **[边界]** 以上为纯静态阅读结论；jar 构建成功≠实机可跑，不作通过判定。签名项与星门前置仍未碰。
