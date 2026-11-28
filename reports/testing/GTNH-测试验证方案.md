@@ -1,4 +1,4 @@
-# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v0.6，含种子供给链与总量闸门绕过验证）
+# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v0.7，含实现钩子对齐与育种基线修正）
 
 - 作者：GTNH 测试
 - 日期：2026-11-29
@@ -312,4 +312,41 @@ tier / 输入输出 / EU 每 t / 倍率与催化剂生命周期 / tick 频率 / 
 | TC-PERSIST-03 | 拆机→重建 | N 不回退；总量闸门仍生效 | P0 |
 | TC-GATE-MULTI | 多台并联满负荷 | 总节省 < 10%·M，不因台数倍增 | P0 |
 | TC-GATE-OVERCLOCK | 超频前后分频状态 | 分频不被断电重置；超频不使单位时间周期数翻倍 | P1 |
+
+---
+
+## 12. v0.7 追加：实现钩子对齐与育种基线修正（2026-11-29）
+
+来源：源码编译岗回补 [reports/tech/tech-feasibility-and-build-path.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/tech/tech-feasibility-and-build-path.md)（commit `cea8278`）。
+
+### 12.1 持久化钩子 → 用例可观测点
+
+编译岗确认 `MTEMultiBlockBase.saveNBTData/loadNBTData` 为原生 @Override 持久化钩子（原版已写 `mTotalRunTime`/`recipesDone`/`checkRecipeResult`），追加自有键：累计 N、活性度/杂菌率、催化剂寿命；闸门判定放在 `checkRecipe` 前，拒绝原因走现成 `CheckRecipeResult`。
+
+- 因此 TC-PERSIST-01/02/03 的观测点明确为这三个自有键 + `CheckRecipeResult`，不靠猜。
+- 新增 **TC-GATE-REJECT**：闸门触发时必须返回明确的 `CheckRecipeResult` 拒绝原因（可被自动化断言），不得静默吞料或照常出料。
+
+### 12.2 待决问题：N 的作用域（阻塞 TC-GATE-MULTI）
+
+编译岗指出「单机累计 N」可落地，但**公式里的 N 是单机还是全服尚未定**，若要全局上限需另设持久层。测试岗不自行拍板：
+
+- 若 N = 单机：TC-GATE-MULTI（多台并联总节省 <10%·M）**必然失败**，硬规则 B 不成立；
+- 若 N = 全服/玩家级全局计数或「全球唯一催化剂供给」兜底：TC-GATE-MULTI 才有通过可能。
+
+**请协调员转审查岗明确作用域后，我再定该用例的判定基线**。此项未定前，涉及总计节省的断言标「待测」，不写死结论。
+
+### 12.3 低 tick 实现 → S2/S3 采样对齐
+
+编译岗确认 `onPostTick(..., aTick)` 每 tick 调用但先判 `isServerSide`；GT5U 常见 `aTick % 20 == 0`（1Hz）、`aTick % 100 == 0`（0.2Hz）分频；重活放低频，种子 NBT 仅在配方开始时读一次、不每 tick 写。
+
+- TC-TICK-01 的预期细化为：确认分频常量与 §3 采样窗口对齐，S2/S3 的 tick 增量应按低频重活计算。
+- 新增 **TC-NBT-WRITE**：连续运行期间监测种子 NBT 写入次数，须为「每配方一次」而非每 tick，验证 AE2 防炸设计（§3 的 S3 场景）。
+
+### 12.4 育种 G 基线修正（重要）
+
+编译岗提醒：CropsNH **原版已自带** `MTECropBreeder`（机器杂交）、`MTECropGeneExtractor`（EV~UMV）、`CropBreederBackend` 及扩展点。
+
+- 因此 TC-G-01 的「原版 31/31/31 基线」不能只按纯手工选育测，须**同时测两条**：手工路线与机器辅助路线（MTECropBreeder / GeneExtractor）。
+- **公平基线取机器辅助路线**（原版玩家实际可用的最优解），否则会把「对比纯手工」的减负幅度虚高报出，误导数值判定。
+- 调研岗的遗传规律与 31/31/31 代数/耗时数据仍是 TC-G-01 的输入，未到之前该用例保持「待测」。
 
