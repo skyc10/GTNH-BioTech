@@ -172,8 +172,12 @@ public class SeedCracker extends MTEBasicMachine implements IBioMachine, ISeedPr
     public int checkRecipe(boolean skipOC) {
         if (machineState != STATE_RUNNING || isFailed()) return DID_NOT_FIND_RECIPE;
         if (!checkContamination().isSuccess()) return DID_NOT_FIND_RECIPE;
-        ItemStack[] output = produceOutput();
+        net.minecraft.item.ItemStack seed = getBaseMetaTileEntity().getStackInSlot(getInputSlot());
+        ISeedData data = readSeed(seed);
+        if (data == null) return DID_NOT_FIND_RECIPE;
+        ItemStack[] output = computeOutput(data);
         if (output == null || output.length == 0) return DID_NOT_FIND_RECIPE;
+        getBaseMetaTileEntity().decrStackSize(getInputSlot(), 1);
         System.arraycopy(output, 0, mOutputItems, 0, Math.min(output.length, mOutputItems.length));
         mEUt = 32;
         mProgresstime = 0;

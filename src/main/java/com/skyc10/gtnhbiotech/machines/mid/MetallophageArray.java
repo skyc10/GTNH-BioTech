@@ -147,8 +147,11 @@ public class MetallophageArray extends MTEBasicMachine implements IBioMachine, I
     public int checkRecipe(boolean skipOC) {
         if (machineState != STATE_RUNNING || isFailed()) return DID_NOT_FIND_RECIPE;
         if (!checkContamination().isSuccess()) return DID_NOT_FIND_RECIPE;
+        net.minecraft.item.ItemStack input = getBaseMetaTileEntity().getStackInSlot(getInputSlot());
+        if (input == null || input.stackSize <= 0) return DID_NOT_FIND_RECIPE;
         ItemStack[] output = produceOutput();
         if (output == null || output.length == 0) return DID_NOT_FIND_RECIPE;
+        getBaseMetaTileEntity().decrStackSize(getInputSlot(), 1);
         System.arraycopy(output, 0, mOutputItems, 0, Math.min(output.length, mOutputItems.length));
         mEUt = 32;
         mProgresstime = 0;
@@ -157,9 +160,9 @@ public class MetallophageArray extends MTEBasicMachine implements IBioMachine, I
     }
 
     protected ItemStack[] produceOutput() {
-        if (BioTechItems.bioProtein == null) return new ItemStack[0];
+        if (BioTechItems.bioConcentrate == null) return new ItemStack[0];
         int count = Math.max(1, activity / 50);
-        return new ItemStack[] { new ItemStack(BioTechItems.bioProtein, count) };
+        return new ItemStack[] { new ItemStack(BioTechItems.bioConcentrate, count) };
     }
 
 }

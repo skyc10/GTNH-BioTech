@@ -77,5 +77,91 @@ public final class BioTechRecipeMaps {
 
     private BioTechRecipeMaps() {}
 
-    public static void init() {}
+    /** Registers one baseline recipe per category (values are placeholders, not measured). */
+    public static void init() {
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioProtein))
+            .duration(100)
+            .eut(32)
+            .addTo(seedCrackingRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioProtein))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .duration(100)
+            .eut(32)
+            .addTo(compostRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioProtein))
+            .duration(100)
+            .eut(32)
+            .addTo(soakingRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioProtein))
+            .duration(100)
+            .eut(32)
+            .addTo(breedingBoostRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioProtein))
+            .duration(100)
+            .eut(32)
+            .addTo(enzymaticRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioConcentrate))
+            .duration(100)
+            .eut(32)
+            .addTo(bioleachRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioConcentrate))
+            .duration(100)
+            .eut(32)
+            .addTo(metallophageRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioProtein))
+            .duration(100)
+            .eut(32)
+            .addTo(photobioreactorRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioConcentrate))
+            .duration(100)
+            .eut(32)
+            .addTo(bioressubstitutionRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioProtein))
+            .duration(100)
+            .eut(32)
+            .addTo(fermentationRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioProtein))
+            .duration(100)
+            .eut(32)
+            .addTo(bufferPurgeRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioProtein))
+            .duration(100)
+            .eut(32)
+            .addTo(perfusionRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioProtein))
+            .duration(100)
+            .eut(32)
+            .addTo(enzymeRegenRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioProtein))
+            .duration(100)
+            .eut(32)
+            .addTo(thermalReactionRecipes);
+    }
 }
