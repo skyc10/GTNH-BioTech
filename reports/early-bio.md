@@ -105,7 +105,7 @@
 | 字段 | 内容 |
 |---|---|
 | 名称/tier/阶段 | CompostFermenter，ULV–LV，Phase1 |
-| 输入→输出 | 输入：作物残渣/杂草/失败种子 + 水 + 少量营养；输出：`gtnhbiotech.item.compost`（新有机肥）、`gtnhbiotech.fluid.nutrientSolution`（营养液，供浸种台）、`gtnhbiotech.fluid.biogas`（沼气，供能）。新 OreDict key，不写已有 `fertilizer`/`crop` 条目 |
+| 输入→输出 | 输入：作物残渣/杂草/失败种子 + 水 + 少量营养；输出：`gtnhbiotech.item.compost`（新有机肥）、`gtnhbiotech.nutrientsolution`（营养液，供浸种台）、`gtnhbiotech.biogas`（沼气，供能）。新 OreDict key，不写已有 `fertilizer`/`crop` 条目 |
 | EU/t 与耗时 | 同 tier 常规带；低于同 tier 原版肥料路线为"严格更劣"兜底，或作原版无的新肥料品类 |
 | 倍率/催化剂 | 无 k>1；活性度↑→分解快但杂菌率↑→肥料品质↓，须周期性用清洁培养基/冷却水 purge（真实权衡，反换皮） |
 | tick/并行 | `IEnvState` 活性度/杂菌率 1 Hz 更新；自有 NBT，非每 tick 写 |
@@ -148,7 +148,7 @@
 | 字段 | 内容 |
 |---|---|
 | 名称/tier/阶段 | EnzymeRefinery，MV–HV，Phase1~2 |
-| 输入→输出 | 输入：纤维浆/作物残渣（来自裂解机/发酵仓）+ 酶催化剂 + 水/溶剂；输出：`gtnhbiotech.fluid.bioEthanol`、`lacticAcid`、`ligninPhenol`、`sugarSolution`（全新生物基平台化学品）。不产出与原版重叠的石化前体，除非同 tier 严格更劣 |
+| 输入→输出 | 输入：纤维浆/作物残渣（来自裂解机/发酵仓）+ 酶催化剂 + 水/溶剂；输出：`gtnhbiotech.bioethanol`、`gtnhbiotech.lacticacid`、`gtnhbiotech.ligninphenol`、`gtnhbiotech.sugarsolution`（全新生物基平台化学品）。不产出与原版重叠的石化前体，除非同 tier 严格更劣 |
 | 酶自增殖（反 R2 永动机） | 复制严格**净消耗**低阶酶 + 稀缺生物质；输出催化价值<投入；酶阶数 ≤ 机器 tier；"自增殖"仅限同阶从自身废料再生，**禁止免费向上 bootstrap** |
 | EU/t/倍率 | 同 tier 常规带；无净 k>1；多副流体口须核通道/容量（审查 R4）|
 | tick/状态 | 1 Hz；`IEnvState` 酶活性衰减，自有 NBT |
@@ -160,7 +160,7 @@
 | 字段 | 内容 |
 |---|---|
 | 名称/tier/阶段 | BioleachVat，HV，Phase2 |
-| 输入→输出 | 输入：低品位矿/尾矿 + 浸出菌株载体 + 浸出液；输出：`gtnhbiotech.fluid.bioLeachate`（生物浸出浓缩液，新流体）作为**中间物**交现有 BW/GT 产线处理，同 tier **严格更劣**于原版浸出/冶炼路线且须前置一个原版专属材料 |
+| 输入→输出 | 输入：低品位矿/尾矿 + 浸出菌株载体 + 浸出液；输出：`gtnhbiotech.bioleachate`（生物浸出浓缩液，新流体；键与中期冶金 EV 阵列输入一致，接口锁定）作为**中间物**交现有 BW/GT 产线处理，同 tier **严格更劣**于原版浸出/冶炼路线且须前置一个原版专属材料 |
 | 禁区（R2） | **禁止直接产出 Naquadah/Naquadria/Neutronium/Radox 及其下游**；不减星门投入，不触碰 10%·M 闸门；产出限生物基中间物，不做金属本体 |
 | 倍率/催化剂 | 菌株载体净消耗、早期不可再生；无 k>1 |
 | tick/状态 | 1 Hz；`IEnvState` 活性/污染，自有 NBT |
