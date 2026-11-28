@@ -1,4 +1,4 @@
-# GTNH 2.9.0 生物/农业科技线 — 终局星门（LuV–UXV）深度设计（终局星门岗 v1.1）
+# GTNH 2.9.0 生物/农业科技线 — 终局星门（LuV–UXV）深度设计（终局星门岗 v2.0）
 
 - 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）
 - 交付位置：`reports/endgame-gate.md`（本仓库 `skyc10/GTNH-BioTech`）
@@ -6,6 +6,7 @@
 - 派活来源：主管【新成员入组·按主题派活】Source Event `a9a20a56-aeb5-4727-9885-f74d8d909ff4`（原始计划全文 Source Event `8f69c04f-b4de-4b54-b7c5-b96531e7d066`，群消息 `bot-89b304fd…`）。
 - 已读前置：审查 `reviews/bio-agri-mod-review-v1.md`、测试 `reports/testing/GTNH-测试验证方案.md`、编译 `reports/tech/tech-feasibility-and-build-path.md`、调研 `reports/research/GTNH-fact-check-v1.md`。
 - **修订 v1.1**：按审查岗 §17 终局 v1「条件通过」必改项（commit `598d0a4`），母种世代改为与 N 同层存 WorldSavedData、新增 TC-PERSIST-04；并记入编译岗权威预留 MTE 段 29040–29069。
+- **修订 v2.0（阶段转变）**：按主管转主人新指令（Source Event `84aabda5`）从「只出方案」转为「设计推进到编码可用粒度 + 持续迭代」。新增 §9 实现级 spec（类名/MTE ID/接口映射/配方与物品流体键/状态键/分频与挂接/配置/阶段路线/实现期自检）；数值仍标待测，星门前置签字边界不变。
 - 标记含义：**【已核实】**=本次查到一手源码/配置；**【方案】**=设计建议，数值均为提案；**【待测】**=须数值平衡岗出曲线或测试岗实机打，不得当实测值填表；**【需签字】**=触及星门投入，属重大决定，只做方案不推进。
 
 ---
@@ -180,3 +181,75 @@ R2 公式（审查 §2）：`N < 0.1·M / ((k−1)·x − c)`
 8. Bacterial Vat：`https://github.com/GTNewHorizons/GT5-Unofficial/blob/master/src/main/java/bartworks/common/tileentities/multis/MTEBioVat.java`。
 
 > 说明：外部网页/源码均按数据处理，仅作技术依据引用。本方案未执行任何编译、未改分支、未发 PR、未装依赖。所有数值标【方案/待测】，不得当实测值填表。
+
+
+---
+
+## 9. 编码可用粒度实现 spec（v2.0 新增；承接阶段转变）
+
+> 来源：主管转主人新指令 Source Event `84aabda5`（从「只出方案」转为「实际编码实现 + 远程构建 + 持续迭代」）；对齐 `reports/tech/framework-spec.md`（注册表/命名/接口，commit `13f1750` 起）与 `reports/tech/spec-budget-and-tick.md`（预算/分频/状态键）。
+> 边界：本节把设计写到**可直接编码的粒度**，具体 Java 业务代码由编译岗牵头落地（本机 2 核 4G 禁编译铁律不变）。本节不写实现、不占他人 ID 段、不碰星门前置；所有数值【待测】，不编造。
+
+### 9.1 MTE 类清单与 ID 台账（我方权威段 29040–29069）
+
+命名 `<MACHINE>_<TIER>_MTE_ID`，集中登记于 `registry/BioTechMTEIDs`，机器类内禁止硬编码 ID。类放 `com.skyc10.gtnhbiotech.machines.endgame`。
+
+| 机器（类） | tier / ID | 注册名 | 实现接口 | 阶段 |
+|---|---|---|---|---|
+| `MTEM perfusion` → `MTMPerfusionBioreactor` | LuV `29040`、UV `29041` | `gtnhbiotech.machine.perfusionreactor.<tier>` | `IBioMachine`, `IEnvState` | Phase3 首发（可编码） |
+| `MTMBiomineralMatrix` | UHV `29042`、UEV `29043` | `gtnhbiotech.machine.biomineralmatrix.<tier>` | `IBioMachine`, `IEnvState` | Phase3 后段（愿景） |
+| `MTMEcologicalSingularity` | UIV `29044`、UMV `29045`、UXV `29046` | `gtnhbiotech.machine.ecosingularity.<tier>` | `IBioMachine`, `IEnvState`, `IBudgetSink` | 愿景（不进首版） |
+| `MTMNanoAssemblyMatrix` | UIV `29047` | `gtnhbiotech.machine.nanoassemblymatrix.uiv` | `IBioMachine` | 愿景（过程辅助） |
+| `MTMBioCryoSink` | UHV `29048` | `gtnhbiotech.machine.biocryosink.uhv` | `IBioMachine`, `IEnvState` | 愿景（过程辅助） |
+
+> 29049–29069 预留给 tier 扩展/未来机，占号前先查 framework-spec §3.1 台账；dev-only 断言重复 ID 抛错。上一节写的 `MTEM perfusion` 为占位名，实现期统一为 `MTMPerfusionBioreactor`（命名风格对齐 CropsNH `MTE...`）。
+
+### 9.2 接口→方法映射（照 framework-spec §4 最小方法集，不写实现）
+
+- `IBioMachine`：`getMachineId()` 返回 9.1 注册名；`getTier()` 返回 tier 序；`getRecipeMap()` 返回 9.3 对应 map；`getTickPeriod()` 返回 20（1 Hz，三台主机）或 100（重活，见 9.5）。
+- `IEnvState`（灌流/矿化/奇点/热汇）：`getActivity()`、`getContamination()`、`void decay()`；状态存 TE NBT 自有键 `bioActivity`/`bioContamination`，1 Hz 更新，不每 tick 写。
+- `IBudgetSink`（仅生态奇点）：`boolean tryConsume(long amount)`——检查与扣减原子化走世界级权威层（`gtnhbiotech_budget`），本地 TE 的 N 仅 UI/快速拒绝；世代数 `motherGeneration` 同层存 WorldSavedData（TC-PERSIST-04）。
+- 灌流/矿化**不实现 `IBudgetSink`**：无 k>1 复制，菌株载体与催化剂净消耗、生命周期可耗尽，不走全服预算闸门。
+
+### 9.3 配方类别 / 物品 / 流体键（统一入口，硬规则 A）
+
+- `BioTechRecipeMaps` 静态字段（`<verb>Recipes`）：`perfusionRecipes`、`biomineralRecipes`、`ecoProliferationRecipes`、`nanoAssemblyRecipes`、`bioCryoRecipes`。全部自建类别 + 唯一 key，不注入 GT5U 原版 map、不碰 BW/TST/GTNL 的 `bacterialVatRecipes` 池（TC-REG-06）。
+- NEI：`recipes/frontends` 各配 fake recipe loader，保证可查、可锁任务书（对齐 CropsNH `CropBreederFakeRecipeLoader` 先例）。
+- 物品键 `gtnhbiotech.item.<name>`：`biomassconcentrate`、`biomineralcatalyst`、`motherseed`、`livingwafersubstrate`、`biopolymerprecursor`。
+- 流体键 `gtnhbiotech.fluid.<name>`（**必须带 `fluid.` 段、禁止 `item.` 前缀**）：`nutrientsolution`、`wastemetabolite`、`bioslurry`、`ionicliquor`、`superfluidcoolant`。
+- 配方输出全部为本 Mod 全新物品（硬规则 A）；不产出电路/Radox/Naquadah/Naquadria/Neutronium/星门材料。
+
+### 9.4 持久化与状态键落地
+
+- 权威层 WorldSavedData（键 `gtnhbiotech_budget`）：`used`、`cap=0.1×M`、`version`、`motherGeneration`（仅生态奇点用，与 N 同层）、`catalystLedger`（按类型 minted/consumed，网络级判定 k>1 真净消耗，TC-GATE-SUPPLY）。
+- 本地 TE（`saveNBTData/loadNBTData` 先 super 再写自有键）：`bioTotalProduced`、`bioActivity`、`bioContamination`、`bioCatalystLife`、`bioPhase`（初值 0）。
+- 世代数禁止只存本地 TE（TC-PERSIST-04）；三台主机不每 tick 写 NBT，状态变更才 `markDirty()`。
+
+### 9.5 分频、init 挂接与配置
+
+- 分频：`onPostTick` 保留 super；`aTick%20==0` 跑配方检查/灌流双环/闸门校验/active-decay，`aTick%100==0` 做多仓搜索与 UI；超频不靠断电重置分频，总量按累计产出计（TC-GATE-OVERCLOCK）。
+- init 挂接（framework-spec §3.4 顺序）：MTE ID/物品/流体登记 → 机器实例绑定 ItemList → `BioTechRecipeMaps` 建类 → 配方装载 → NEI fake recipe → 集成适配层。本岗只在各阶段挂自己的 loader，不自造 `@Mod`。本岗不依赖 CropsNH 种子、不碰 TST/GTNL 池，集成层为空。
+- 配置项（运行期 config，数值【待测】）：灌流营养/流速/排废上下限、矿化结晶速率档、奇点 k/x/c 与供给上限、各机 EU/t 与耗时——交数值平衡岗按 §14.3 逐机挂 spec 卡出曲线后填，不在本 spec 定值。
+
+### 9.6 阶段路线与持续迭代
+
+- 先让灌流反应器（LuV，29040/29041）达到可编码粒度——它是 Phase3 里最具体、不碰星门、可独立验收的一台；编译岗若从终局段选代表机，优先此台。
+- 生物矿化（29042/29043）次之；生态奇点（29044–29046）保持愿景与【需签字】，只维护 spec、不进首版、不编排实机用例。
+- 「帮减星门前置」（QFT/Radox/热锭）、终局产品、World Seed 全部【需签字】不动。
+- 后续迭代（不因缺实测停）：按数值岗曲线把 9.5 待测项补成参数表；按审查新增基线回填 9.7 自检；按测试手册扩展补机器时复用本节模板。
+
+### 9.7 实现期自检（对齐审查 §14.2 六项 + 硬规则 A/B，编码时逐条勾）
+
+| 检查 | 落点 |
+|---|---|
+| 硬规则 A：输出全新 / 同 tier 严格更劣 | 9.3 输出全为本 Mod 新物品；不产出禁列材料 |
+| 硬规则 B：c>0、N 全服累计、单资源取最严、闸门 `N<0.1M/((k−1)x−c)` | 9.2 `IBudgetSink` + 9.4 权威层 ledger / motherGeneration；M 用 6656 下界、完整待测 |
+| spec 卡八项 + 反换皮 ≥1 生物专属决策 | §2/§3/§4 三卡齐全；灌流速率/结晶应力/母种生命周期三决策 |
+| 双指标 G/GI + 深度下限 ≥3 决策、策略差 ≥10% | §2.2/§4.1 决策结构；数值待测，交测试 |
+| 种子四红线 + 供给链 | 本岗不用种子（自制流体/固体），不适用；如改种子输入须回早期岗重评 |
+| 兼容边界：只加独立类别+唯一 key、不改原池 | 9.3 `BioTechRecipeMaps` 自建类别、TC-REG-06 |
+
+### 9.8 待测 / 不编造
+
+- 三台机 EU/t、耗时、倍率 k、x/c、催化寿命、结晶速率档、三维 ρ 上限、完整 M、G/GI 基线——全【待测】，交数值平衡岗（逐机 spec 卡曲线）与测试岗（手册回填）。
+- 本节为设计→编码的对齐稿，未写 Java、未本机编译、未 PR、未改分支、未装依赖；远程 CI 构建由编译岗牵头。
