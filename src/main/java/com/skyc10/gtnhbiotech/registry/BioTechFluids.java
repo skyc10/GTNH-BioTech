@@ -7,6 +7,7 @@ import net.minecraftforge.fluids.FluidRegistry;
 public final class BioTechFluids {
 
     public static final Fluid spoiledSludge = new Fluid("gtnhbiotech.fluid.sludge.spoiled");
+    public static final Fluid liveFerment = new Fluid("gtnhbiotech.fluid.ferment.live");
 
     private static boolean initialized = false;
 
@@ -15,6 +16,9 @@ public final class BioTechFluids {
         initialized = true;
         if (!FluidRegistry.isFluidRegistered(spoiledSludge)) {
             FluidRegistry.registerFluid(spoiledSludge);
+        }
+        if (!FluidRegistry.isFluidRegistered(liveFerment)) {
+            FluidRegistry.registerFluid(liveFerment);
         }
     }
 }

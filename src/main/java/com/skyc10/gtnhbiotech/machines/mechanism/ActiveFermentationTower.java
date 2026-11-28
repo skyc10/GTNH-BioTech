@@ -168,10 +168,13 @@ public class ActiveFermentationTower extends MTEBasicMachine implements IBioMach
         return FOUND_AND_SUCCESSFULLY_USED_RECIPE;
     }
 
+
+
+    /** Spec-specific output: live ferment fluid, quality follows activity/contamination. */
     protected ItemStack[] produceOutput() {
-        if (BioTechItems.bioProtein == null) return new ItemStack[0];
-        int count = Math.max(1, activity / 50);
-        return new ItemStack[] { new ItemStack(BioTechItems.bioProtein, count) };
+        int quality = Math.max(10, activity - contamination);
+        mOutputFluid = new net.minecraftforge.fluids.FluidStack(BioTechFluids.liveFerment, quality);
+        return new ItemStack[] { new ItemStack(BioTechItems.bioProtein, 1) };
     }
 
 }
