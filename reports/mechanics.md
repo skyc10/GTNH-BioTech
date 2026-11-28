@@ -248,7 +248,7 @@
 
 所有机器共用分频骨架：**1 Hz 重活 `aTick % 20 == 0`**（配方检查/状态衰减/闸门校验/断言采样）；**0.2 Hz 更重活 `aTick % 100 == 0`**（跨机协调/UI 刷新）。`bioPhase` 初值 0，不靠断电重启重置预算。伪码如下（参数名即「待测」槽）：
 
-- **29070 发酵塔（1 Hz）**：`decay()` → A 向 `bioTargetActivity` 漂移（速率 `r_A`（待测））；C += `k_C`（待测）·A·运行周期；`if C ≥ C_fail(待测)` → 进入污染停机：停止主产、改出 `gtnhbiotech.fluid.sludge.spoiled`、发红石停机信号；`if purge 请求` → 按 `bioPurgeMode` 执行轻/深 purge（消耗 `gtnhbiotech.item.cleanmedium`/`gtnhbiotech.fluid.coolant`，A/C 按 §2 双刃回落），`markDirty()`。反换皮断言采样：记录 purge 前后 A/C 差值供 TC-DEPTH-01 之外的 §2 双刃判定。
+- **29070 发酵塔（1 Hz）**：`decay()` **仅在 RUNNING 态推进**（非无条件,避免必然走到活性0/污染100死锁）；A 向 `bioTargetActivity` 漂移（速率 `r_A`（待测））；C += `k_C`（待测）·A·运行周期；`if C ≥ C_fail(待测)` → 转 **FAULT_CONTAMINATION** 污染停机：停主产、`checkRecipe` 返回可断言 `BioTechCheckResult.CONTAMINATION_HALT`（明确拒绝原因、UI 可读）、改出 `gtnhbiotech.fluid.sludge.spoiled`、发红石；`if purge 请求`（显式配方/操作入口）→ 按 `bioPurgeMode` 执行轻/深 purge（消耗 `gtnhbiotech.item.cleanmedium`/`gtnhbiotech.fluid.coolant`，C 降、A 双刃回落），成功后回 **IDLE**；A=0 只令速度增益归零、不不可逆死锁。`markDirty()` 仅状态变更写。反换皮断言采样：记录 purge 前后 A/C 差值供 TC-DEPTH-01 之外的 §2 双刃判定。落地契约对齐 mid-metallurgy-impl §6.1（commit `3da6f8e`）的 §24② 缺口修法。
 - **29071 酶再生舱（1 Hz）**：校验输入 `gtnhbiotech.item.enzyme.spent.<tier>` + `gtnhbiotech.item.biomass.refined`；`if 同阶校验失败(spent.tier ≠ 本机 bioEnzymeTier)` → 拒绝配方（CheckRecipeResult，不静默吞料）；成功 → 产 `gtnhbiotech.item.enzyme.active.<tier>`，`bioLifeCeiling -= Δ(待测)`、`bioSpentCount++`，权威层 `catalystLedger[酶].consumed++/minted++` 原子更新；`if 挂闸门` → `tryConsume(c(待测))`，余额不足返回拒绝。禁止 N→N+1 分支在配方层根本不注册。
 - **29072 热反应器（1 Hz）**：`decay()` → `bioTemp += (Q_in − Q_out)/bioHeatCap`，`Q_in ∝ EU/t·周期`（EU/t 待测）、`Q_out = 被动散热 + 主动冷却`（系数待测）；`if bioTemp ≥ T_fail(待测)` → `bioRunaway=1`、批次报废改出 `gtnhbiotech.item.residue.char`、强制冷却至 `T_reset(待测)` 以下才解锁；余热换蒸汽 `gtnhbiotech.fluid.steam.low`，回收 EU `<` 投入 EU（效率 η（待测）<1）。
 - **29073 微藻反应器（1 Hz）**：`if 本周期供 gtnhbiotech.fluid.gas.co2bio / gtnhbiotech.fluid.gas.ammonia` → `bioGasFed=1`、按光周期 `bioLightPhase` 产 `gtnhbiotech.item.biomass.refined`；**无气则拒绝配方、产量归零**（TC-DEPTH-01-A 断言的机内实现）；光周期按 0.2 Hz 刷新 NEI/HUD。
@@ -258,10 +258,10 @@
 
 | 类别字段 | 唯一 key | 输入槽 | 输出槽 | 特殊约束 |
 |---|---|---|---|---|
-| `fermentationRecipes` | `gtnhbiotech.fermentation` | 物品:基质/培养基/载体；流体:冷却水 | 流体:`gtnhbiotech.fluid.ferment.live`；副产`gtnhbiotech.fluid.sludge.spoiled` | 输出全新；C≥阈值改出淤渣 |
-| `enzymeRegenRecipes` | `gtnhbiotech.enzymeregen` | 物品:spent 酶/biomass/载体 | 物品:`gtnhbiotech.item.enzyme.active.<tier>` | 同阶 key，N→N+1 不注册；净消耗 c(待测) |
-| `thermoReactionRecipes` | `gtnhbiotech.thermoreaction` | 物品/流体:营养/培养基/冷却水 | 流体:`gtnhbiotech.fluid.therm.broth`/`gtnhbiotech.fluid.gas.co2bio`/`gtnhbiotech.fluid.gas.ammonia`/`gtnhbiotech.fluid.steam.low`；失控副产`gtnhbiotech.item.residue.char` | 效率 η<1；失控态锁定 |
-| `algaePhotoRecipes` | `gtnhbiotech.algaephoto` | 流体:`gtnhbiotech.fluid.gas.co2bio`/`gtnhbiotech.fluid.gas.ammonia`；光(环境) | 物品:`gtnhbiotech.item.biomass.refined` | 无气拒绝配方；远劣于外购 CO₂（断言 A） |
+| `fermentationRecipes` | `gtnhbiotech.recipes.fermentation` | 物品:基质/培养基/载体；流体:冷却水 | 流体:`gtnhbiotech.fluid.ferment.live`；副产`gtnhbiotech.fluid.sludge.spoiled` | 输出全新；C≥阈值改出淤渣 |
+| `enzymeRegenRecipes` | `gtnhbiotech.recipes.enzymeregen` | 物品:spent 酶/biomass/载体 | 物品:`gtnhbiotech.item.enzyme.active.<tier>` | 同阶 key，N→N+1 不注册；净消耗 c(待测) |
+| `thermoReactionRecipes` | `gtnhbiotech.recipes.thermoreaction` | 物品/流体:营养/培养基/冷却水 | 流体:`gtnhbiotech.fluid.therm.broth`/`gtnhbiotech.fluid.gas.co2bio`/`gtnhbiotech.fluid.gas.ammonia`/`gtnhbiotech.fluid.steam.low`；失控副产`gtnhbiotech.item.residue.char` | 效率 η<1；失控态锁定 |
+| `algaePhotoRecipes` | `gtnhbiotech.recipes.algaephoto` | 流体:`gtnhbiotech.fluid.gas.co2bio`/`gtnhbiotech.fluid.gas.ammonia`；光(环境) | 物品:`gtnhbiotech.item.biomass.refined` | 无气拒绝配方；远劣于外购 CO₂（断言 A） |
 
 全部类别只进自建 map、唯一 key（TC-REG-06 不与 TST/GTNL 静默覆盖），NEI 用对应 fake recipe loader 展示。缓冲仓非配方机，不建类别。
 
@@ -302,7 +302,7 @@
 | ASSERT-NAME-01 | 全部注册名/物品/流体 id 以 `gtnhbiotech.` 起、无 `gtnhmod.` |
 | ASSERT-NAME-02 | 七种流体均匹配 `^gtnhbiotech\.fluid\.[a-z0-9_]+$`：`fluid.coolant`/`fluid.ferment.live`/`fluid.sludge.spoiled`/`fluid.gas.co2bio`/`fluid.gas.ammonia`/`fluid.steam.low`/`fluid.therm.broth`；无 `item.` 前缀、无省略 `fluid.` 段 |
 | ASSERT-NAME-03 | 五机注册名匹配 `^gtnhbiotech\.machine\.[a-z0-9_]+\.[a-z0-9_]+$`（含 tier）：`activetower`/`enzymeregen`/`thermobioreactor`/`algaereactor`/`backpressuresilo` |
-| ASSERT-NAME-04 | 四配方类别 key `gtnhbiotech.fermentation`/`.enzymeregen`/`.thermoreaction`/`.algaephoto` 在 `BioTechRecipeMaps` 内唯一、不与 BW/TST/GTNL 同名 |
+| ASSERT-NAME-04 | 四配方类别 key `gtnhbiotech.recipes.fermentation` / `gtnhbiotech.recipes.enzymeregen` / `gtnhbiotech.recipes.thermoreaction` / `gtnhbiotech.recipes.algaephoto`（均按已落码权威式 `gtnhbiotech.recipes.<name>`，补 `.recipes.` 段）在 `BioTechRecipeMaps` 内唯一、不与 BW/TST/GTNL 同名 |
 | ASSERT-ID-01..04 | 五号 `29070–29074` 全 ∈[29000,29999]、全落机制子段 `29070–29099`、跨主题不重叠（`early` 29000–29019 / `mid` 29020–29039 / `endgame` 29040–29069）、无重复、未借机动段 |
 | ASSERT-RECIPE-01/02 | 四类别只进自建 map、不注入 GT5U/BW/TST/GTNL；同类别内 key 唯一（酶再生 N→N+1 不注册即靠此守） |
 | ASSERT-OD-01/02 | 七种新流体/新物品不追加进已有 OreDict 条目、无材料名撞车 |
@@ -319,7 +319,7 @@
 2. [ ] 实现 `IBioMachine` + `IEnvState`；挂闸门时实现 `IBudgetSink`，`tryConsume` 走世界级原子（§10.1）。
 3. [ ] 自有 NBT 键齐备：`bioActivity`/`bioContamination`/`bioTargetActivity`/`bioPurgeMode`/`bioSpoiledBuffer`/`bioPhase`/`bioTotalProduced`；仅变更写盘、不每 tick 写（§10.2）。
 4. [ ] `onPostTick` 保留 super，1 Hz 走 §10.3 发酵塔状态机：A 漂移、C 累积、C≥阈值污染停机改出 `gtnhbiotech.fluid.sludge.spoiled`、轻/深 purge 双刃（A 回落）。
-5. [ ] 配方只进 `fermentationRecipes`（key `gtnhbiotech.fermentation`），不注入原版 map；产出全新流体、无金属/星门材料（ASSERT-RECIPE-01/02）。
+5. [ ] 配方只进 `fermentationRecipes`（key `gtnhbiotech.recipes.fermentation`），不注入原版 map；产出全新流体、无金属/星门材料（ASSERT-RECIPE-01/02）。
 6. [ ] **反换皮双刃静态可核**：purge 代码路径同时降低 A（好状态）与 C，非仅乘区；污染停机有可读 HUD/红石失败态（§2、§10.5）。
 7. [ ] 结构/hatch 按 §10.7 落位；吞吐 ≤ 同 tier 原版 2×（超限须 TPS 实测理由）。
 
