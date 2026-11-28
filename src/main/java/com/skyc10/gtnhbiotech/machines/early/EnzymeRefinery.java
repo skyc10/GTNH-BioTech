@@ -33,7 +33,7 @@ public class EnzymeRefinery extends MTEBasicMachine implements IBioMachine, IEnv
     public EnzymeRefinery(int id, int tier) {
         super(
             id,
-            "gtnhbiotech.machine.enzymerefinery.tier." + tier,
+            "gtnhbiotech.machine.enzymerefinery." + tier,
             "Enzyme Refinery",
             tier,
             1,

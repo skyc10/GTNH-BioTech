@@ -40,7 +40,7 @@ public class SeedCracker extends MTEBasicMachine implements IBioMachine, ISeedPr
     public SeedCracker(int id, int tier) {
         super(
             id,
-            "gtnhbiotech.machine.seedcracker.tier." + tier,
+            "gtnhbiotech.machine.seedcracker." + tier,
             "Seed Cracker",
             tier,
             1,

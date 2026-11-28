@@ -21,7 +21,7 @@ public class SeedSoaker extends MTEBasicMachine implements IBioMachine, IBreedin
     public SeedSoaker(int id, int tier) {
         super(
             id,
-            "gtnhbiotech.machine.seedsoaker.tier." + tier,
+            "gtnhbiotech.machine.seedsoaker." + tier,
             "Seed Soaker",
             tier,
             1,

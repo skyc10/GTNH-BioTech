@@ -28,7 +28,7 @@ public class MicroalgaePhotobioreactor extends MTEBasicMachine implements IBioMa
     public MicroalgaePhotobioreactor(int id, int tier) {
         super(
             id,
-            "gtnhbiotech.machine.microalgae.tier." + tier,
+            "gtnhbiotech.machine.microalgae." + tier,
             "Microalgae Photobioreactor",
             tier,
             1,

@@ -33,7 +33,7 @@ public class BioleachVat extends MTEBasicMachine implements IBioMachine, IEnvSta
     public BioleachVat(int id, int tier) {
         super(
             id,
-            "gtnhbiotech.machine.bioleachvat.tier." + tier,
+            "gtnhbiotech.machine.bioleachvat." + tier,
             "Bioleach Vat",
             tier,
             1,

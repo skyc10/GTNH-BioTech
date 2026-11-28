@@ -28,7 +28,7 @@ public class MetallophageArray extends MTEBasicMachine implements IBioMachine, I
     public MetallophageArray(int id, int tier) {
         super(
             id,
-            "gtnhbiotech.machine.metallophage.tier." + tier,
+            "gtnhbiotech.machine.metallophage." + tier,
             "Metallophage Array",
             tier,
             1,

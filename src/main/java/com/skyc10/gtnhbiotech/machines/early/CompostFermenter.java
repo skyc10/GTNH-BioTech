@@ -32,7 +32,7 @@ public class CompostFermenter extends MTEBasicMachine implements IBioMachine, IE
     public CompostFermenter(int id, int tier) {
         super(
             id,
-            "gtnhbiotech.machine.compostfermenter.tier." + tier,
+            "gtnhbiotech.machine.compostfermenter." + tier,
             "Compost Fermenter",
             tier,
             1,

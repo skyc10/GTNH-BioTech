@@ -32,7 +32,7 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
     public BackpressureBuffer(int id, int tier) {
         super(
             id,
-            "gtnhbiotech.machine.backpressurebuffer.tier." + tier,
+            "gtnhbiotech.machine.backpressurebuffer." + tier,
             "Backpressure Buffer",
             tier,
             1,

@@ -21,7 +21,7 @@ public class BreedingAccelerator extends MTEBasicMachine implements IBioMachine,
     public BreedingAccelerator(int id, int tier) {
         super(
             id,
-            "gtnhbiotech.machine.breedingaccelerator.tier." + tier,
+            "gtnhbiotech.machine.breedingaccelerator." + tier,
             "Breeding Accelerator",
             tier,
             1,

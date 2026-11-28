@@ -31,7 +31,7 @@ public class ActiveFermentationTower extends MTEBasicMachine implements IBioMach
     public ActiveFermentationTower(int id, int tier) {
         super(
             id,
-            "gtnhbiotech.machine.fermentationtower.tier." + tier,
+            "gtnhbiotech.machine.fermentationtower." + tier,
             "Active Fermentation Tower",
             tier,
             1,
