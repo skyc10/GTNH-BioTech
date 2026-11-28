@@ -149,6 +149,21 @@ onPostTick(base, aTick):
 ## 13. 待测参数（交数值岗与测试岗，不编造）
 六机 EU/t/耗时/并行度、配方 q、三维系数 ρ_Q/ρ_t/ρ_L（≤0.30）、保底 γ/τ 与窗口 [24,28]、浸种偏置命中率（≤同段 70%）、活性/杂菌/酶活性/污染阈值、不同策略差 ≥10% 实测、种子供给链速率、网络级 catalysts 收支——全标待测，挂 spec 卡后由数值出曲线、测试回填。
 
+### 13.1 配置键对接（避免编译岗另造键名，来源 balance-impl.md §4/§5.1）
+> 本岗六机数值槽的**权威配置键**以 `reports/balance-impl.md` 为准，命名 `balance.<域>.<字段>`（域 tier/gate/breed/map/env/thermal），落在 `Config.java` 的 `CATEGORY_BALANCE`；编译岗按此落 `getFloat/getInt/getDouble`，不自行命名。
+
+| 机器 | 对接的权威配置键（balance-impl） | 约束/回填 |
+|---|---|---|
+| 种子裂解机 | `balance.map.rhoGain/rhoGrowth/rhoResistance`、`baseOutputQ0`、`baseTimeT0`、`carrierYield` | ρ≤0.30、综合≤1.30×，TC-SEED-01/02；`carrierYield` 净产出价值<投入 | 
+| 浸种台 | `balance.breed.soakBeta` | 只改概率分布、1→24 段 ≤70%，TC-BREED-SEEDBED |
+| 育种加速舱 | `balance.breed.gamma`、`balance.breed.softCap`(=28)、`BREED_WINDOW_LO/HI`(24/28)、`S_CAP_RATIO`(0.70/0.50) | Δ(s)=γ·2^s、24→28 <50%、严格劣于 Synthesizer，TC-BREED-INFERIOR |
+| 堆肥发酵仓 / 生物浸出槽 | `balance.env.*`（活性/杂菌/污染阈值，§4.1） | purge 差 ≥10%、禁星门材料，TC-COMP-* |
+| 酶解炼制釜 | `balance.env.*` + `catalystValueRatio`(ρ<1)、`enzymeMaxTier` | 禁 bootstrap、多副流体口容量核，TC-GATE-SUPPLY |
+| 全机 EU/t | 配方常量（带 `[0.5,2]·V(v)`），非 Config 键 | balance §5.1【方案目标】，测试实测回填 |
+
+- 上述键为数值岗已定义的权威值；本 spec §5.4/§6.2/§7–§9 的伪代码参数名（ρ_Q/ρ_t/ρ_L、γ、τ 等）为**实现语义名**，落代码时映射到上表配置键，不另设常量。
+- 全部默认值标【方案目标/待测】，非实测；实测由测试岗手册回填（§26 入测四步）。
+
 ## 14. 待签字项（本 spec 不实现）
 星门前置、UIV–UXV 生态奇点/星门辅助、每玩家/可配置预算池——均属重大决定，须主管/主人签字；本 spec 不写其配方与实现。
 
