@@ -1,0 +1,145 @@
+# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1）
+
+- 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）　日期：2026-11-29
+- 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」与「自循环」指令（Source Event `84aabda5` / `31eda70e`），把 `reports/endgame-gate.md` v2.0 §9 的实现级 spec 再推进到**编译岗可直接落码的粒度**。本文件只写方案与签名意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
+- 数值纪律：所有 EU/t、耗时、倍率 k、x/c、催化寿命、结晶速率、ρ、完整 M、G/GI 均标「方案目标/待测」，不编造实测值；实测由测试岗手册回填。
+- 来源与基线：`reports/endgame-gate.md` v2.0（三机 spec 卡 + §9）、`reports/tech/framework-spec.md`（包结构/命名/接口最小方法集/ID 台账）、`reports/tech/spec-budget-and-tick.md`（分频/持久化/权威层/motherGeneration/catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6.1/§14.2/§17/§18、`reports/mid-metallurgy-impl.md`（实现稿格式参照）。
+
+---
+
+## 1. 落地范围与分期
+
+- **Phase3 可编码范围**（本 spec 覆盖）：以灌流反应器 LuV 为**代表机**给全套骨架（类/结构/hatch/分频/状态机/配方/钩子/键表），编译岗可先落地这一台验证框架，再把范式复制到矿化矩阵与生态奇点。三机均在我方权威 ID 段 29040–29069 内。
+- **愿景分层不变**：生态奇点（29044–29046）、纳米组装（29047）、生物热汇（29048）保持非承诺愿景；只维护 spec、不进首版、不编排实机用例。
+- **签字项不碰**：帮减星门前置（QFT/Radox/热锭）、终局产品、World Seed、每玩家/可配置预算池——本文件不写其配方与实现，代码里若出现按越权打回。
+
+## 2. 包与文件清单（对齐 framework §2）
+
+```
+machines/endgame/
+  MTMPerfusionBioreactor.java     // 灌流反应器（LuV/UV 共用类，tier 构造参数）——代表机
+  MTMBiomineralMatrix.java        // 生物矿化矩阵（UHV/UEV）
+  MTMEcologicalSingularity.java   // 生态奇点增殖炉（UIV/UMV/UXV，愿景）
+recipes/endgame/
+  EndgameRecipeMaps.java          // 自建 RecipeMap 注册 + fake recipe loader
+  PerfusionRecipes.java           // 灌流配方装载
+  BiomineralRecipes.java
+  EcoProliferationRecipes.java
+registry/                         // 编译岗统一入口，本岗只登记不散落
+  BioTechMTEIDs.java              // 29040–29048 常量（见 §3）
+api/                              // 编译岗发布，本岗只实现不新增接口
+  IBioMachine / IEnvState / IBudgetSink
+```
+> 以上为**目标文件清单**，实际创建由编译岗按官方 README 步骤 4 替换包名后进行；本岗不改 `src/main/java` 模板文件。
+
+## 3. 注册台账接入（framework §3.1 / §3.2）
+
+| 对象 | 权威值 | 落位 |
+|---|---|---|
+| MTE ID | `PERFUSION_LUV=29040`、`PERFUSION_UV=29041`、`BIOMINERAL_UHV=29042`、`BIOMINERAL_UEV=29043`、`SINGULARITY_UIV=29044`、`SINGULARITY_UMV=29045`、`SINGULARITY_UXV=29046`、`NANOASSEMBLY_UIV=29047`、`BIOCRYO_UHV=29048` | `registry/BioTechMTEIDs`，启动期 dev 断言重复抛错；29049–29069 预留 |
+| 机器注册名 | `gtnhbiotech.machine.perfusionreactor.<tier>` 等（§9.1 表） | 经 `IBioMachineFactory.register(id,tier,Supplier)` 走台账 |
+| 配方类别 | `perfusionRecipes` / `biomineralRecipes` / `ecoProliferationRecipes` / `nanoAssemblyRecipes` / `bioCryoRecipes` | `BioTechRecipeMaps` 静态字段，唯一 key，不注入 GT5U/BW/TST/GTNL map（TC-REG-06） |
+| 流体 | `gtnhbiotech.fluid.nutrientsolution`、`wastemetabolite`、`bioslurry`、`ionicliquor`、`superfluidcoolant` | `gtnhbiotech.fluid.<name>`，禁 `item.`、禁省略 `fluid.` |
+| 物品 | `gtnhbiotech.item.biomassconcentrate`、`biomineralcatalyst`、`motherseed`、`livingwafersubstrate`、`biopolymerprecursor` | `gtnhbiotech.item.<name>` |
+
+## 4. 接口映射（framework §4 最小方法集）
+
+| 机器 | 实现接口 | 方法语义（实现意图） |
+|---|---|---|
+| 灌流反应器 LuV/UV | `IBioMachine`, `IEnvState` | `getRecipeMap()=perfusionRecipes`；`getTickPeriod()=20`；`IEnvState` 承载活性/杂菌（§6） |
+| 生物矿化矩阵 UHV/UEV | `IBioMachine`, `IEnvState` | `getRecipeMap()=biomineralRecipes`；`getTickPeriod()=20`；`IEnvState` 承载结晶度/应力（§7） |
+| 生态奇点 UIV+（愿景） | `IBioMachine`, `IEnvState`, `IBudgetSink` | `getRecipeMap()=ecoProliferationRecipes`；`tryConsume` 走权威层原子（§8） |
+> 灌流/矿化 **不实现 `IBudgetSink`**：无 k>1 复制、菌株载体与催化剂净消耗且寿命可耗尽，不走全服预算闸门。奇点是唯一 k>1 承载者，`tryConsume` 必须世界级原子、`motherGeneration` 与 N 同层（TC-PERSIST-04）。
+
+## 5. 灌流反应器 — 实现级设计（MTMPerfusionBioreactor，代表机）
+
+### 5.1 类骨架与 hatch 配置（签名意图，编译岗实现）
+```
+class MTMPerfusionBioreactor extends MTEExtendedPowerMultiBlockBase<MTMPerfusionBioreactor>
+        implements IBioMachine, IEnvState {
+  MTMPerfusionBioreactor(int aTier) { super(aTier); /* MTE ID 由工厂注入 */ }
+  // 结构：立式多层生物反应腔，bottom 能量/输入，top 排废；pattern 由编译岗按 StructureUtility 定
+  // hatch：1× 能量输入(多安培)、≥1 输入 bus(活性菌株载体，本 Mod 新物品)
+  //        ≥1 输入 hatch(营养液 nutrientsolution / 冷却水)、1 输出 hatch(菌泥浓缩物 bioslurry)
+  //        ≥1 输出 bus(生物基固体)、1 维护 hatch
+  // 接入 AE2 双输入总线/Stocking Bus 走 HatchElementBuilder，不直接访问 tile 内部
+}
+```
+### 5.2 配方与唯一 key
+- 配方身份 = 新输出流体/物品 + `perfusionRecipes` 独立类别 key；不复用原版 map key、不注入 `bacterialVatRecipes`（BW/TST/GTNL 共写池，TC-REG-06）。
+- 输入项（草案，**待测**）：`gtnhbiotech.fluid.nutrientsolution` × q₁、菌株载体 × n₁（净消耗、随周期扣减）、冷却水 × q₂；输出 `gtnhbiotech.fluid.bioslurry` × q₃ + `gtnhbiotech.item.biomassconcentrate` × n₂。
+- **不直接产出电路/Radox/Naquadah/Naquadria/Neutronium/星门材料**；如需接 Wetware/Bioware 原版产物，另评审「同 tier 严格更劣」证明，本表不写。
+
+### 5.3 营养-代谢双环状态机（逐 tick 伪代码）
+```
+onPostTick(base, aTick):
+  if (!isServerSide(base)) return super.onPostTick(base, aTick)
+  if (aTick % 100 == 0) { updateUI(); multiChamberSearch(); }          // 0.2 Hz
+  if (aTick % 20 == 0) {                                               // 1 Hz 重活
+    if (mActive) {
+      decay();                                                          // IEnvState：营养/代谢/活性/杂菌
+      // 营养环：营养↑→生物量↑，超过吸收上限→渗透胁迫→活性↓
+      // 代谢环：灌流排废↑→活性维持，流速过高→菌体洗出→有效菌量↓
+      if (bioContamination >= CONTAM_LIMIT || bioActivity <= CRASH_LIMIT)
+        { stopWithReason("菌群崩溃"); return; }                          // 失败态可读
+      if (checkRecipe(perfusionRecipes)) startProcess();
+    }
+  }
+  return super.onPostTick(base, aTick)   // 保留结构检查，不抢占
+```
+- `checkRecipe` 返回可断言 `CheckRecipeResult`（拒绝原因如「菌株载体失活」「杂菌超限」「闸门拒绝」），不静默吞料。
+- 玩家可调三参数（进液营养/灌流速率/排废比，方案槽、待测）：由配方 key 或 config 字段区分；**同机不同策略产出/能耗差 ≥10%**（审查 §8.3）由测试实测。
+- 分频初值 `bioPhase=0`；超频不靠断电重置分频、不使单位时间周期数翻倍（TC-GATE-OVERCLOCK）。
+
+### 5.4 反换皮决策 → 编码钩子
+| 决策 | 代码落点 |
+|---|---|
+| 灌流速率权衡 | `decay()` 双环耦合：营养浓度与流速共同决定活性/效价；最优值随菌株载体批次参数变化；配方 key 分档 |
+| 菌群崩溃失败态 | 活性/杂菌越界→`stopWithReason` + UI 可读原因；purge 消耗清洁培养基降杂菌同时降活性（双刃），可重启 |
+| 载体批次利用 | 菌株载体带品质参数（自制物品 NBT，**非 CropsNH 种子**）；不同批次→不同产出/速度，若改用种子须回早期岗重评 |
+
+## 6. 灌流状态键与数值槽（持久化，spec-budget §2/§4）
+
+- TE NBT 自有键（先 `super.saveNBTData` 再追加）：`bioActivity`、`bioContamination`、`bioPhase`、`bioCatalystLife`、`bioTotalProduced`；**仅状态变更写 + `markDirty()`**，不每 tick 写（TC-NBT-WRITE）。
+- 状态机：`IDLE → CHECKING → RUNNING → (YIELD | FAULT_CONTAMINATION | FAULT_CRASH) → IDLE`，失败态 UI 可读原因。
+- 数值槽（编译岗只留参数位、不填值；交数值岗 spec 卡曲线、测试手册回填）：进液营养上限、灌流速率档、排废比、活性/杂菌增速、purge 效率、崩溃阈值、EU/t、耗时、产出 q₃/n₂。
+
+## 7. 生物矿化矩阵 — 实现级设计（MTMBiomineralMatrix）
+
+- 类骨架同 §5.1，`getRecipeMap()=biomineralRecipes`，`getTickPeriod()=20`。
+- hatch：能量输入、输入 hatch（`ionicliquor`/矿浆 + 热）、输入 bus（极端环境菌株，批次消耗）、输出 bus（生物矿化长效催化剂载体 `gtnhbiotech.item.biomineralcatalyst`）、维护 hatch。
+- 逐 tick：`aTick%20==0` 结晶生长 + `IEnvState.decay()`（结晶度/晶格应力）；`aTick%100==0` UI；应力超阈值→次品（催化寿命短）或停机失败态。
+- 反换皮钩子：**结晶应力 vs 催化寿命权衡**——快速沉淀（配方 key A）→缺陷多、寿命短、吞吐高；慢速生长（key B）→晶体纯、寿命长、慢；玩家按下游需求选。催化剂 `bioCatalystLife` 随使用扣减、不可永久复用（c>0）。
+- **边界**：产出为全新生物基长效催化剂，**不产出 Radox/Naquadah/Naquadria/Neutronium 本身**；接入 QFT/Radox/热锭降前置属【需签字】，本表不写该后段配方。
+
+## 8. 生态奇点增殖炉 — 实现级设计（MTMEcologicalSingularity，愿景）
+
+- 类骨架同 §5.1，`getRecipeMap()=ecoProliferationRecipes`，实现 `IBudgetSink`。
+- `tryConsume(long amount)`：检查与扣减在**同一方法同一 tick** 原子完成，走权威层 `gtnhbiotech_budget`；本地 TE N 仅 UI/快速拒绝；世代数 `motherGeneration` 与 N 同层 WorldSavedData（TC-PERSIST-04）；`catalystLedger` 按类型记 minted/consumed，网络级判定 k>1 是否真净消耗（TC-GATE-SUPPLY）。
+- 母种：有限代活体物品 `gtnhbiotech.item.motherseed`，每代衰减、终将失活，须重从 ULV→UXV 闭环培育，杜绝跨周目永久复制（审查 R2）。
+- 反换皮三决策：母种刷新时机 / 多台间全服 N 预算分配 / 杂菌 purge——均为生物专属决策。
+- **边界**：输出为生物基稀有材料载体（新物品），**非星门材料本身**；接入星门配方【需签字】。本表不写任何星门/QFT/Radox 配方。
+
+## 9. 阶段扩展（草案，不进首版编码）
+
+| 草案机 | 用途 | 编号 |
+|---|---|---|
+| 活体纳米组装矩阵 | 低 TPS 高并行，分担装配线集群吞吐；基底活性策略差 ≥10% | 29047（愿景占位） |
+| 生态热汇冷却阵列 Bio-Cryo Sink | 活体超流体热交换，余热→蒸汽回供 EU，带热惯性/失控态 | 29048（愿景占位） |
+| tier 扩展/未来机 | — | 29049–29069（预留） |
+> 均为方向草案，编号仅占位；未经编译岗登记台账、审查 spec 卡通过、签字项确认，不进 Phase1、不写代码。
+
+## 10. 给编译岗的落地顺序
+
+1. 先建 `BioTechMTEIDs` 九常量、`EndgameRecipeMaps` 类别 + 唯一 key、fake recipe loader；
+2. 落地 `MTMPerfusionBioreactor.luv` 一台（骨架+hatch+双环状态机+一组配方+键表），跑通 TC-P1-01/P1-02 骨架项；这是终局段最具体、不碰星门、可独立验收的代表机；
+3. 复制到 UV 与矿化矩阵，补 `IEnvState` 结晶应力与应力→寿命映射；
+4. 生态奇点（愿景）只登记 ID 与接口骨架、不接星门；全程远程 CI 构建、产物与版本号留痕。
+
+## 11. 待实测/待测参数（交数值岗与测试岗）
+
+1. 三机 EU/t、耗时、吞吐、并行度、配方 q₁/q₂/q₃/n₁/n₂、催化寿命、结晶速率档（全待测）。
+2. 营养/代谢双环参数、活性/杂菌增速、purge 效率、崩溃/污染阈值；同机策略差 ≥10% 实测。
+3. 奇点 k/x/c 与 N_max、ρ 上限 ≤0.30、31/31/31 综合增益 ≤1.30×、完整 M（6656 下界已核实）、G/GI 基线——全待测，不填表。
+
+> 本文件为设计→编码的对齐稿，未写 Java、未本机编译、未 PR、未改分支、未装依赖；远程 CI 构建由编译岗牵头。jar 构建成功 ≠ 实机可跑，最终验证靠主人实测。
