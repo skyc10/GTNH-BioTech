@@ -96,7 +96,7 @@ com.skyc10.gtnhbiotech
 
 **接口最小方法集（供主题岗逐机映射，编译岗定方案，不写实现）**：
 
-- `IBioMachine`：`String getMachineId()`、`int getTier()`、`RecipeMap<?> getRecipeMap()`、`int getTickPeriod()`（20/100）。
+- `IBioMachine`：`String getMachineId()`、`int getMachineTier()`、`RecipeMap<?> getRecipeMap()`、`int getTickPeriod()`（20/100）。**真实签名是 `getMachineTier()`，不要写 `getTier()`**（审查 §23）。
 - `ISeedProcessor`：`ISeedData readSeed(ItemStack)`（经 `CropsNHUtils.getSeedData`，analyzedOnly=true）、`ItemStack[] computeOutput(ISeedData)`；契约：种子消耗不返还、产出限生物基、Gain/Growth/Resistance 决定数量/速度/催化寿命。
 - `IBreedingModifier`：`register(IMachineBreedingRequirement)` 或向 `CropBreederBackend` 注入 variation 概率偏置；**只改概率分布，不直写三维 NBT、不依赖 protected `addToItemMap`**。
 - `IEnvState`：`int getActivity()`、`int getContamination()`、`void decay()`；随 TE NBT 持久化，1 Hz 更新。
