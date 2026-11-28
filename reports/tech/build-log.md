@@ -117,6 +117,15 @@
 | Run ID | `46201075591`（rerun 后 success） |
 | 内容 | 全机 checkRecipe 产出接线 + 输入真实扣料；SeedCracker 三维映射产 bioOil；自建 map 注册基线配方；灌流策略参数改走权威 `balance.perfusion.*` 配置入口（规避 1.7.10 红石 API 陷阱）；发酵塔产 `ferment.live`；编译与 Spotless 全绿 |
 
+## 第十一轮构建（机制微藻 + 终局矿化）
+
+| 项 | 值 |
+|---|---|
+| 提交 | `5d7451d`（main） |
+| Run ID | `46202200651` |
+| 状态 | success |
+| 内容 | 机制微藻光反应器 29073（`gtnhbiotech.recipes.algaephoto`）、终局生物矿化矩阵 UHV 29042（`gtnhbiotech.recipes.biomineral`），各含 RUNNING 守卫、输入扣料、专属产出与污染停机契约 |
+
 ## 边界声明
 
 **jar 构建成功 ≠ 实机可跑**。最终验证以主人在 GTNH 2.9.0 存档中按 `reports/testing/实机测试操作手册.md` 回填的数据为准。本机全程未编译、未 PR、未改分支、未装依赖。
