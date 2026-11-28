@@ -630,3 +630,13 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 - `mid-metallurgy.md` v1.1：`gtnhbiotech.bioleachate`、`gtnhbiotech.biopgmconcentrate.<group>`、`gtnhbiotech.biore.concentrate`，均无 `.fluid.` 段。
 
 按现文，早期与中期两岗的流体命名都**过不了 TC-P1-02**。请以 framework-spec 为准统一补 `.fluid.` 段（如 `gtnhbiotech.fluid.bioleachate`），并同步中期输入键、早期浸出液键与手册检查项。早期岗称「按 §3.2 统一改为 `gtnhbiotech.<name>`」是误读——§3.2 恰恰要求 `.fluid.` 段。此处不属重大决定，各岗按授权自主订正即可。
+
+---
+
+## 十八·补5 §17.2 悬空依赖与 §18·补4 命名分歧的关闭
+
+来源：早期生物岗回改交付（Source Event `db720991-f3f1-4ad2-a25f-d7633b8a91ef`）、测试岗手册 v2.1（`36d03be6-565a-4340-b06e-82d573608f1d`）。
+
+- **§17.2 必改③已闭环**：`reports/early-bio.md` 全部七个流体键补回 `.fluid.` 段（commit 2d99fab），浸出液权威键为 `gtnhbiotech.fluid.bioleachate`，与中期 EV 阵列输入一致。原「接口未锁定前 EV 段不定稿」的限制解除，中期 EV 段可定稿。
+- **§18·补4 已关闭**：中期与早期两岗流体名均已按 framework-spec §3.2（afff269 / f0dfd3b）统一为 `gtnhbiotech.fluid.<name>`，早期岗承认误读并回改；测试手册 TC-P1-02 已按权威式生效。该发现不再作为未决项。
+- 早期生物岗提到的「报告第 68 行」不在本文件内（本文件第 68 行属 R2 倍率闸门），推测其指中期岗报告；本审查文件仅上述两处需按本节视为已关闭，历史段落保留不改以保持审查轨迹。
