@@ -179,11 +179,13 @@ onPostTick(base, aTick):
 
 | 配置键（建议） | 域 | 挂接机器 | 用途 | 来源/等级 |
 |---|---|---|---|---|
-| `balance.env.activityGain` / `balance.env.contaminationGain` / `balance.env.purgeLoss` | env | 噬金属阵列 / 微藻 IV | 活性↑速度、杂菌↑品质↓、purge 双刃 | balance §4 参数族；方案目标待测 |
-| `balance.thermal.inertia` / `balance.thermal.runawayLimit` / `balance.thermal.steamReturn` | thermal | 微藻 EV/IV | 热惯性、失控报废阈值、余热回供 | balance §4 热惯性族；待测 |
-| `balance.map.gainFactor` / `balance.map.growthFactor` / `balance.map.resistanceFactor` | map | 生物替代材料（三维→催化价值） | κ_bio 三维窄幅加成，加法不连乘 | balance §4 三维映射族 + 审查 §18 ρ≤0.30/≤1.30×；待测 |
-| 催化价值递减常数 κ_bio / κ_orig | gate | 催化剂再生舱(§9.1)、替代材料 | κ_bio<κ_orig 严格劣于原版 | balance §4 催化价值递减族；待测 |
+| `balance.env.activityGain` / `balance.env.activityDecay` / `balance.env.contamGain` / `balance.env.purgeEff` / `balance.env.qualityContamK` | env | 噬金属阵列 / 微藻 IV | 活性↑速度、杂菌↑品质↓、purge 效率 | balance §4.1 权威键；全待测 |
+| `balance.env.contamLimit` / `balance.env.activityFloor` / `balance.env.purgeActivityDrop` / `balance.env.purgeContamDrop` | env | 噬金属阵列 / 微藻 IV | 污染停机阈值、活性下限(非死锁)、purge 双刃 ΔA/ΔC | balance §4.1.1 权威键；全待测（对齐 §6.1 契约） |
+| `balance.thermal.heatIn` / `balance.thermal.heatLoss` / `balance.thermal.heatCap` / `balance.thermal.Topt` / `balance.thermal.Tsigma` / `balance.thermal.Tcrit` / `balance.thermal.recycleEta` | thermal | 微藻 EV/IV | 热惯性、超温停机、余热真回供(η≤1) | balance §4.2 权威键；全待测 |
+| `balance.map.rhoGain` / `balance.map.rhoGrowth` / `balance.map.rhoResistance`（ρ≤`balance.map.rhoMax`=0.30） | map | 生物替代材料（三维→催化价值） | κ_bio 三维窄幅加成，加法不连乘、综合≤1.30× | balance §4.3 权威键 + 审查 §17；全待测 |
+| `balance.map.catalystValueRatio`(ρ) / `balance.map.enzymeMaxTier` | map | 催化剂再生舱(§9.1)、替代材料 | V_out=ρ·V_in、ρ<1、酶阶≤机器 tier、禁向上 bootstrap | balance §4.4 权威键；全待测 |
 
+> **权威键纪律**：以上键名一律取 balance-impl §2.2/§4 权威值，编译岗按此落码、不另造；专有参数无键名者标「待测留槽」待数值岗补，不自行命名（对齐机制岗 §10.10 / 早期岗 §16）。
 > 硬规则 A/B 常量（10% 红线、软上限 28、保底窗口 [24,28]、V(v)=8·4^v、分频 20/100）属 balance §3 全局表，本岗不重复定义、只引用。稀土吸附柱(29024)后段配方为签字项，不写配置键。
 
 ## 10.6 k=1 净零催化剂：审查 §21 终裁已下（本岗对账，无需豁免）
