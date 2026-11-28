@@ -2,8 +2,9 @@ package com.skyc10.gtnhbiotech.core;
 
 import java.io.File;
 
-import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.common.config.Configuration;
+
+import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 
 /** Authoritative config keys; defaults are design targets, not measured values. */
 public final class BioTechConfig {
