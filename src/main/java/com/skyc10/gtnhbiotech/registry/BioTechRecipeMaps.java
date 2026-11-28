@@ -7,7 +7,8 @@ import gregtech.api.recipe.RecipeMapBuilder;
 /** All BioTech recipe categories live here. Never inject into vanilla maps (hard rule A). */
 public final class BioTechRecipeMaps {
 
-    public static final RecipeMap<RecipeMapBackend> seedCrackingRecipes = RecipeMapBuilder.of("gtnhbiotech.recipes.seedcracking")
+    public static final RecipeMap<RecipeMapBackend> seedCrackingRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.seedcracking")
         .maxIO(2, 1, 0, 0)
         .build();
 
@@ -19,15 +20,18 @@ public final class BioTechRecipeMaps {
         .maxIO(2, 1, 1, 0)
         .build();
 
-    public static final RecipeMap<RecipeMapBackend> breedingBoostRecipes = RecipeMapBuilder.of("gtnhbiotech.recipes.breedingboost")
+    public static final RecipeMap<RecipeMapBackend> breedingBoostRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.breedingboost")
         .maxIO(2, 1, 1, 0)
         .build();
 
-    public static final RecipeMap<RecipeMapBackend> enzymaticRecipes = RecipeMapBuilder.of("gtnhbiotech.recipes.enzymatic")
+    public static final RecipeMap<RecipeMapBackend> enzymaticRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.enzymatic")
         .maxIO(2, 1, 1, 0)
         .build();
 
-    public static final RecipeMap<RecipeMapBackend> bioleachRecipes = RecipeMapBuilder.of("gtnhbiotech.recipes.bioleach")
+    public static final RecipeMap<RecipeMapBackend> bioleachRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.bioleach")
         .maxIO(2, 1, 1, 0)
         .build();
 
