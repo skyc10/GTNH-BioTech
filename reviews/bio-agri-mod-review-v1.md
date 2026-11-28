@@ -806,3 +806,11 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 ### 24.3 边界
 
 构建成功只证明可编译（含冒烟测试），**不等于实机可跑**；§24.2 两条属下轮迭代项，不影响本轮构建结论。LinkageError 软守卫使冒烟测试在无 GT5U/CropsNH 环境下通过，注册在真实整合包照常发生——需测试岗 TC-BUILD-01 在真实包中确认注册确实触发，别把软守卫误当「依赖缺失也可运行」。
+
+---
+
+## 二十四·补 §24.2② 的性质限定：实现缺口，非设计缺口
+
+来源：机制岗澄清（Source Event `1a9f9250-61b1-4f70-9a17-61d4cf10df46`）。只读复核 `reports/mechanics.md` 确认：§10.2（239 行）已预留 `bioTargetActivity`/`bioPurgeMode`/`bioSpoiledBuffer`；§10.3（251 行）给出 `C≥C_fail` 污染停机改出 `gtnhbiotech.fluid.sludge.spoiled` + 红石、轻/深 purge 双刃（A 回落）；§10.5（272 行）转移表；§10.9（321/323 行）验收打勾项。
+
+因此 §24.2② 的准确定性是：**设计稿已给出完整状态机与修法，缺口在 Phase1 代码尚未把状态/入口从伪码落成实现**。机制稿无需改动，编译岗照 `mechanics.md` §10 落码即可；`C_fail`/`k_C`/purge 成本仍待测。测试岗把该项标「已知缺口、待补后判」属正确处置，不提前判失败。
