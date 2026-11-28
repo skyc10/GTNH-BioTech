@@ -8,15 +8,15 @@
 ---
 
 ## 1. 落地范围与分期
-- **Phase1 首版编码范围**（本 spec 覆盖）：框架接入 + 注册 + 3 台机器 —— 噬金属阵列 EV/IV、微藻光反应器 EV；生物替代材料为物品/流体，随配方类别注册。编译岗可先落地代表机（建议 `MTEmetallophagearray.ev` 一台）验证骨架，再复制范式到其余两台。
+- **Phase1 首版编码范围**（本 spec 覆盖）：框架接入 + 注册 + 3 台机器 —— 噬金属阵列 EV/IV、微藻光反应器 EV；生物替代材料为物品/流体，随配方类别注册。编译岗可先落地代表机（建议 `MetallophageArray` 一台）验证骨架，再复制范式到其余两台。**已落码范式（审查 §28 裁定后）**：类名 PascalCase 无 MTE 前缀、基类 `MTEBasicMachine` 单机、构造 `(int id,int tier)`、注册名 4 段 `gtnhbiotech.machine.<name>.<tier>`（getMachineId() 两段式逻辑 id 另立规则）；多方块 hatch 为完整机后续扩展、本轮不套。
 - **阶段扩展（草案，不进首版编码）**：见 §9，编号仅预留、须编译岗登记台账后再动。
 - 星门前置、稀土链接入原版分支、每玩家/可配置预算池均为**签字项**，本 spec 不写其配方与实现。
 
 ## 2. 包与文件清单（对齐 framework §2）
 ```
 machines/mid/
-  MTEmetallophagearray.java     // 噬金属阵列（EV/IV 共用类，tier 构造参数）
-  MTEmicroalgaereactor.java     // 微藻固碳光反应器（EV）
+  MetallophageArray.java        // 噬金属阵列（EV/IV 共用类，(int id,int tier) 构造）
+  MicroalgaePhotobioreactor.java // 微藻固碳光反应器（EV）
 recipes/mid/
   MidBioRecipeMaps.java         // 三个自建 RecipeMap 的注册与 fake recipe loader
   MetallophageRecipes.java      // 三组股配装载入
@@ -32,7 +32,7 @@ api/（由编译岗发布）
 | 对象 | 权威值 | 落位 |
 |---|---|---|
 | MTE ID | `METALLOPHAGE_EV=29020`、`METALLOPHAGE_IV=29021`、`MICROALGAE_EV=29022` | `registry/BioTechMTEIDs`，启动期 dev 断言重复 ID 抛错 |
-| 机器注册名 | `gtnhbiotech.machine.metallophagearray.ev/.iv`、`gtnhbiotech.machine.microalgaereactor.ev` | 经 `IBioMachineFactory.register(id,tier,Supplier)` 走台账 |
+| 机器注册名 | 构造器注册名 **4 段** `gtnhbiotech.machine.metallophage.<tier>` / `gtnhbiotech.machine.microalgae.<tier>`（tier 用 hv/iv 符号）；**getMachineId() 为两段式逻辑 id** `gtnhbiotech.machine.metallophage` / `.microalgae`（非注册名、不受 ASSERT-NAME-03 约束） | 经 `IBioMachineFactory.register(id,tier,Supplier)` 走台账；勿照抄落码 5 段 `.tier.<n>`（审查 §28 判为待修缺陷） |
 | 配方类别 | 字段 `metallophageRecipes` / `photobioreactorRecipes` / `bioreSubstitutionRecipes` | `BioTechRecipeMaps` 静态字段，唯一 key。**权威 key 字面串按已落码约定 `gtnhbiotech.recipes.<name>`**（小写+下划线，对齐 `gtnhbiotech.recipes.seedcracking`/`.compost`）：`gtnhbiotech.recipes.metallophage` / `.photobioreactor` / `.bioressubstitution`；不向 GT5U/BW/TST/GTNL map 注入（ASSERT-NAME-04） |
 | 流体 | `gtnhbiotech.fluid.bioleachate`（输入，早期岗供）、`gtnhbiotech.fluid.biopgmconcentrate.pdpt/.rhru/.iros`（输出）、`gtnhbiotech.fluid.biore.concentrate` | 按 §3.2 `gtnhbiotech.fluid.<name>`，禁 `item.` 前缀、禁省略 `fluid.` |
 | 物品 | `gtnhbiotech.item.straincarrier.<group>`、`gtnhbiotech.item.biocatalyst.pgmanalog`、`gtnhbiotech.item.algaestrain`、`gtnhbiotech.item.algaebiomass`/`algaeoil`/`culturemedium` | `gtnhbiotech.item.<name>` |
@@ -45,16 +45,17 @@ api/（由编译岗发布）
 | 生物替代材料 | 无（物品/流体） | 经 `bioreSubstitutionRecipes` 注册；`IBudgetSink` 本版不挂（k=1） |
 > 本岗三机均 k=1，不实现 `IBudgetSink.tryConsume`；若未来引入 k>1，须按 spec-budget-and-tick 走 `catalystLedger` 网络级判定后补挂，不自行决定。
 
-## 5. 噬金属阵列 — 实现级设计（MTEmetallophagearray）
-### 5.1 类骨架与 hatch 配置（签名意图，编译岗实现）
+## 5. 噬金属阵列 — 实现级设计（MetallophageArray）
+### 5.1 类骨架与 I/O 配置（已落码单机范式，编译岗实现）
 ```
-class MTEmetallophagearray extends MTEExtendedPowerMultiBlockBase<MTEmetallophagearray>
-        implements IBioMachine, IEnvState {
-  MTEmetallophagearray(int aTier) { super(aTier); /* MTE ID 由工厂注入 */ }
-  // 结构：多层空心方阵 + 顶部/底部 hatch；多方块形状由编译岗按 GT5U 范式定 pattern
-  // hatch：1× 能量输入(UV/tier)、≥1 输入 bus(菌株载体)、1 输入 hatch(bioleachate + 中和剂/冷却水)
-  //        ≥1 输出 bus(副产)、1 输出 hatch(三组股浓缩液，按 group 切换)、1 维护 hatch
-  // 能力接口接入 AE2 双输入总线/Stocking Bus（不直接访问 tile 内部）
+class MetallophageArray extends MTEBasicMachine implements IBioMachine, IEnvState {
+  // 已落码范式（审查 §28）：单机，构造 (int id, int tier)，注册名 4 段 gtnhbiotech.machine.metallophage.<tier>
+  MetallophageArray(int id, int tier) {
+    super(id, "gtnhbiotech.machine.metallophage.<tier>", ...); // 落码暂 .tier.<n>，编译岗下轮改 4 段 <tier>
+  }
+  getMachineId() -> "gtnhbiotech.machine.metallophage"  // 两段式逻辑 id，非注册名
+  // I/O：能量口、输入 bus（菌株载体）、输入 hatch（bioleachate + 中和剂/冷却水）、输出 bus/hatch（三组股浓缩液按 group 切换）
+  // 多方块 hatch 与多层结构为完整机后续扩展，本轮按 MTEBasicMachine 单机落码
 }
 ```
 ### 5.2 配方与唯一 key
@@ -110,9 +111,9 @@ onPostTick(base, aTick):
 3. **purge 为显式恢复入口（双刃）**：提供独立 purge 操作/配方（消耗清洁培养基/冷却水），效果为**降杂菌同时降活性**——这是 R4 要求的真实权衡（净化快但损失速度增益）。purge 成功后 `FAULT_CONTAMINATION → IDLE`，可重新开机；参数（purge 效率、活性损失量、培养基消耗）**待测**。
 4. **活性下限不锁死**：活性可因 purge/长期低活性降到 0，但 0 只意味着速度增益归零（不产出崩溃），仍可通过正常配方/供给层逐步恢复；不得出现「活性 0 且无法恢复」的不可逆死锁。
 5. **测试联动**：TC-DEPTH-01-B / 29070 双刃验收在「污染停机 + 明确拒绝原因 + purge 恢复」三者齐备前不得判通过（审查 §24②、测试岗手册 §13）。
-## 7. 微藻反应器 — 实现级设计（MTEmicroalgaereactor）
+## 7. 微藻反应器 — 实现级设计（MicroalgaePhotobioreactor）
 - 类骨架同 §5.1，`getRecipeMap()=photobioreactorRecipes`，`getTickPeriod()=20`。
-- hatch：能量输入、输入 hatch（CO₂/氨气/废酸，来自噬金属阵列与酶解线；营养液）、输入 bus（藻种，批次消耗）、输出 bus（生物基物品）、输出 hatch（如需）。
+- I/O（MTEBasicMachine 单机，已落码范式）：能量口、输入 hatch（CO₂/氨气/废酸，来自噬金属阵列与酶解线；营养液）、输入 bus（藻种，批次消耗）、输出 bus（生物基物品）；多方块 hatch 为后续扩展。
 - 逐 tick：`aTick%20==0` 读配方、光照周期推进、热惯性 `decay()`；`aTick%100==0` UI/多池协调；临界温度触发停机失败态（可读），余热→蒸汽回供本机 EU（**方案，待测**）。
 - 反换皮三决策编码钩子：光周期/光强（配方 key 与速度系数）、藻种选择（不同藻→不同产物 key）、温控/余热回供权衡。
 - **硬条件断言**（审查 §18/机制岗 TC-DEPTH-01-A 联动）：断 CO₂/氨气即无法产 biomass，外购替代明显更贵/不可行——若不成立则退化为热回收换皮，打回重设。本岗在配方层禁用纯外购 CO₂ 直通高产分支。
@@ -128,7 +129,7 @@ onPostTick(base, aTick):
 
 ### 9.1 生物催化剂再生舱（MTEcatalystreclaimer，占位 29023）
 - **定位**：把噬金属阵列/酶解线产出的废菌株载体与低阶酶，在同一催化阶内再生为 `gtnhbiotech.item.biocatalyst.pgmanalog`；**禁止向上 bootstrap**（审查 R4 / 调研 §4 增产剂负面参照）。
-- **类骨架**：`MTEcatalystreclaimer extends MTEExtendedPowerMultiBlockBase implements IBioMachine, IEnvState`；`getRecipeMap()=catalystReclaimRecipes`（新增独立类别 + 唯一 key）；`getTickPeriod()=20`。
+- **类骨架**：`CatalystReclaimer extends MTEBasicMachine implements IBioMachine, IEnvState`（构造 `(int id,int tier)`、注册名 4 段 `gtnhbiotech.machine.catalystreclaimer.<tier>`，范式对齐审查 §28）；`getRecipeMap()=catalystReclaimRecipes`（新增独立类别 + 唯一 key）；`getTickPeriod()=20`。
 - **hatch**：能量输入(tier)、输入 bus（废载体 + 低阶酶 + 稀缺生物质）、输出 bus（再生 pgmanalog）、维护 hatch；接入 AE2 双输入总线，不访问 tile 内部。
 - **配方契约（唯一 key）**：输出 `gtnhbiotech.item.biocatalyst.pgmanalog`；每次再生**净消耗**低阶酶 `c>0` + 稀缺生物质，输出催化价值 < 投入；再生后寿命天花板递减（`bioCatalystLife` 逐次下降，参数待测）。禁 k=1 复用型与可无限复用。
 - **状态机**：`IDLE→CHECKING→RUNNING→YIELD|FAULT_LIFE→IDLE`；寿命耗尽触发可读失败态，不静默继续。
@@ -136,18 +137,18 @@ onPostTick(base, aTick):
 - **反换皮决策**：①再生层级选择（同阶 vs 降阶，收益/寿命权衡）；②废载体纯度取舍（高纯度再生快但稀缺）；③purge 时机（清杂菌同时损活性）。换化工名词不成立。
 - **硬规则自检**：k=1 不挂 `IBudgetSink`（本版无 k>1）；新物品 `gtnhbiotech.item.` 前缀；不注入原版 PGM 配方（硬规则 A）。
 
-### 9.2 稀土吸附柱（MTErareearthadsorber，占位 29024 — 签字项，仅设备本体）
+### 9.2 稀土吸附柱（RareEarthAdsorber，占位 29024 — 签字项，仅设备本体）
 - **定位**：处理 `gtnhbiotech.fluid.biore.concentrate`（生物吸附稀土浓缩液）的新分支设备本体。**后段接入原版 Monazite/稀土链属签字项，本轮不写其配方**。
-- **类骨架**：`MTErareearthadsorber extends MTEExtendedPowerMultiBlockBase implements IBioMachine, IEnvState`；`getRecipeMap()=rareearthAdsorbRecipes`（独立类别 + 唯一 key）；`getTickPeriod()=20`。
+- **类骨架**：`RareEarthAdsorber extends MTEBasicMachine implements IBioMachine, IEnvState`（构造 `(int id,int tier)`、注册名 4 段，范式对齐审查 §28）；`getRecipeMap()=rareearthAdsorbRecipes`（独立类别 + 唯一 key）；`getTickPeriod()=20`。
 - **hatch**：能量输入、输入 hatch（`gtnhbiotech.fluid.biore.concentrate` + 洗脱液）、输出 bus（生物基稀土载体新物品，**不直接出 Nd/Ce/Lu 金属本体**）、维护 hatch。
 - **配方契约**：输出限**生物基载体/化合物**（新物品 `gtnhbiotech.item.` 前缀），同 tier 严格劣于原版 Monazite 硝酸浸出路线（EU/耗时对比待测）；接入既有稀土配方池须单独评审 + 签字，签字前该输出不得作为原版稀土的廉价来源。
 - **状态机/tick**：同 §9.1 骨架；`aTick%20==0` 吸附/洗脱循环 + 活性衰减；NBT `bioActivity`/`bioContamination`。
 - **反换皮决策**：①洗脱液选择（选择性 vs 腐蚀/寿命）；②吸附柱再生 vs 更换（成本权衡）；③pH/菌株选择性分股。
 - **边界**：本轮**不写**任何接入原版稀土链的后段配方；签字前该设备只作独立新分支研究，不进 Phase1、不进编码。
 
-### 9.3 微藻固碳光反应器 IV（MTEmicroalgaereactor.iv，占位 29025）
+### 9.3 微藻固碳光反应器 IV（MicroalgaePhotobioreactor IV，占位 29025）
 - **定位**：EV 微藻反应器的高 tier 放大；重活降至 0.2 Hz、保持生物专属决策与断气打回断言。
-- **类骨架**：与 EV 共用 `MTEmicroalgaereactor` 类，构造传 tier；`getRecipeMap()=photobioreactorRecipes`；`getTickPeriod()=100`（0.2 Hz 重活，对齐 framework 分频）。
+- **类骨架**：与 EV 共用 `MicroalgaePhotobioreactor` 类，构造 `(int id,int tier)`、注册名 4 段 `gtnhbiotech.machine.microalgae.<tier>`；`getRecipeMap()=photobioreactorRecipes`；`getTickPeriod()=100`（0.2 Hz 重活，对齐 framework 分频）。
 - **差异**：并行槽位随 tier 放大（吞吐 ≤ 同 tier 原版 2×，待测 TPS）；热惯性参数与光周期按 tier 缩放（待测）；余热→蒸汽回供量随 tier（待测）。
 - **接口**：`IBioMachine`/`IEnvState` 同 EV；仍不挂 `IBudgetSink`（k=1）。
 - **硬条件断言（审查 §18 / TC-DEPTH-01-A 联动）**：断 CO₂/氨气即无法产 biomass、外购替代明显更贵/不可行——IV 档同样成立，否则打回。
@@ -157,7 +158,7 @@ onPostTick(base, aTick):
 
 ## 10. 给编译岗的落地顺序
 1. 先建 `BioTechMTEIDs` 三常量、`BioTechRecipeMaps` 三类别 + 唯一 key、fake recipe loader；
-2. 落地 `MTEmetallophagearray.ev` 一台（骨架+hatch+分频+状态机+一组股配方），跑通 TC-P1-01/P1-02 骨架项；
+2. 落地 `MetallophageArray` 一台（单机骨架+I/O+分频+状态机+一组股配方），跑通 TC-P1-01/P1-02 骨架项；
 3. 复制到 IV 与微藻反应器，补 `IEnvState` 热惯性与光周期；
 4. 物品/流体注册与替代材料配方最后接；全程远程 CI 构建、产物与版本号留痕。
 
