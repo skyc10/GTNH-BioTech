@@ -1,0 +1,154 @@
+package com.skyc10.gtnhbiotech.machines.mechanism;
+
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.fluids.FluidStack;
+
+import com.skyc10.gtnhbiotech.api.BioTechCheckResult;
+import com.skyc10.gtnhbiotech.api.IBioMachine;
+import com.skyc10.gtnhbiotech.api.IEnvState;
+import com.skyc10.gtnhbiotech.registry.BioTechFluids;
+import com.skyc10.gtnhbiotech.registry.BioTechRecipeMaps;
+import com.skyc10.gtnhbiotech.util.TickPhase;
+
+import gregtech.api.interfaces.ITexture;
+import gregtech.api.interfaces.metatileentity.IMetaTileEntity;
+import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
+import gregtech.api.metatileentity.implementations.MTEBasicMachine;
+import gregtech.api.recipe.RecipeMap;
+
+/** Thermal inertia: heat overshoot faults; waste heat recycles below input. */
+public class ThermalBioreactor extends MTEBasicMachine implements IBioMachine, IEnvState {
+
+    private static final int STATE_RUNNING = 1;
+    private static final int STATE_FAULT = 2;
+    private static final int CONTAMINATION_HALT = 90;
+
+    private int machineState = STATE_RUNNING;
+    private int activity = 100;
+    private int contamination = 0;
+    private int spoiledBuffer = 0;
+    private int heat = 50;
+
+    public ThermalBioreactor(int id, int tier) {
+        super(
+            id,
+            "gtnhbiotech.machine.thermoreaction." + tier,
+            "Thermal-Inertia Bioreactor",
+            tier,
+            1,
+            new String[] { "Thermal inertia with fault state and waste-heat recycle." },
+            2,
+            1);
+    }
+
+    private ThermalBioreactor(String name, byte tier, String[] description, ITexture[][][] textures) {
+        super(name, tier, 1, description, textures, 2, 1);
+    }
+
+    @Override
+    public IMetaTileEntity newMetaEntity(IGregTechTileEntity te) {
+        return new ThermalBioreactor(this.mName, this.mTier, this.mDescriptionArray, this.mTextures);
+    }
+
+    @Override
+    public RecipeMap<?> getRecipeMap() {
+        return BioTechRecipeMaps.thermalReactionRecipes;
+    }
+
+    @Override
+    public String getMachineId() {
+        return "gtnhbiotech.machine.thermoreaction";
+    }
+
+    @Override
+    public int getMachineTier() {
+        return this.mTier;
+    }
+
+    @Override
+    public int getTickPeriod() {
+        return 20;
+    }
+
+    @Override
+    public void onPostTick(IGregTechTileEntity base, long tick) {
+        super.onPostTick(base, tick);
+        if (base == null || !base.isServerSide()) return;
+        int phase = TickPhase
+            .phase20(base.getWorld().provider.dimensionId, base.getXCoord(), base.getYCoord(), base.getZCoord());
+        if (tick % 20 == phase) {
+            decay();
+            markDirty();
+        }
+    }
+
+    @Override
+    public void saveNBTData(NBTTagCompound nbt) {
+        super.saveNBTData(nbt);
+        nbt.setInteger("bioActivity", activity);
+        nbt.setInteger("bioContamination", contamination);
+        nbt.setInteger("bioState", machineState);
+        nbt.setInteger("bioHeat", heat);
+    }
+
+    @Override
+    public void loadNBTData(NBTTagCompound nbt) {
+        super.loadNBTData(nbt);
+        activity = nbt.hasKey("bioActivity", 3) ? nbt.getInteger("bioActivity") : 100;
+        contamination = nbt.hasKey("bioContamination", 3) ? nbt.getInteger("bioContamination") : 0;
+        machineState = nbt.hasKey("bioState", 3) ? nbt.getInteger("bioState") : STATE_RUNNING;
+        heat = nbt.hasKey("bioHeat", 3) ? nbt.getInteger("bioHeat") : 50;
+    }
+
+    @Override
+    public int getActivity() {
+        return activity;
+    }
+
+    @Override
+    public int getContamination() {
+        return contamination;
+    }
+
+    @Override
+    public void decay() {
+        if (machineState != STATE_RUNNING || isFailed()) return;
+        if (activity > 0) activity--;
+        heat = Math.max(0, heat - 1);
+        if (heat == 0) {
+            contamination = Math.min(CONTAMINATION_HALT, contamination + 5);
+            mOutputFluid = new FluidStack(BioTechFluids.spoiledSludge, 50);
+            if (getBaseMetaTileEntity().getStackInSlot(0) != null) getBaseMetaTileEntity().decrStackSize(0, 1);
+        }
+        contamination = Math.min(CONTAMINATION_HALT, contamination + 1);
+        if (contamination >= CONTAMINATION_HALT) spoiledBuffer++;
+    }
+
+    @Override
+    public void purge(byte mode) {
+        if (mode == 2) {
+            contamination = 0;
+            activity = 100;
+            heat = 50;
+        } else {
+            contamination = Math.max(0, contamination - 30);
+            activity = Math.max(0, activity - 10);
+        }
+        spoiledBuffer = 0;
+        machineState = STATE_RUNNING;
+        markDirty();
+    }
+
+    @Override
+    public boolean isFailed() {
+        return machineState == STATE_FAULT || contamination >= CONTAMINATION_HALT;
+    }
+
+    public BioTechCheckResult checkContamination() {
+        if (isFailed()) {
+            machineState = STATE_FAULT;
+            return BioTechCheckResult.fail("CONTAMINATION_HALT");
+        }
+        return BioTechCheckResult.OK;
+    }
+}
