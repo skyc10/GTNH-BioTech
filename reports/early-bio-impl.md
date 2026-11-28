@@ -47,7 +47,7 @@ integration/cropsnh/
 ## 4. 接口映射（framework §4 最小方法集）
 | 机器 | 实现接口 | 方法语义（实现意图） |
 |---|---|---|
-| 种子裂解机 | `IBioMachine`, `ISeedProcessor` | `getMachineId()` 返回注册名；`getMachineTier()`（已落地代码签名，勿写旧的 tier 取值方法名）；`getRecipeMap()=seedCrackingRecipes`；`getTickPeriod()=20`；`readSeed()` 经 `CropsNHUtils.getSeedData(stack,true)`；`computeOutput(ISeedData)` 按三维算产物 |
+| 种子裂解机 | `IBioMachine`, `ISeedProcessor` | `getMachineId()` 返回逻辑 id `gtnhbiotech.machine.<name>`（**非注册名、不受 ASSERT-NAME-03 约束**；审查 1ab48ee3 / compat cad65653 裁定）；构造器注册名另为四段式 `gtnhbiotech.machine.<name>.<tier>`（§3，编译岗须把已落码的 `...tier.<n>` 改为 `...<tier>`）；`getMachineTier()`（已落地代码签名，勿写旧的 tier 取值方法名）；`getRecipeMap()=seedCrackingRecipes`；`getTickPeriod()=20`；`readSeed()` 经 `CropsNHUtils.getSeedData(stack,true)`；`computeOutput(ISeedData)` 按三维算产物 |
 | 堆肥发酵仓 | `IBioMachine`, `IEnvState` | `getRecipeMap()=compostRecipes`；`getActivity()/getContamination()/decay()` 见 §7 |
 | 浸种台 | `IBioMachine`, `IBreedingModifier` | `register(IMachineBreedingRequirement)` 注入 bias；只改概率分布 |
 | 育种加速舱 | `IBioMachine`, `IBreedingModifier` | 同上 + 保底四约束（§6.2）；`getTickPeriod()=20` |
