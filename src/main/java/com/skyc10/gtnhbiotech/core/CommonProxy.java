@@ -17,8 +17,7 @@ public class CommonProxy {
             BioTechItems.init();
         } catch (LinkageError e) {
             // Smoke-test server has no GT5U/CropsNH runtime classes; skip MTE registration there.
-            GTNHBioTech.LOG.warn(
-                "GT5U/CropsNH classes unavailable at runtime; skipping MTE registration", e);
+            GTNHBioTech.LOG.warn("GT5U/CropsNH classes unavailable at runtime; skipping MTE registration", e);
         }
     }
 
