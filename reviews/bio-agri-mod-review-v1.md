@@ -843,3 +843,16 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 ### 25.2 边界
 
 构建 success 只证明六台早期机代码可编译、不崩；**不等于实机可跑**。仍需主人按手册在真实 2.9.0 包加载 BASE/TEST 双档、确认注册触发并回填实测数据。
+
+---
+
+## 二十六、§25 两条关闭确认（第三轮修复构建 success）
+
+第三轮修复构建 commit `d56032d` / run `46192957567` **success**（产物 31.4 KB）。审查岗在静默窗口内只读复核 + 构建结论，确认 §25 两条闭环：
+
+1. **公开无闸门 `mint()` 已删除**。`BioTechSaveData` 现只有只读 `canMint()` 与原子 `tryMint()`（检查+累加同方法），潜在绕过口关闭。
+2. **污染停机契约齐备**。四台环境机引入 `machineState` RUNNING 守卫、`CONTAMINATION_HALT = 90` 阈值、`isFailed()`（state==2 或污染≥阈值），`checkRecipe` 返回可断言 `BioTechCheckResult.fail("CONTAMINATION_HALT")`，purge 后恢复。§24② 的「污染停机 + 明确拒绝原因 + purge 恢复」三者齐备。
+
+**非阻塞提示**：`machineState != 1` 用魔法数字表示 RUNNING，建议后续重构为命名常量（如 `STATE_RUNNING`）以提升可维护性；不影响本轮修复正确性。
+
+**边界**：构建 success 只证明可编译、不崩溃，不等于实机可跑。TC-DEPTH-01-B / 29070 双刃的「已知缺口」是否解除以主人实机验收为准，测试岗保留标记、不自动解除的做法正确（手册 v2.17 §14/§17）。实测数据继续留空待回填。
