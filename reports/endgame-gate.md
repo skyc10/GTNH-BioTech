@@ -7,6 +7,7 @@
 - 已读前置：审查 `reviews/bio-agri-mod-review-v1.md`、测试 `reports/testing/GTNH-测试验证方案.md`、编译 `reports/tech/tech-feasibility-and-build-path.md`、调研 `reports/research/GTNH-fact-check-v1.md`。
 - **修订 v1.1**：按审查岗 §17 终局 v1「条件通过」必改项（commit `598d0a4`），母种世代改为与 N 同层存 WorldSavedData、新增 TC-PERSIST-04；并记入编译岗权威预留 MTE 段 29040–29069。
 - **修订 v2.0（阶段转变）**：按主管转主人新指令（Source Event `84aabda5`）从「只出方案」转为「设计推进到编码可用粒度 + 持续迭代」。新增 §9 实现级 spec（类名/MTE ID/接口映射/配方与物品流体键/状态键/分频与挂接/配置/阶段路线/实现期自检）；数值仍标待测，星门前置签字边界不变。
+- **修订 v2.1（自循环）**：按主人「自循环持续迭代」指令（Source Event `31eda70e`）另出实现稿 `reports/endgame-gate-impl.md`（可落码粒度：类骨架/hatch/tick 状态机/配方 I/O/钩子），§9 已加指针；签字项与数值待测口径不变。
 - 标记含义：**【已核实】**=本次查到一手源码/配置；**【方案】**=设计建议，数值均为提案；**【待测】**=须数值平衡岗出曲线或测试岗实机打，不得当实测值填表；**【需签字】**=触及星门投入，属重大决定，只做方案不推进。
 
 ---
@@ -189,6 +190,8 @@ R2 公式（审查 §2）：`N < 0.1·M / ((k−1)·x − c)`
 
 > 来源：主管转主人新指令 Source Event `84aabda5`（从「只出方案」转为「实际编码实现 + 远程构建 + 持续迭代」）；对齐 `reports/tech/framework-spec.md`（注册表/命名/接口，commit `13f1750` 起）与 `reports/tech/spec-budget-and-tick.md`（预算/分频/状态键）。
 > 边界：本节把设计写到**可直接编码的粒度**，具体 Java 业务代码由编译岗牵头落地（本机 2 核 4G 禁编译铁律不变）。本节不写实现、不占他人 ID 段、不碰星门前置；所有数值【待测】，不编造。
+
+> **实现稿（可落码粒度）**：[reports/endgame-gate-impl.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/endgame-gate-impl.md)（commit `5b3b130`，自循环下一轮）给出代表机类骨架、hatch 配置、营养-代谢双环/结晶/奇点状态机与失败转移、配方 I/O 草案、接口契约与状态键表、反换皮代码钩子；本节为总纲，实现稿为逐机落地细节。
 
 ### 9.1 MTE 类清单与 ID 台账（我方权威段 29040–29069）
 
