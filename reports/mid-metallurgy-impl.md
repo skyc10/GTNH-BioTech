@@ -90,6 +90,17 @@ onPostTick(base, aTick):
 - 活性/杂菌更新：`decay()` 1 Hz；参数（活性增速、杂菌增速、purge 效率、污染阈值）**待测**，交数值挂 spec 卡、测试实测；编译岗只留参数槽，不填值。
 - 状态机：`IDLE → CHECKING → RUNNING → (YIELD | FAULT_CONTAMINATION | FAULT_ACID) → IDLE`，失败态在机器 UI 可读原因。
 
+- 活性/杂菌更新：`decay()` 1 Hz；参数（活性增速、杂菌增速、purge 效率、污染阈值）**待测**，交数值挂 spec 卡、测试实测；编译岗只留参数槽，不填值。
+- 状态机：`IDLE → CHECKING → RUNNING → (YIELD | FAULT_CONTAMINATION | FAULT_ACID) → IDLE`，失败态在机器 UI 可读原因。
+
+### 6.1 污染停机与 purge 恢复（对齐审查 §24 发现②，落码必做）
+> 审查 §24② 指出：已落地代码 `decay()` 每 20 tick 无条件 `activity--/contamination++`，无 purge 入口，机器必然走到活性 0/污染 100 且无法恢复——使 R4「可读污染停机失败态 + purge 重启」与反换皮「双刃」决策落不了地。我方机器落码时**必须**按下述契约实现，不得照抄无条件衰减：
+
+1. **decay 仅在 RUNNING 态推进**：`onPostTick` 的 1 Hz 重活里，`decay()` 只在 `state==RUNNING` 时更新活性/杂菌；IDLE / FAULT / PURGE 态不衰减，避免闲置或故障时无谓累积到死锁。
+2. **FAULT_CONTAMINATION 为可读停机态**：`contamination >= CONTAM_LIMIT` 时转 `FAULT_CONTAMINATION` 停机，`checkRecipe` 在故障态返回明确可断言的 `BioTechCheckResult`（如 `CONTAMINATION_HALT`），在机器 UI 写明原因与恢复方法，不静默吞料、不硬崩。
+3. **purge 为显式恢复入口（双刃）**：提供独立 purge 操作/配方（消耗清洁培养基/冷却水），效果为**降杂菌同时降活性**——这是 R4 要求的真实权衡（净化快但损失速度增益）。purge 成功后 `FAULT_CONTAMINATION → IDLE`，可重新开机；参数（purge 效率、活性损失量、培养基消耗）**待测**。
+4. **活性下限不锁死**：活性可因 purge/长期低活性降到 0，但 0 只意味着速度增益归零（不产出崩溃），仍可通过正常配方/供给层逐步恢复；不得出现「活性 0 且无法恢复」的不可逆死锁。
+5. **测试联动**：TC-DEPTH-01-B / 29070 双刃验收在「污染停机 + 明确拒绝原因 + purge 恢复」三者齐备前不得判通过（审查 §24②、测试岗手册 §13）。
 ## 7. 微藻反应器 — 实现级设计（MTEmicroalgaereactor）
 - 类骨架同 §5.1，`getRecipeMap()=photobioreactorRecipes`，`getTickPeriod()=20`。
 - hatch：能量输入、输入 hatch（CO₂/氨气/废酸，来自噬金属阵列与酶解线；营养液）、输入 bus（藻种，批次消耗）、输出 bus（生物基物品）、输出 hatch（如需）。
