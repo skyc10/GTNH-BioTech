@@ -1,10 +1,12 @@
 package com.skyc10.gtnhbiotech.machines.mechanism;
 
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.fluids.FluidStack;
 
 import com.skyc10.gtnhbiotech.api.BioTechCheckResult;
 import com.skyc10.gtnhbiotech.api.IBioMachine;
 import com.skyc10.gtnhbiotech.api.IEnvState;
+import com.skyc10.gtnhbiotech.registry.BioTechFluids;
 import com.skyc10.gtnhbiotech.registry.BioTechRecipeMaps;
 import com.skyc10.gtnhbiotech.util.TickPhase;
 
@@ -110,7 +112,10 @@ public class ActiveFermentationTower extends MTEBasicMachine implements IBioMach
         if (machineState != STATE_RUNNING || isFailed()) return;
         if (activity > 0) activity--;
         contamination = Math.min(CONTAMINATION_HALT, contamination + 1);
-        if (contamination >= CONTAMINATION_HALT) spoiledBuffer++;
+        if (contamination >= CONTAMINATION_HALT) {
+            spoiledBuffer++;
+            mOutputFluid = new FluidStack(BioTechFluids.spoiledSludge, 100);
+        }
     }
 
     @Override

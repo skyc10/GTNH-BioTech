@@ -1,10 +1,12 @@
 package com.skyc10.gtnhbiotech.machines.mechanism;
 
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.fluids.FluidStack;
 
 import com.skyc10.gtnhbiotech.api.BioTechCheckResult;
 import com.skyc10.gtnhbiotech.api.IBioMachine;
 import com.skyc10.gtnhbiotech.api.IEnvState;
+import com.skyc10.gtnhbiotech.registry.BioTechFluids;
 import com.skyc10.gtnhbiotech.util.TickPhase;
 
 import gregtech.api.interfaces.ITexture;
@@ -24,6 +26,8 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
     private int activity = 100;
     private int contamination = 0;
     private int spoiledBuffer = 0;
+    private int freshness = 0;
+    private static final int FRESHNESS_LIMIT = 100;
 
     public BackpressureBuffer(int id, int tier) {
         super(
@@ -108,6 +112,12 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
     public void decay() {
         if (machineState != STATE_RUNNING || isFailed()) return;
         if (activity > 0) activity--;
+        freshness++;
+        if (freshness >= FRESHNESS_LIMIT) {
+            mOutputFluid = new FluidStack(BioTechFluids.spoiledSludge, 100);
+            freshness = 0;
+            contamination = Math.min(CONTAMINATION_HALT, contamination + 10);
+        }
         contamination = Math.min(CONTAMINATION_HALT, contamination + 1);
         if (contamination >= CONTAMINATION_HALT) spoiledBuffer++;
     }
@@ -122,6 +132,7 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
             activity = Math.max(0, activity - 10);
         }
         spoiledBuffer = 0;
+        freshness = 0;
         machineState = STATE_RUNNING;
         markDirty();
     }
