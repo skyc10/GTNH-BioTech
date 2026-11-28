@@ -912,3 +912,16 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 2. **§28.2 反换皮缺口：部分关闭，未全关**。已落码：`gtnhbiotech.fluid.sludge.spoiled` 流体注册；发酵塔 FAULT 态真实写淤泥流体栈、缓冲仓 `freshness` 计时到期真实转淤泥 + purge 清淤（不再是单纯 int 计数器），29070 核心锚点已落、可进实机验收排队。仍未落码：缓冲仓占用阈值红石背压、输出堵塞按 `bioPriority` 改道、FAULT 态从输入侧真实扣料（物料守恒）——按机制岗 §10.11 清单下轮补。29074 完整判据（转淤渣 + 背压红石 + 改道 + purge 四项齐备）未全齐前，该机换皮不判通过。
 
 **边界**：构建 success 只证明可编译、不崩。TC-DEPTH-01-B / 29070 双刃继续「已知缺口」，最终解除以主人按手册实机验收为准，不因构建成功自动通过。
+
+---
+
+## 二十八·补2 §28 两条阻塞项代码层面全部闭环（第八轮 build success）
+
+第八轮构建 commit `3036f73` / run `46197970772` **success**。审查岗只读复核确认 §10.11 清单剩余机制玩法已真正落码：
+
+- **缓冲仓（29074）**：`import gregtech.api.interfaces.tileentity.IRedstoneEmitter`；占用 `≥ BACKPRESSURE_LIMIT(60)` 时 `setOutputRedstoneSignal(UNKNOWN, 15)` 发红石背压；`bioPriority` 在输出堵塞时改道（淤泥脉冲量 1 级 100 / 2 级 50 / 3 级 20，不再卡死）；`freshness ≥ FRESHNESS_LIMIT(100)` 到期真实转 `spoiledSludge` 流体栈；purge 清淤。
+- **发酵塔（29070）**：FAULT 态真实写 `spoiledSludge` 流体栈，并通过 `getBaseMetaTileEntity().decrStackSize(0, 1)` 从输入槽真实扣料，实现物料守恒（不再是单纯 `spoiledBuffer++`）。
+
+**判定**：§28.2 反换皮缺口在**代码层面完全关闭**；§28.3 命名缺陷已在第七轮关闭。审查 §28 两条阻塞项均闭环。
+
+**边界不变**：构建 success 仅证明可编译、不崩，不等于实机可跑。TC-DEPTH-01-B / 29070 双刃的最终通过仍以主人按手册实机验收为准，标记不因构建成功自动解除。
