@@ -173,3 +173,20 @@ GTNH 内部可借鉴：Forestry + **Gendustry**（Industrial Apiary / Mutator / 
 7. **`MTECropBreeder` / `CropBreederBackend` 是否可被附属继承/覆写** —— 需编译岗按可见性确认（api 包正式开放已确认）。
 
 > 本文件为调研岗初版，按铁律未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到 skyc10/GTNH-BioTech。
+
+
+## 六·补2、BioVat 液位偏离的解析曲线（自循环第 2 轮）
+
+按 2.9.0 锁定版 `MTEBioVat.calcMod()` 化简：`calcMod(x) = clamp(1, ceil((1−(2p−1)²)·z), z)`，其中 `p = 液位/输出仓容量`、`z = bioVatMaxParallelBonus = 1000`；`getExpectedMultiplier()` 再加 1。容量 C 在化简中约掉，故曲线与输出仓大小无关。
+
+| 液位 p | 预期倍率 |
+|---|---|
+| 50% | 1001x |
+| 49% | 1001x |
+| 48.5% | 1001x |
+| 48.4% | 1000x |
+| 48% | 1000x |
+| 45% | 991x |
+| 40% | 961x |
+
+即**偏离约 1.58% 以内因 `ceil` 仍吃满 1001x**（阈值 `|p−0.5| ≥ sqrt(1−999/1000)/2 ≈ 0.0158`）。测试岗 TC-COMP-02 若测 1% 偏离，预期看不出差异，不能据此判定"液位不敏感"。此为公式解析，仍受输入流体量 `min` 限制且整数取整有边界效应，实测为准。
