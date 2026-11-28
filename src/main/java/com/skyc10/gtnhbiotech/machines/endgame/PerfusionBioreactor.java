@@ -88,13 +88,9 @@ public class PerfusionBioreactor extends MTEBasicMachine implements IBioMachine,
         int phase = TickPhase
             .phase20(base.getWorld().provider.dimensionId, base.getXCoord(), base.getYCoord(), base.getZCoord());
         if (tick % 20 == phase) {
-            int signal = getBaseMetaTileEntity().getWorld().getRedstonePowerFromNeighbours(
-                getBaseMetaTileEntity().getXCoord(), (int) getBaseMetaTileEntity().getYCoord(),
-                getBaseMetaTileEntity().getZCoord());
-            if (signal > 0) {
-                setFlowRate(10 + signal);
-                setWasteRatio(Math.min(50, signal * 3));
-            }
+            // Player/config world entry: authoritative balance.perfusion.* keys.
+            setFlowRate(com.skyc10.gtnhbiotech.core.BioTechConfig.perfusionFlowRate);
+            setWasteRatio(com.skyc10.gtnhbiotech.core.BioTechConfig.perfusionWasteRatio);
             decay();
             markDirty();
         }

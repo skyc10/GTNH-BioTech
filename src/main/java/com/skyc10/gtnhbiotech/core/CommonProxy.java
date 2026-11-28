@@ -13,6 +13,7 @@ public class CommonProxy {
 
     public void preInit(FMLPreInitializationEvent event) {
         GTNHBioTech.LOG.info("GTNH BioTech preInit version " + Tags.VERSION);
+        BioTechConfig.init(event);
         com.skyc10.gtnhbiotech.registry.BioTechFluids.init();
         try {
             BioTechItems.init();
