@@ -25,6 +25,7 @@ public class CompostFermenter extends MTEBasicMachine implements IBioMachine, IE
     private static final int STATE_FAULT = 2;
 
     private int machineState = STATE_RUNNING;
+    private int lastPurgeMode = 0;
     private int activity = 100;
     private int contamination = 0;
     private int targetActivity = 100;
@@ -79,6 +80,11 @@ public class CompostFermenter extends MTEBasicMachine implements IBioMachine, IE
         int phase = TickPhase
             .phase20(base.getWorld().provider.dimensionId, base.getXCoord(), base.getYCoord(), base.getZCoord());
         if (tick % 20 == phase) {
+            int requestedPurge = com.skyc10.gtnhbiotech.core.BioTechConfig.purgeMode;
+            if (requestedPurge > 0 && requestedPurge != lastPurgeMode) {
+                purge((byte) requestedPurge);
+                lastPurgeMode = requestedPurge;
+            }
             decay();
             markDirty();
         }

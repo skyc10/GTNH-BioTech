@@ -26,6 +26,7 @@ public class PerfusionBioreactor extends MTEBasicMachine implements IBioMachine,
     private static final int CONTAMINATION_HALT = 90;
 
     private int machineState = STATE_RUNNING;
+    private int lastPurgeMode = 0;
     private int activity = 100;
     private int contamination = 0;
     private int nutrient = 100;
@@ -91,6 +92,11 @@ public class PerfusionBioreactor extends MTEBasicMachine implements IBioMachine,
             // Player/config world entry: authoritative balance.perfusion.* keys.
             setFlowRate(com.skyc10.gtnhbiotech.core.BioTechConfig.perfusionFlowRate);
             setWasteRatio(com.skyc10.gtnhbiotech.core.BioTechConfig.perfusionWasteRatio);
+            int requestedPurge = com.skyc10.gtnhbiotech.core.BioTechConfig.purgeMode;
+            if (requestedPurge > 0 && requestedPurge != lastPurgeMode) {
+                purge((byte) requestedPurge);
+                lastPurgeMode = requestedPurge;
+            }
             decay();
             markDirty();
         }
