@@ -35,6 +35,17 @@
 | 46190666964 | 86b2fdc | failure | Spotless 单行调用被误换行 |
 | **46190932777** | **077a666** | **success** | 加软依赖守卫 + 格式修正 |
 
+## 第二轮构建（早期六机 + 原子 tryMint + 污染停机/purge）
+
+| 项 | 值 |
+|---|---|
+| 提交 | `0c155c9`（main） |
+| Run ID | `46192396270` |
+| 状态 | `success` |
+| 产物 | `gtnhbiotech-0c155c9-main+0c155c92a4-dirty.jar`（30787 B）、-dev（30227 B）、-sources（19891 B） |
+
+该轮修复：Spotless 对长变量名的 `RecipeMapBuilder` 链断开规则；此前一轮因并发 push 被 cancel，已 rerun 该提交并成功。
+
 ## 边界声明
 
 **jar 构建成功 ≠ 实机可跑**。最终验证以主人在 GTNH 2.9.0 存档中按 `reports/testing/实机测试操作手册.md` 回填的数据为准。本机全程未编译、未 PR、未改分支、未装依赖。
