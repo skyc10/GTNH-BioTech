@@ -225,7 +225,7 @@
 
 \* 仅当发酵塔参与倍率闸门时实现 `IBudgetSink`；基础发酵不消耗全服预算则省略，标「待测/由编译岗按是否挂闸门定」。
 
-> **已落码名称对齐（第六轮 commit `3ccffa4`）**：29070/29074 代表机已落码，权威 `getMachineId()` 为 `gtnhbiotech.machine.fermentationtower` / `gtnhbiotech.machine.backpressurebuffer`（本稿已由 `activetower`/`backpressuresilo` 订正为此）；构造器名为四段式 `gtnhbiotech.machine.<name>.tier.<tier>`。**待兼容/审查核**：该四段式构造器名与 `getMachineId()` 两段式，可能均不匹配 compat ASSERT-NAME-03 正则 `^gtnhbiotech\.machine\.[a-z0-9_]+\.[a-z0-9_]+$`（该正则要求恰好三段 `machine.<name>.<tier>`）；此为静态命名口径观察，由兼容/审查岗裁定，机制岗不自行定注册格式。功能契约（接口/RUNNING 守卫/CONTAMINATION_HALT/purge/配方 key）经只读核对与 §10.3 一致。
+> **已落码名称对齐（第六轮 commit `3ccffa4`）**：29070/29074 代表机已落码，权威 `getMachineId()` 为 `gtnhbiotech.machine.fermentationtower` / `gtnhbiotech.machine.backpressurebuffer`（本稿已由 `activetower`/`backpressuresilo` 订正为此）。**命名口径已裁定**（审查 1ab48ee3 / compat v2.9 `29abe15`）：权威注册名 = framework-spec §3.2 的**四段式** `gtnhbiotech.machine.<name>.<tier>`（本稿注册名即此式）；当前落码构造器名 `...tier.<n>` 为五段式属**待修缺陷**，编译岗下轮统一改四段；`getMachineId()` 两段式是逻辑 id、另立规则，不受 ASSERT-NAME-03 约束。ASSERT-NAME-03 只核构造器注册名、正则保持四段不放宽。功能契约（接口/RUNNING 守卫/CONTAMINATION_HALT/purge/配方 key）经只读核对与 §10.3 一致。
 
 **接口方法落位**（契约按 framework-spec §4，本节给每机具体语义）：
 - `IBioMachine`：`getMachineId()` 返回上表注册名；**`getMachineTier()`**（注意：已落地代码签名是 `getMachineTier()`，不是 `getTier()`——写错会编译失败）返回该机 tier；`getRecipeMap()` 返回上表类别（缓冲仓返回 null）；`getTickPeriod()` 返回 20（1 Hz，缓冲仓新鲜度也按 20）。
@@ -362,11 +362,31 @@
 
 > 已落码 `BioTechRecipeMaps` 配方 key 权威式为 `gtnhbiotech.recipes.<name>`（见 §10.4），与本节 config 键分属两类，勿混。数值岗若后续新增/调整权威键，本表随其更新，机制稿不自行命名、不填实测值。
 
+### 10.11 机制专属玩法落码缺口·关闭清单（第六轮审查阻塞项）
+
+> 第六轮静态审查（审查报告 §28）判定：代表机的**通用污染状态机**（STATE_RUNNING/FAULT、CONTAMINATION_HALT=90、RUNNING 守卫、可断言拒绝、purge）已落码通过；但**机制专属玩法未落**——`spoiledBuffer` 全仓仅 int 计数器，无「物品/流体真实转 `gtnhbiotech.fluid.sludge.spoiled`」、缓冲仓无新鲜度计时/背压信号/改道。当前实质是「又一个污染停机机」，反换皮不通过、TC-DEPTH-01-B 保持「已知缺口」。本节把 §2/§5/§10.3 已写明的专属逻辑收拢成**逐方法落码清单**，供编译岗补齐，非新设计：
+
+**① 29070 发酵塔 — 淤泥真实产出（当前仅计数器，须补真实流体栈）**
+- [ ] `checkRecipe` 在 FAULT_CONTAMINATION 态：除返回 `BioTechCheckResult.fail("CONTAMINATION_HALT")` 外，**向输出流体总线写入真实 `gtnhbiotech.fluid.sludge.spoiled` 流体栈**（量 `q_sludge`（待测）），非仅 `spoiledBuffer++`。
+- [ ] 从配方输入侧**真实扣除**对应基质/培养基（污染批次料转成淤泥，物料守恒），非凭空产 sludge。
+- [ ] HUD/红石暴露 `bioActivity`/`bioContamination` 与拒绝原因（已在码，保留）。
+
+**② 29074 背压缓冲仓 — 新鲜度/背压/改道（当前完全未落，须补三套逻辑）**
+- [ ] **新鲜度计时**：每输入格维护 `bioFreshness[]`（§10.2 已预留 NBT 键）；每 1 Hz tick 按 `f(A, C of 上游 29070)`（联动活性/杂菌，速率待测）递减。
+- [ ] **真实转淤渣**：某格 `bioFreshness ≤ 0` → **移除该格生物货物品**、`gtnhbiotech.fluid.sludge.spoiled` 写入排渣/输出流体口（真实物品→流体转换，非降速、非计数器）。
+- [ ] **背压信号**：内部占用 ≥ `occupancyLimit`（待测；`balance.logistics.*` 若给键则用权威键）→ 输出红石信号、上游节流；占用回落阈值以下撤销信号。
+- [ ] **改道**：输出口堵塞 → 按 `bioPriority`（§10.2 已预留）将货转次路输出，不整线卡死。
+- [ ] **purge 清淤**：排渣口/purge 配方（`gtnhbiotech.recipes.bufferpurge`）清除 `bioFreshness[]` 到期物与已积淤渣、恢复缓冲可用。
+
+**③ 断言对齐（TC-DEPTH-01-B，§9.1）**：上述真实转换 + 联动活性 + purge 可清三条件在实机成立才判通过；纯计数器/注释不计。补码后由测试岗按手册回填判定，机制岗不提前判通过。
+
+> 参数（q_sludge、f 速率、occupancyLimit）仍标待测、取 `balance.logistics.*` 权威键不另造；本节只收拢落码点，不改玩法设计，与 §10.3/§10.9 同源。
+
 ---
 
 ## 11. 来源索引
 
-- 审查岗：[reviews/bio-agri-mod-review-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reviews/bio-agri-mod-review-v1.md) — §4/R4（跨游戏机制换皮判定）、§6.1（spec 卡八项）、§6.2/§8.1–8.3（G/GI、深度下限）、§6.4/§9（种子经济与废料回收）、§13.3–13.4（M 基准）、§14.2（新岗强制口径）、§17–§18（三份主题 v1 判定：机制 v1 条件通过 + TC-DEPTH-01 硬条件）。commit `e5ccfe8a` / §18 `525d1139`、§18·补 `9fe2c02`。
+- 审查岗：[reviews/bio-agri-mod-review-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reviews/bio-agri-mod-review-v1.md) — §4/R4（跨游戏机制换皮判定）、§6.1（spec 卡八项）、§6.2/§8.1–8.3（G/GI、深度下限）、§6.4/§9（种子经济与废料回收）、§13.3–13.4（M 基准）、§14.2（新岗强制口径）、§17–§18（三份主题 v1 判定：机制 v1 条件通过 + TC-DEPTH-01 硬条件）、§28（第六轮机制两机静态审查：通用状态机通过、机制专属玩法未落=阻塞项，见 §10.11）。commit `e5ccfe8a` / §18 `525d1139`、§18·补 `9fe2c02`。
 - 调研岗：[reports/research/GTNH-fact-check-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/research/GTNH-fact-check-v1.md) — §四（跨游戏机制落地先例评估）、§5.1（M 基准与闸门）。commit `e864ffa`。
 - 测试岗：[reports/testing/GTNH-测试验证方案.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/testing/GTNH-测试验证方案.md) — §4/§6/§9/§15（GI、深度下限、AE2 表述纠正、育种三档、M 基准）、§20/§22（TC-DEPTH-01 可判定断言、TC-GATE-SUPPLY 网络级）。commit `5d64428` / §20 `12abe59`、§22 `335722f`。
 - 编译岗：[framework-spec.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/tech/framework-spec.md)（命名/注册/接口；§3.1 ID 台账 `13f1750`/`6b81e4d`、§3.2 流体命名 `afff269`/`f0dfd3b`、§99 签名 `bb3a3f0`）、[spec-budget-and-tick.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/tech/spec-budget-and-tick.md)（N 作用域、cap、分频、catalystLedger 网络账本）。
