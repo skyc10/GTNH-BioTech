@@ -23,10 +23,12 @@ public final class BioTechItems {
         if (initialized) return;
         initialized = true;
 
-        bioOil = new Item().setUnlocalizedName("gtnhbiotech.biooil").setCreativeTab(CreativeTabs.tabMaterials);
+        bioOil = new Item().setUnlocalizedName("gtnhbiotech.biooil")
+            .setCreativeTab(CreativeTabs.tabMaterials);
         GameRegistry.registerItem(bioOil, "gtnhbiotech.biooil");
 
-        bioProtein = new Item().setUnlocalizedName("gtnhbiotech.bioprotein").setCreativeTab(CreativeTabs.tabMaterials);
+        bioProtein = new Item().setUnlocalizedName("gtnhbiotech.bioprotein")
+            .setCreativeTab(CreativeTabs.tabMaterials);
         GameRegistry.registerItem(bioProtein, "gtnhbiotech.bioprotein");
 
         // Constructing an MTE with an id registers it with GregTech (framework-spec 3.1).

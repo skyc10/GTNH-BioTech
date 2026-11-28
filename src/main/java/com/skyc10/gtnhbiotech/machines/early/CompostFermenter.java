@@ -64,8 +64,8 @@ public class CompostFermenter extends MTEBasicMachine implements IBioMachine, IE
     public void onPostTick(IGregTechTileEntity base, long tick) {
         super.onPostTick(base, tick);
         if (base == null || !base.isServerSide()) return;
-        int phase = TickPhase.phase20(
-            base.getWorld().provider.dimensionId, base.getXCoord(), base.getYCoord(), base.getZCoord());
+        int phase = TickPhase
+            .phase20(base.getWorld().provider.dimensionId, base.getXCoord(), base.getYCoord(), base.getZCoord());
         if (tick % 20 == phase) {
             decay();
             markDirty();

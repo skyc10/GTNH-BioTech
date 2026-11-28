@@ -12,8 +12,7 @@ public final class BioTechRecipeMaps {
         .maxIO(2, 1, 0, 0)
         .build();
 
-    public static final RecipeMap<RecipeMapBackend> compostRecipes = RecipeMapBuilder
-        .of("gtnhbiotech.recipes.compost")
+    public static final RecipeMap<RecipeMapBackend> compostRecipes = RecipeMapBuilder.of("gtnhbiotech.recipes.compost")
         .maxIO(2, 1, 1, 0)
         .build();
 
