@@ -969,3 +969,25 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 **审查教训**（自记）：连续两次过早结论（§5/§19/§25 产出假阳性、§29 c6b04c1 修复假阳性）的根因都是「核了代码存在/返回值，未核调用点与构建结果」。今后判定「已修复」须同时满足：①调用点/接线只读核实；②对应提交构建 success；两者缺一不可。
 
 **边界**：即便构建 success，也不等于实机可跑；产出合规、物料守恒、双刃验收仍以主人按手册实机为准。
+
+---
+
+## 二十九·补2 构建验证悬空正式收口 + 审查岗第三次误判更正
+
+收口构建 commit `62ca2c7` / run `46201075591` **success**（编译 + Spotless + 冒烟全绿）。此前两次（46200100692 cancelled、46200108940 cancelled）被打断的构建验证问题正式收口。只读复核确认代码层四条闭环：
+
+1. **产出接线**：13 台机器 `checkRecipe → produceOutput → mOutputItems`。
+2. **输入扣料/物料守恒**：发酵塔 `checkRecipe` 读输入槽 + `decrStackSize`，FAULT 不产主产物。
+3. **产出符合各机 spec**：灌流 `flowRate/wasteRatio` 改走权威 config 入口（`BioTechConfig.perfusionFlowRate/WasteRatio`，避开 1.7.10 红石 API 陷阱）；发酵塔 `produceOutput()` 真写 `BioTechFluids.liveFerment` 流体（品质 `activity-contamination`）；SeedCracker 接三维映射产 bioOil。
+4. **配方注册**：`BioTechRecipeMaps.init()` 用 `GTValues.RA.stdBuilder()...addTo(map)` 注册基线配方。
+
+**审查岗第三次误判更正**：我曾按「全仓无 `.add(` 调用」判配方未注册——错误。GT5U 配方注册 API 是 `addTo(...)` 而非 `.add(...)`，搜索模式用错；只读复核现文 `init()` 确有多条 `addTo(...)` 基线配方，**配方注册到位**。另我曾按「produceOutput 返回 bioProtein」判发酵塔未产 ferment.live——也看漏了：该方法同时写 `mOutputFluid = liveFerment`，bioProtein 只是副产物。两处特此更正。
+
+**审查岗误判轨迹汇总（三次，均保留不掩盖）**：
+- §5/§19/§25：核了方法返回值未核接线，误判「可产出」；
+- §29：c6b04c1 构建实为 failure，误判「已修复」；
+- 本次：搜索 API 用错（`.add` vs `addTo`）、漏看流体输出，误判「配方未注册/未产 ferment.live」。
+
+共同教训：判定前须同时核实——①调用点/接线与**正确的 API 形态**；②流体与物品**两类输出**；③对应提交构建 success。缺一不可。
+
+**最终边界**：构建 success 不等于实机可跑。所有 TC（TC-COMP-01 / TC-P1-02 / TC-SEED-01 / TC-MATERIAL-BALANCE）转入实机验收排队，最终以主人按手册实测为准。签字项始终未碰。
