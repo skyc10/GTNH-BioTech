@@ -10,10 +10,10 @@ import com.skyc10.gtnhbiotech.machines.early.CompostFermenter;
 import com.skyc10.gtnhbiotech.machines.early.EnzymeRefinery;
 import com.skyc10.gtnhbiotech.machines.early.SeedCracker;
 import com.skyc10.gtnhbiotech.machines.early.SeedSoaker;
-import com.skyc10.gtnhbiotech.machines.mid.MetallophageArray;
-import com.skyc10.gtnhbiotech.machines.mid.MicroalgaePhotobioreactor;
 import com.skyc10.gtnhbiotech.machines.mechanism.ActiveFermentationTower;
 import com.skyc10.gtnhbiotech.machines.mechanism.BackpressureBuffer;
+import com.skyc10.gtnhbiotech.machines.mid.MetallophageArray;
+import com.skyc10.gtnhbiotech.machines.mid.MicroalgaePhotobioreactor;
 
 import cpw.mods.fml.common.registry.GameRegistry;
 
