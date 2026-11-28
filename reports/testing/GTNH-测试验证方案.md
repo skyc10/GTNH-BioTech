@@ -210,7 +210,7 @@ GI = 0.30*(Steps/S0) + 0.30*(Wait/W0) + 0.25*(Rep/R0) + 0.15*(Attention/A0)
 
 ## 9. v0.4 追加：与审查岗标尺收敛（2026-11-29）
 
-来源：审查岗 [reviews/bio-agri-mod-review-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reviews/bio-agri-mod-review-v1.md) §6.2–6.5、§8.1–8.5（commit 96342c9（含 §8 G/GI 收敛、§9 种子供给链、§10 硬规则 B 绕过路径））。本岗采纳以下补丁；§6 主体保留，**冲突处以本节为准**。
+来源：审查岗 [reviews/bio-agri-mod-review-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reviews/bio-agri-mod-review-v1.md) §6.2–6.5、§8.1–8.5（commit 289e13b0（含 §8 G/GI 收敛、§9 种子供给链、§10 硬规则 B 绕过路径））。本岗采纳以下补丁；§6 主体保留，**冲突处以本节为准**。
 
 ### 9.1 双指标并行，不二选一
 
@@ -282,7 +282,7 @@ tier / 输入输出 / EU 每 t / 倍率与催化剂生命周期 / tick 频率 / 
 
 ## 11. v0.6 追加：种子供给链与硬规则 B 绕过路径（2026-11-29）
 
-来源：审查岗报告最新版 [reviews/bio-agri-mod-review-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reviews/bio-agri-mod-review-v1.md) commit `96342c9` 的 §9、§10。本岗据此补用例；**放行判定以审查岗为准，本节是对齐落地**。
+来源：审查岗报告最新版 [reviews/bio-agri-mod-review-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reviews/bio-agri-mod-review-v1.md) commit `289e13b0` 的 §9、§10。本岗据此补用例；**放行判定以审查岗为准，本节是对齐落地**。
 
 ### 11.1 种子供给链可持续性（审查岗 §9）
 
