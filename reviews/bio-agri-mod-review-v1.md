@@ -901,3 +901,14 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 ### 28.4 边界
 
 构建 success 只证明可编译；反换皮缺口与命名缺陷均不阻塞本轮构建结论，但必须在后续轮修复。本条 28.2 缺口解除以主人实机验收为准。
+
+---
+
+## 二十八·补 §28 两条修复的构建确认与部分关闭
+
+第七轮构建 commit `3722d97` / run `46196687660` **success**。只读复核 + 构建结论，更新 §28 两条状态：
+
+1. **§28.3 命名缺陷：完全关闭**。全仓机器类构造器注册名统一为 4 段 `gtnhbiotech.machine.<name>.<tier>`，与 framework-spec §3.2 / compat ASSERT-NAME-03（v2.9）一致；`getMachineId()` 两段式保持逻辑 id。NAME-03 缺陷消除，修正前判不通过属预期。
+2. **§28.2 反换皮缺口：部分关闭，未全关**。已落码：`gtnhbiotech.fluid.sludge.spoiled` 流体注册；发酵塔 FAULT 态真实写淤泥流体栈、缓冲仓 `freshness` 计时到期真实转淤泥 + purge 清淤（不再是单纯 int 计数器），29070 核心锚点已落、可进实机验收排队。仍未落码：缓冲仓占用阈值红石背压、输出堵塞按 `bioPriority` 改道、FAULT 态从输入侧真实扣料（物料守恒）——按机制岗 §10.11 清单下轮补。29074 完整判据（转淤渣 + 背压红石 + 改道 + purge 四项齐备）未全齐前，该机换皮不判通过。
+
+**边界**：构建 success 只证明可编译、不崩。TC-DEPTH-01-B / 29070 双刃继续「已知缺口」，最终解除以主人按手册实机验收为准，不因构建成功自动通过。
