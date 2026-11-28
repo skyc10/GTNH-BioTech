@@ -1,9 +1,10 @@
-# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.2）
+# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.3）
 
 - 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」与「自循环」指令（Source Event `84aabda5` / `31eda70e`），把 `reports/endgame-gate.md` v2.0 §9 的实现级 spec 再推进到**编译岗可直接落码的粒度**。本文件只写方案与签名意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
 - 数值纪律：所有 EU/t、耗时、倍率 k、x/c、催化寿命、结晶速率、ρ、完整 M、G/GI 均标「方案目标/待测」，不编造实测值；实测由测试岗手册回填。
 - **修订 v1.2**：按审查 §21 终裁把 §8 账本闸门改为非严格不等式 `Σminted ≤ Σconsumed + S`（净零通过/净正拒绝/严格式降审计告警），对齐拒绝返回 CheckRecipeResult；主报告 v2.3 同步 BioVat 液位解析解旁证。
+- **修订 v1.3（自循环·配置键映射）**：新增 §10.4 配置键权威映射，把灌流/矿化/奇点参数对齐 balance-impl §2.2/§5.3 的 `balance.<域>.<字段>` 权威键（env/thermal/tick/gate/map），杜绝编译岗另造键名；灌流/矿化专有参数 balance §5.3 尚未给键名者保持【待测】留槽。数值与签字口径不变。
 - 来源与基线：`reports/endgame-gate.md` v2.0（三机 spec 卡 + §9）、`reports/tech/framework-spec.md`（包结构/命名/接口最小方法集/ID 台账）、`reports/tech/spec-budget-and-tick.md`（分频/持久化/权威层/motherGeneration/catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6.1/§14.2/§17/§18、`reports/mid-metallurgy-impl.md`（实现稿格式参照）。
 
 ---
@@ -137,6 +138,23 @@ onPostTick(base, aTick):
 2. 落地 `MTMPerfusionBioreactor.luv` 一台（骨架+hatch+双环状态机+一组配方+键表），跑通 TC-P1-01/P1-02 骨架项；这是终局段最具体、不碰星门、可独立验收的代表机；
 3. 复制到 UV 与矿化矩阵，补 `IEnvState` 结晶应力与应力→寿命映射；
 4. 生态奇点（愿景）只登记 ID 与接口骨架、不接星门；全程远程 CI 构建、产物与版本号留痕。
+
+## 10.4 配置键权威映射（编码粒度，对齐 balance-impl §2.2/§5.3）
+
+> 来源：`reports/balance-impl.md` §2.2（Config 键规范 `balance.<域>.<字段>`）、§5.3（终局三机字段槽表）；对齐 early-bio §13.1 的做法。编译岗落 config 时**一律用下表权威键名，不得另造常量**；伪代码参数名仅是实现内局部变量。全部数值【待测】，默认值是方案起点非实测。
+
+| 本稿伪代码参数 | 权威 Config 键（balance-impl） | 落位/语义 |
+|---|---|---|
+| 灌流活性/杂菌、矿化结晶活性、奇点污染 | `balance.env.activity*` / `balance.env.contamination*`（§4.1） | 三机 `IEnvState.decay()` 共用活性/杂菌族，1 Hz 更新 |
+| 热汇热惯性、余热回供 η<1 | `balance.thermal.*`（§4.2） | 仅 Bio-Cryo Sink 29048 |
+| 分频 20/100 | `balance.tick.heavy`=20 / `balance.tick.light`=100 | 三机 `getTickPeriod()` 与 `onPostTick` 分频（§5.3） |
+| EU/t 带宽 `[0.5,2]·V(v)` | `BAND_LO`=0.5 / `BAND_HI`=2.0、`TIER_VOLTAGE[0..13]`（§3） | 灌流 LuV/UV 等 EU/t 约束 |
+| 奇点闸门 cap | `BUDGET_FRACTION`=`balance.gate.fraction`=0.10、`cap=0.10·M`（M=6656 单资源下界） | `IBudgetSink.tryConsume` 权威层（§8/§21） |
+| 三维 ρ 上限、综合增益 | `rhoMax`=`balance.map.rhoMax`=0.30、`combinedGainMax`=1.30（§3） | 若未来用种子三维：只作用最终产出、加法不连乘（§2.2 注） |
+| 灌流营养浓度 n / 灌流速率 f / 排废比；矿化结晶速率 r、缺陷 d、寿命 L | 【待测】——balance-impl §5.3 已留字段槽但**尚未给权威键名**；编译岗先按 §6 参数位留槽，待数值岗在 §5.3 补权威键后回填，不得自行命名 | 灌流双环三参数、矿化结晶应力-寿命 |
+
+- **权威层字段**（`gtnhbiotech_budget` WorldSavedData）：`used`/`cap`/`version`/`motherGeneration`/`catalystLedger`——终局三机不另设预算层（balance-impl §5.3 尾注）。
+- 数值岗后续在 balance-impl §5.3 为灌流/矿化专有参数补权威键名时，本岗同步此表；在此之前那些槽位保持【待测】、不落死值。
 
 ## 10.5 与已落地代码的接口/台账对照（静态核对，2026-11-29）
 
