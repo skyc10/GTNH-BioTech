@@ -63,3 +63,18 @@
 - Official resources：`https://github.com/GTNewHorizons/GTNH-Dev-Doc/blob/master/src/content/docs/reference/official-resources.md`
 
 > 本文件只做调研与来源标注；AI 政策一节请主管/主人裁定，我不自行变更团队流程。本机未编译、未改分支、未发 PR、未装依赖。
+
+
+## 五、构建失败归因的独立核实：MC 1.7.10 `WorldSavedData` 正确用法
+
+审查岗对首个 jar 构建失败（run 46188748162）的静态归因我按 2.9.0 锁定版 GT5U 5.09.54.265 源码独立核实，**主结论成立，但一处建议需修正**：
+
+- **确认**：`WorldSavedData` 在 1.7.10 的包是 `net.minecraft.world.WorldSavedData`（GT5U 所有子类均如此导入），不是 `net.minecraft.world.storage.*`。这一处 import 错误足以级联出后续十余个错误。
+- **需修正**：`MapStorage` 在 1.7.10 **确实位于** `net.minecraft.world.storage.MapStorage`，不要"顺手改掉"；且 GT5U 实际取法是 **`world.mapStorage` 字段**（例：`GlobalEnergyWorldSavedData.loadInstance()` 用 `MapStorage storage = world.mapStorage;`；TecTech 用 `DimensionManager.getWorld(0).mapStorage`），而非审查建议的 `world.getSaveHandler().getMapStorage()`。注册用 `storage.loadData(Clazz, DATA_NAME)` / `storage.setData(DATA_NAME, instance)`，并 `markDirty()`。
+- 覆写方法名在 1.7.10 是 `readFromNBT(NBTTagCompound)` / `writeToNBT(NBTTagCompound)`。
+
+来源（GT5U tag 5.09.54.265）：
+`src/main/java/gregtech/common/misc/GlobalEnergyWorldSavedData.java`（第 19–20、35–46 行）、
+`src/main/java/tectech/mechanics/enderStorage/EnderWorldSavedData.java`（第 17、143–147 行）。
+
+> 仅源码核实，我未在本机编译；以编译岗实际构建结果为准。
