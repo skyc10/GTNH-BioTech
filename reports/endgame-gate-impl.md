@@ -1,8 +1,9 @@
-# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1）
+# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.2）
 
 - 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」与「自循环」指令（Source Event `84aabda5` / `31eda70e`），把 `reports/endgame-gate.md` v2.0 §9 的实现级 spec 再推进到**编译岗可直接落码的粒度**。本文件只写方案与签名意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
 - 数值纪律：所有 EU/t、耗时、倍率 k、x/c、催化寿命、结晶速率、ρ、完整 M、G/GI 均标「方案目标/待测」，不编造实测值；实测由测试岗手册回填。
+- **修订 v1.2**：按审查 §21 终裁把 §8 账本闸门改为非严格不等式 `Σminted ≤ Σconsumed + S`（净零通过/净正拒绝/严格式降审计告警），对齐拒绝返回 CheckRecipeResult；主报告 v2.3 同步 BioVat 液位解析解旁证。
 - 来源与基线：`reports/endgame-gate.md` v2.0（三机 spec 卡 + §9）、`reports/tech/framework-spec.md`（包结构/命名/接口最小方法集/ID 台账）、`reports/tech/spec-budget-and-tick.md`（分频/持久化/权威层/motherGeneration/catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6.1/§14.2/§17/§18、`reports/mid-metallurgy-impl.md`（实现稿格式参照）。
 
 ---
@@ -116,6 +117,7 @@ onPostTick(base, aTick):
 
 - 类骨架同 §5.1，`getRecipeMap()=ecoProliferationRecipes`，实现 `IBudgetSink`。
 - `tryConsume(long amount)`：检查与扣减在**同一方法同一 tick** 原子完成，走权威层 `gtnhbiotech_budget`；本地 TE N 仅 UI/快速拒绝；世代数 `motherGeneration` 与 N 同层 WorldSavedData（TC-PERSIST-04）；`catalystLedger` 按类型记 minted/consumed，网络级判定 k>1 是否真净消耗（TC-GATE-SUPPLY）。
+  - **账本闸门按审查 §21 终裁**（报告 §21，commit `0122641`；取代早期严格式 `Σconsumed>Σminted`）：每类催化剂全服累计判定用**非严格不等式 `Σminted ≤ Σconsumed + S`**（S=供给层唯一/硬门控来源发放总量，世界级有上限）；**净零闭环（minted==consumed、S=0）通过**，**净正（minted>consumed+S）拒绝**；严格式降为审计告警、不作拒绝闸门，`externallySeeded` 例外不再需要（冷启动 `0≤0+0` 天然通过）；k>1 机器额外核 `c>0`、`used<N_max`、催化剂只来自供给层 S、不得由 k=1 副产铸造供给；拒绝返回可断言 `CheckRecipeResult`，不用 `require()` 抛异常（TC-GATE-SUPPLY / TC-GATE-SUPPLY-COLD / TC-GATE-REJECT）。本岗生态奇点 k>1 为唯一挂 `IBudgetSink` 者，按此实现；灌流/矿化 k=1 净零落通过侧、不进账本闸门。
 - 母种：有限代活体物品 `gtnhbiotech.item.motherseed`，每代衰减、终将失活，须重从 ULV→UXV 闭环培育，杜绝跨周目永久复制（审查 R2）。
 - 反换皮三决策：母种刷新时机 / 多台间全服 N 预算分配 / 杂菌 purge——均为生物专属决策。
 - **边界**：输出为生物基稀有材料载体（新物品），**非星门材料本身**；接入星门配方【需签字】。本表不写任何星门/QFT/Radox 配方。
