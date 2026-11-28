@@ -27,6 +27,7 @@ public final class BioTechItems {
     public static Item bioOil;
     public static Item bioProtein;
     public static Item bioConcentrate;
+    public static Item biomassRefined;
 
     public static ItemStack seedCrackerHv;
     public static ItemStack compostFermenterLv;
@@ -62,6 +63,10 @@ public final class BioTechItems {
         bioConcentrate = new Item().setUnlocalizedName("gtnhbiotech.biopgmconcentrate")
             .setCreativeTab(CreativeTabs.tabMaterials);
         GameRegistry.registerItem(bioConcentrate, "gtnhbiotech.biopgmconcentrate");
+
+        biomassRefined = new Item().setUnlocalizedName("gtnhbiotech.item.biomass.refined")
+            .setCreativeTab(CreativeTabs.tabMaterials);
+        GameRegistry.registerItem(biomassRefined, "gtnhbiotech.item.biomass.refined");
 
         // Constructing an MTE with an id registers it with GregTech (framework-spec 3.1).
         seedCrackerHv = new SeedCracker(BioTechMTEIDs.EARLY_SEED_CRACKER_HV, 3).getStackForm(1L);

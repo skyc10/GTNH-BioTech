@@ -165,6 +165,14 @@ public class AlgaePhotoReactor extends MTEBasicMachine implements IBioMachine, I
     public int checkRecipe(boolean skipOC) {
         if (machineState != STATE_RUNNING || isFailed()) return DID_NOT_FIND_RECIPE;
         if (!checkContamination().isSuccess()) return DID_NOT_FIND_RECIPE;
+        // Hard assertion: no CO2/ammonia feed means no biomass (TC-DEPTH-01-A).
+        net.minecraftforge.fluids.FluidStack gas = getFillableStack();
+        if (gas == null || gas.amount < 10) return DID_NOT_FIND_RECIPE;
+        if (!gas.isFluidEqual(new net.minecraftforge.fluids.FluidStack(BioTechFluids.co2Bio, 1))
+            && !gas.isFluidEqual(new net.minecraftforge.fluids.FluidStack(BioTechFluids.ammoniaBio, 1))) {
+            return DID_NOT_FIND_RECIPE;
+        }
+        gas.amount -= 10;
         net.minecraft.item.ItemStack input = getBaseMetaTileEntity().getStackInSlot(getInputSlot());
         if (input == null || input.stackSize <= 0) return DID_NOT_FIND_RECIPE;
         ItemStack[] output = produceOutput();
@@ -178,9 +186,9 @@ public class AlgaePhotoReactor extends MTEBasicMachine implements IBioMachine, I
     }
 
     protected ItemStack[] produceOutput() {
-        if (BioTechItems.bioProtein == null) return new ItemStack[0];
+        if (BioTechItems.biomassRefined == null) return new ItemStack[0];
         int count = Math.max(1, activity / 50);
-        return new ItemStack[] { new ItemStack(BioTechItems.bioProtein, count) };
+        return new ItemStack[] { new ItemStack(BioTechItems.biomassRefined, count) };
     }
 
 }
