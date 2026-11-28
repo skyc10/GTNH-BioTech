@@ -727,3 +727,28 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 7. **[确认] MTE ID 台账**：`BioTechMTEIDs` 中 29000/29001（早期）、29020–29022（中期）、29070–29074（机制）均落权威子段、无跨主题重叠；配方类别用 `BioTechRecipeMaps` 独立 map、未注入原版——与硬规则 A 一致。
 
 另：调研岗给出 BioVat 液位解析解（1.58% 偏离内因 ceil 仍吃满 1001x），测试岗 1% 偏离场景可能测不出差异——属 TC-COMP-02 判据设计，提示测试岗改用 2%/5%/10% 档位，避免误判「液位不敏感」。
+
+---
+
+## 二十三、签名漂移核对与首个 jar 构建失败的静态归因
+
+来源：构建窗口结束后的只读核对（Source Event `6f07754d-...`），以及 CI run `46188748162`（head `ae3e9cbe`）失败日志。
+
+### 23.1 接口签名漂移（供各岗窗口后订正）
+
+已落地代码 `IBioMachine` 实际方法集：`getMachineId()` / **`getMachineTier()`** / `getRecipeMap()` / `getTickPeriod()`。以下 impl 稿写成 `getTier()`（会编译失败）：
+
+- `reports/early-bio-impl.md`（早期岗已报订正 commit 818baaf）
+- `reports/mid-metallurgy-impl.md`（中期岗已报待订正）
+- `reports/mechanics.md` §10.1/§10.7（机制岗已报订正 commit 3d85ff）
+- **`reports/tech/framework-spec.md` 第 99 行**——这是规范源头，写的是 `int getTier()`，会持续误导下游；请编译岗优先订正源头。
+
+`tech-feasibility-and-build-path.md` 里的 `getTier()` 指 CropsNH 的 `IGrowthRequirement`，与本接口无关，不改。其余接口已核一致：`IEnvState`=getActivity/getContamination/decay，`ISeedProcessor`=readSeed/computeOutput，`IBudgetSink`=tryConsume，`IBioMachineFactory`=register。
+
+### 23.2 构建失败归因（run 46188748162，12 errors，全在 BioTechSaveData.java）
+
+根因是**一处错误 import 级联**：`import net.minecraft.world.storage.WorldSavedData;`（第 11 行）在 MC 1.7.10 中找不到该类——1.7.10 的 `WorldSavedData` 在 `net.minecraft.world` 包（`net.minecraft.world.storage` 是 1.12+ 的位置）。由此级联出：类声明找不到符号（17 行）、`world.getMapStorage()` 要求 `ISaveHandler` 参数（40 行）、`loadData` 类型不匹配（41/44 行）、`getKeySet` 等方法找不到（54/62/81/87/115 行）、`readFromNBT`/`writeToNBT` 的 `@Override` 不成立（105/123 行）。
+
+**建议修法（编译岗核实后执行）**：把 import 改为 `net.minecraft.world.WorldSavedData`；`MapStorage` 在 1.7.10 通过 `world.getSaveHandler().getMapStorage()` 获取；NBT 读写方法名以 1.7.10 实际签名为准（`readFromNBT`/`writeToNBT` 在 1.7.10 是 `net.minecraft.nbt.NBTBase` 体系的 `readFromNBT`/`writeToNBT`，需核 `@Override`）。**只需修这一处包路径，多数错误应随之消失**——符合「单一根因级联」特征。
+
+审查边界：此为日志静态归因，未在本机编译（铁律）；jar 编译通过≠实机可跑，最终仍靠主人实测。
