@@ -197,7 +197,7 @@ IDLE → CHECKING → RUNNING → (YIELD | FAULT_CONTAMINATION | FAULT_ACTIVITY)
 - `decay()` **只在 RUNNING 态执行**，且杂菌累积由 `balance.env.contamGain`（k_C）控制、活性变化率同域（均待测），非无条件 `--/++`；到故障态即停 `decay()`，等待玩家干预。
 
 ### 16.2 purge 入口（双刃决策的代码落点）
-- 每台机在其 `BioTechRecipeMaps` 自建类别下加一条**独立 purge 配方 key**（如 `compostPurgeRecipes`/`enzymePurgeRecipes`/`leachPurgeRecipes`，唯一 key、不注入原版 map）：玩家投入清洁培养基/冷却水（发酵仓、浸出槽）/低阶酶载体（酶解釜）触发。
+- 每台机在其 `BioTechRecipeMaps` 自建类别下加一条**独立 purge 配方**：字段名 `compostPurgeRecipes`/`enzymePurgeRecipes`/`leachPurgeRecipes`（Java 静态字段，驼峰），对应**权威 key 字面串**（全小写、带 `.recipes.` 段，按 compat `2e888a9` 拼写陷阱口径）分别为 `gtnhbiotech.recipes.compostpurge`/`gtnhbiotech.recipes.enzymepurge`/`gtnhbiotech.recipes.leachpurge`；唯一 key、不注入原版 map，勿按字段名拼 key（否则 ASSERT-NAME-04/TC-REG-06 误报）。玩家投入清洁培养基/冷却水（发酵仓、浸出槽）/低阶酶载体（酶解釜）触发。
 - purge 效果（双刃，必须同时成立）：`contamination -= ΔC`（降杂菌）**且** `activity -= ΔA`（连提供速度的活性一起降）——这是原版化工机器没有的权衡决策，满足反换皮检验；ΔA=`balance.env.purgeActivityDrop`、ΔC=`balance.env.purgeContamDrop`（轻/深 purge 按 bioPurgeMode 取不同 Δ），与阈值均标【待测】（§13.1）。
 - purge 后状态机 `FAULT_* → CHECKING → IDLE`，恢复须玩家主动投料触发，不自动回满。
 
