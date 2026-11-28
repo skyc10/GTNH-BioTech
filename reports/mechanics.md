@@ -384,6 +384,13 @@
 - [ ] 发酵塔覆写 `checkRecipe`（或 onPostTick 1 Hz 相位调产出）真正产出 `gtnhbiotech.fluid.ferment.live`，门控 `state==RUNNING && !isFailed() && checkContamination()成功`，FAULT 不产主产物；
 - [ ] `fermentationRecipes` 类别实际注册配方条目（`BioTechRecipeMaps` 当前全空），否则有钩子也无料可处理；
 - [ ] 缓冲仓暂存/改道产出路径同样核是否只留字段/注释（物流机无配方类别正常，但货物移动须真发生）。
+
+**⑤ 输入扣料与物料守恒（审查 §29 观察②·命中我方正常产出，硬规则 A）**：审查只读复核发现全 13 机 `checkRecipe` 不读输入总线、不从 recipe map 取料，**产出仅由内部状态决定、不消耗输入物料**——即新产物可无中生有无限刷，撞硬规则 A。我方 29070 正常产 `gtnhbiotech.fluid.ferment.live` 亦属此列（FAULT 淤泥已按 §10.11① 真实扣基质，但正常产出路径尚未要求扣料）。设计稿 §2 已写明输入基质/培养基/冷却水、§10.4 已定义 `fermentationRecipes` 输入槽，契约完整、属实现偏差。落码验收追加：
+- [ ] 发酵塔正常产出时 `checkRecipe` 须真实读取输入总线的基质/培养基并 `decrStackSize` 扣料（物料守恒），产出量与设计输入相符，非仅由 activity 决定；
+- [ ] 产出须符合本机设计（发酵塔产 `ferment.live`、质量随 A/C 变化），不得退化成通用 `bioProtein` 之类（对齐审查观察①「能产出≠产出符合 spec」）；
+- [ ] 若 Phase1 定位为「状态演示、不接物料」，须在 spec 显式标注且不得宣称经济产出，测试据此调整 TC 预期（否则按硬规则 A 判不通过）。
+> 与兼容岗 CB-A-10 / ASSERT-RECIPE-03（产出新产物须有真实输入消耗或声明为状态演示）、测试岗 TC-MATERIAL-BALANCE 口径一致。设计数值仍待测，但「输入真实读取+扣料」为 Phase1 必做。
+
 > 审查 §28 的「反换皮绿」只覆盖淤泥转换，不等于「正常产出已接线」；此维度属于 §29 系统性 blocking，编译岗统一补线后相关 TC 才进实机验收。设计数值仍待测、配方条目数量可待测，但「注册进自建 map + checkRecipe 产出接线」为 Phase1 必做、不可省（对齐中期岗 §10 同类声明）。
 
 > 参数（q_sludge、f 速率、occupancyLimit）仍标待测、取 `balance.logistics.*` 权威键不另造；本节只收拢落码点，不改玩法设计，与 §10.3/§10.9 同源。
@@ -392,7 +399,7 @@
 
 ## 11. 来源索引
 
-- 审查岗：[reviews/bio-agri-mod-review-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reviews/bio-agri-mod-review-v1.md) — §4/R4（跨游戏机制换皮判定）、§6.1（spec 卡八项）、§6.2/§8.1–8.3（G/GI、深度下限）、§6.4/§9（种子经济与废料回收）、§13.3–13.4（M 基准）、§14.2（新岗强制口径）、§17–§18（三份主题 v1 判定：机制 v1 条件通过 + TC-DEPTH-01 硬条件）、§28（第六轮机制两机静态审查：通用状态机通过、机制专属玩法未落=阻塞项，见 §10.11）、§29（第九轮后系统性 blocking：13 机全无 checkRecipe 覆写、配方 map 全空、compute 孤儿，产出接线维度全不通过，见 §10.11④）。commit `e5ccfe8a` / §18 `525d1139`、§18·补 `9fe2c02`。
+- 审查岗：[reviews/bio-agri-mod-review-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reviews/bio-agri-mod-review-v1.md) — §4/R4（跨游戏机制换皮判定）、§6.1（spec 卡八项）、§6.2/§8.1–8.3（G/GI、深度下限）、§6.4/§9（种子经济与废料回收）、§13.3–13.4（M 基准）、§14.2（新岗强制口径）、§17–§18（三份主题 v1 判定：机制 v1 条件通过 + TC-DEPTH-01 硬条件）、§28（第六轮机制两机静态审查：通用状态机通过、机制专属玩法未落=阻塞项，见 §10.11）、§29（第九轮后系统性 blocking：13 机全无 checkRecipe 覆写、配方 map 全空、compute 孤儿，产出接线维度全不通过；c6b04c1 补接线后观察②输入不扣料撞硬规则 A，见 §10.11④/⑤）。commit `e5ccfe8a` / §18 `525d1139`、§18·补 `9fe2c02`。
 - 调研岗：[reports/research/GTNH-fact-check-v1.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/research/GTNH-fact-check-v1.md) — §四（跨游戏机制落地先例评估）、§5.1（M 基准与闸门）。commit `e864ffa`。
 - 测试岗：[reports/testing/GTNH-测试验证方案.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/testing/GTNH-测试验证方案.md) — §4/§6/§9/§15（GI、深度下限、AE2 表述纠正、育种三档、M 基准）、§20/§22（TC-DEPTH-01 可判定断言、TC-GATE-SUPPLY 网络级）。commit `5d64428` / §20 `12abe59`、§22 `335722f`。
 - 编译岗：[framework-spec.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/tech/framework-spec.md)（命名/注册/接口；§3.1 ID 台账 `13f1750`/`6b81e4d`、§3.2 流体命名 `afff269`/`f0dfd3b`、§99 签名 `bb3a3f0`）、[spec-budget-and-tick.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/tech/spec-budget-and-tick.md)（N 作用域、cap、分频、catalystLedger 网络账本）。
