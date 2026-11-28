@@ -140,6 +140,32 @@ onPostTick(base, aTick):
 3. 复制到 IV 与微藻反应器，补 `IEnvState` 热惯性与光周期；
 4. 物品/流体注册与替代材料配方最后接；全程远程 CI 构建、产物与版本号留痕。
 
+## 10.5 dev-only 断言映射与配置键落位（自循环第三轮，供编译岗挂守卫）
+
+> 对齐 `reports/compat-questbook.md` §9 的 ASSERT-* 谓词与 `reports/balance-impl.md` §2.2 Config 命名 `balance.<域>.<字段>`。断言插在 framework §3.4 各阶段末尾；通过≠实机可跑，最终靠主人实测。
+
+### 10.5.1 逐机 dev-only ASSERT 映射
+| 本岗机器/类别 | 挂接断言（全部应过） | 本岗具体核对点 |
+|---|---|---|
+| metallophage.ev/iv（29020/29021）、microalgae.ev（29022） | ASSERT-NAME-01/03、ASSERT-ID-01/02/03/04 | 机器 id `gtnhbiotech.machine.<name>.<tier>` 含 tier；ID 落 mid 子段 29020–29039、不撞 early、不借机动段；重复即抛 |
+| 三配方类别 metallophageRecipes / photobioreactorRecipes / bioreSubstitutionRecipes + §9 三类别 | ASSERT-NAME-04/05、ASSERT-RECIPE-01/02 | 类别 key 在 BioTechRecipeMaps 唯一、不与 BW/TST/GTNL 撞；只进自建类别、不注入原版 map；同 key 重复即抛 |
+| 流体 biopgmconcentrate.pdpt/.rhru/.iros、biore.concentrate、bioleachate(输入) | ASSERT-NAME-02 | 严格匹配 `^gtnhbiotech\.fluid\.[a-z0-9_]+$`；禁 `item.` 前缀、禁省略 `fluid.` 段 |
+| 物品 straincarrier.*/biocatalyst.pgmanalog/algae* | ASSERT-NAME-01、ASSERT-OD-01/02 | `gtnhbiotech.item.*` 前缀；不向已有 OreDict 条目追加、新 key 唯一、无材料名撞车 |
+| 新产物挂任务/NEI | ASSERT-QUEST-01、ASSERT-NEI-01/02 | 中间物按配置隐藏、新任务挂母种前置、不抢触发旧任务；静态枚举+人工复核，不替代 TC-REG |
+| §9 草案三机（29023/29024/29025） | 全部上述 | 仅占位；台账登记+spec 过审后才挂断言，签字项（29024 后段）不挂 |
+
+### 10.5.2 配置键落位（编译岗落 Config.java CATEGORY_BALANCE）
+> 键名沿用 balance §2.2 `balance.<域>.<字段>`；默认值取本岗方案目标（不是实测），实测由测试岗回填。本岗机器所需字段在 balance-impl §4「中期 3 类」表中已给名，这里给挂接语义与来源：
+
+| 配置键（建议） | 域 | 挂接机器 | 用途 | 来源/等级 |
+|---|---|---|---|---|
+| `balance.env.activityGain` / `balance.env.contaminationGain` / `balance.env.purgeLoss` | env | 噬金属阵列 / 微藻 IV | 活性↑速度、杂菌↑品质↓、purge 双刃 | balance §4 参数族；方案目标待测 |
+| `balance.thermal.inertia` / `balance.thermal.runawayLimit` / `balance.thermal.steamReturn` | thermal | 微藻 EV/IV | 热惯性、失控报废阈值、余热回供 | balance §4 热惯性族；待测 |
+| `balance.map.gainFactor` / `balance.map.growthFactor` / `balance.map.resistanceFactor` | map | 生物替代材料（三维→催化价值） | κ_bio 三维窄幅加成，加法不连乘 | balance §4 三维映射族 + 审查 §18 ρ≤0.30/≤1.30×；待测 |
+| 催化价值递减常数 κ_bio / κ_orig | gate | 催化剂再生舱(§9.1)、替代材料 | κ_bio<κ_orig 严格劣于原版 | balance §4 催化价值递减族；待测 |
+
+> 硬规则 A/B 常量（10% 红线、软上限 28、保底窗口 [24,28]、V(v)=8·4^v、分频 20/100）属 balance §3 全局表，本岗不重复定义、只引用。稀土吸附柱(29024)后段配方为签字项，不写配置键。
+
 ## 11. 待实测/待测参数（交数值岗与测试岗）
 1. 三机 EU/t、吞吐、并行度、配方 q₁/q₂/q₃、催化寿命（草案值见 §5.2，全标待测）。
 2. 活性/杂菌/光周期/热惯性参数与污染阈值；不同策略产出/能耗差 ≥10% 的实测。
