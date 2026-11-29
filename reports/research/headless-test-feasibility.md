@@ -135,3 +135,58 @@
 - Minecraft Wiki Server.properties（RCON 键）:<https://minecraft.wiki/w/Server.properties>
 - 测试岗用例分类:<https://github.com/skyc10/GTNH-BioTech/blob/main/reports/testing/headless-test-case-coverage.md>
 - 主人实机资源数据（32G/115s/+1.1G）：主管转述，本调研未独立核验。
+
+## 10. Qz-UILib 无头能力深挖（新增线索，主人 2026-11-29）
+
+- 背景：主人提供 [Qz-UILib releases](https://github.com/QuanhuZeYu/Qz-UILib/releases)（现代化 GUI 库，1.7.10 / GTNH 2.9.0 基线），并称「作者搞过无头测试」。主管转来四点待核。
+- **结论先行**：作者确实建成了成体系的**无窗口自检**（不是传说，是可核查的 Gradle 任务 + 规格 + 独立测试产物），但那是 **UILib 自测体系**，不是给我们测自研机器逻辑的通用无头框架；主人线索第 3 点的远程通道在**当前版本已被删除**；为「无头测自研机器逻辑」引入 UILib **不值得（杀鸡用牛刀），不建议引入**。引入依赖属重大决定，方案阶段只评估、不装。
+
+### 10.1 ① Display List 解耦：属实，且有真实无窗口入口——但只服务 UILib 自测
+
+- **架构属实**：4.5.0 release notes 明确 UI 主路径切到声明式 scene 栈 `signal → 脏标 → layout → Display List → GL`，`PaintCommand` / `PaintPlan` 是数据层与渲染层**唯一契约**，「渲染层不认识 signal，数据层不认识 OpenGL」。宿主规格进一步写明「提取式渲染宿主在真实 GPU 提交阶段消费不可变 PaintPlan，**提取阶段不执行 GL**」。
+- **无窗口入口属实**：Core 测试规格写明 `TestApplication` 基类**只依赖 Java8，不引用 Minecraft/Forge/LWJGL、不自动创建 native/GL 环境**；「默认自动验证运行无窗口闭环」；Core 的 `galleryVerify` 与 Platform 的 `galleryVerify` 无窗口入口纳入各自 `check`；`core-verification` 是**独立测试 Maven 产物**。Gradle `verification.gradle.kts` 有 CPU 场景（`check` 默认汇集）、`deviceCheck` 显式设备入口分离。作者确实「搞过无头测试」，证据充分。
+- **但边界关键**：规格明确「不把统一运行器的通过外推为游戏、GPU 或性能验收」，测试代码在 test 编译单元、**不进生产 API**。这些无窗口入口验证的是 **UILib 自己的字体/文本/布局/输入/gallery**（如 `VanillaTextScenario`、`FontProjectionScenario`、`MinecraftHudScenario`），不是供第三方 mod 断言「我的机器逻辑正确」的公共测试 API。
+- 对①的判断：**解耦真实可被无头利用，但只在其自有 scene/布局/内容生成层；我们没有基于 UILib 建 UI，故这条能力对我们无直接可用面。**
+
+### 10.2 ② core-verification / manual 测试广场：是 UILib 自测，无窗口属实，不可直接复用
+
+- `manual` 为**可选测试广场附加包**，安装后 `/qzcore` 打开；规格写明「『核心验证』页与无窗口入口使用同一检查目录」，页面与命令行共用 `GalleryChecks` 目录与实现。核心验证覆盖**核心算法/状态生命周期/输入与编辑/集合/配置/内容/媒体**——全是 UILib 自身能力。
+- 是否无头：**是**（核心验证在独立无窗口环境执行，`check` 聚合无窗口 `galleryVerify`）；能否复用：**只能复用其 TestApplication/测试产物框架来写我们自己的场景**，而检查目录里现成的都是 UILib 自测样本，没有机器逻辑断言。要为我们 15 类机器/配方/NBT 写断言，等于从零搭测试框架，收益不比编译岗的 test-only 辅助 mod 方案高。
+- 对②的判断：**实证作者做无头测试成立，但可复用价值低**。
+
+### 10.3 ③ ConfigSyncTarget / 远程 HTML/HUD：当前版本已移除，不成立
+
+- 主人线索属**旧版本事实**：4.1.2-LTS 确曾「支持服务端下发远程 HTML 页面与 HUD 浮窗」；4.2.0 确曾新增服务端权威远程配置页 `ConfigSyncTarget` / `RemoteConfigDocumentPages`。
+- **但 4.5.0 破坏性变更把整支删掉**：release notes 原文「远程配置同步 API 整支移除（`ConfigTemplateSyncManager` / `RemoteConfigDocumentPages` 等）……通用远程 HTML 门面（`RemoteDocumentPages` / `RemoteHudOverlays` / `ui.remote`）不在源树」，并特别警告「4.1/4.2 时期的文档中 LTS 清单仍含大量旧栈与远程 UI 条目，**不能当作 4.5.0 的可用 API 清单**」。当前 5.0.0-beta3/beta5 已无这些通道。
+- 即便在 4.1/4.2 存在时，它们做的是**服务端→客户端推送配置页/HTML/HUD**（仍是远程显示），并非「无头驱动 UI 的测试通道」，本就不能当测试驱动用。
+- 对③的判断：**当前版本不存在，且从未是测试驱动通道，排除。**
+
+### 10.4 ④ 成本 / GL 冲突 / Compat 版本
+
+- **依赖成本**：1.7.10 安装需主 Mod + Core + 字体适配，`Forge 1.7.10` 另需 UniMixins 0.3.1，GTNH/Angelica/lwjgl3ify/RFB/AE2 还需独立 Compat 包；各组件**同版本锁定**。多 jar 引入是重大决定，须主人批准，方案阶段不装。
+- **Compat 版本纠正**：主人/主管线索称「Compat 1.0.0-beta1 才接 GTNH/Angelica」——**已过时**。beta1 只适配 Angelica 2.2.10/2.2.28；本包 Angelica **2.2.43** 对应 **Compat 1.0.0-beta3**（release notes 原文「适配 Angelica 2.2.43 的 GL 状态入口，修正状态查询、恢复与 Iris 渲染接入；配套 GTNH 2.9.0 正式组合与 AE2 rv3-beta-1095-GTNH」）。若真引入，正确组合是 UILib 5.0.0-beta5 + Compat 1.0.0-beta3。
+- **GL 冲突面**：beta4 修过「物品图标光照、固定管线状态及 GUI Scale 对原生像素 HUD 的影响」——说明它与 Angelica/Iris 的固定管线/光影接缝仍在打磨；Angelica #1939 的 splash 线程 GL 竞态是另一风险点（UILib 有 `VanillaFontThreadScenario` 专门隔离 splash 线程，但仍需真机验证）。4.5.0 自身「验证边界」还写着「未留存专项验证结论，构建与真机运行态均未记录」，CI 只跑 `build`/`manualTestJar`/`releaseAssets` 等，设备/GPU 靠显式 `deviceCheck`、公共 runner 不跑。
+- 对④的判断：**依赖多、版本锁定严、GL 接缝仍在修、真机证据弱，引入风险偏高。**
+
+### 10.5 明确判断：值不值得引入
+
+**不值得，不建议为无头测试引入 Qz-UILib。** 理由：
+
+1. 我们的目标是**无头测自研机器逻辑**（配方/NBT/状态机/账本/注册完整性）——服务端 + 控制层（§2/§3，推荐主路径）已覆盖，无需任何 GUI 库。
+2. UILib 的无窗口能力是**它自己的 UI 自检**，不是通用机器逻辑测试 API；复用需自建断言框架，收益不高于编译岗 test-only 辅助 mod。
+3. 主人线索第 3 点（远程配置/HTML/HUD）在**当前版本已删除**，第 1/2 点对我们**无直接可用面**。
+4. 引入需多 jar + 版本锁定 + Compat beta3 + UniMixins，GL 接缝与真机证据弱，且属重大决定须主人批准——**成本/风险明显大于收益**。
+
+**保留价值**：仅当未来我们**主动采用 UILib 为自研机器的 GUI 框架**时，其 scene 栈的 `PaintPlan` 提取阶段不执行 GL、`TestApplication` Java8 无窗口入口，才可用于「无头验证我们自己的 UI 页面」。那属于「先决定用 UILib 做 GUI」的下游结果，不是当下无头测试方案的捷径。当前维持 §7 推荐路径不变。
+
+### 10.6 本节来源（本次核查）
+
+- Qz-UILib README / releases（1.7.10 安装、Compat 版本、当前 5.0.0-beta3/beta5）:<https://github.com/QuanhuZeYu/Qz-UILib/releases>
+- 4.5.0 release notes（scene 栈、PaintCommand/PaintPlan 唯一契约、远程 API 整支移除、验证边界）:<https://github.com/QuanhuZeYu/Qz-UILib/releases/tag/4.5.0>
+- 4.2.0 / 4.1.2-LTS release notes（远程配置页、服务端下发 HTML/HUD 的历史存在）:<https://github.com/QuanhuZeYu/Qz-UILib/releases/tag/4.2.0> ; <https://github.com/QuanhuZeYu/Qz-UILib/releases/tag/4.1.2-LTS>
+- 5.0.0-beta4 release notes（物品图标光照/固定管线/GUI Scale 修正）:<https://github.com/QuanhuZeYu/Qz-UILib/releases/tag/5.0.0-beta4>
+- 宿主规格（提取阶段不执行 GL、/qzcore 与无窗口入口同一检查目录、设备入口分离）:<https://github.com/QuanhuZeYu/Qz-UILib/blob/main/specs/host/2026-10-18-uilib-minecraft-hosts-spec.md>
+- Core 测试规格（TestApplication 只依赖 Java8、默认无窗口闭环、galleryVerify 纳入 check、core-verification 独立测试产物、不外推为游戏/GPU 验收）:<https://github.com/QuanhuZeYu/Qz-UILib-Core/blob/main/specs/verification/2026-10-07-uilib-testing-spec.md>
+- `gradle/verification.gradle.kts`（CPU 场景与 deviceCheck 分离）:<https://github.com/QuanhuZeYu/Qz-UILib/blob/main/gradle/verification.gradle.kts>
+- Compat releases（beta1 适配 Angelica 2.2.10/2.2.28；beta3 适配 2.2.43 + GTNH 2.9.0）:<https://github.com/QuanhuZeYu/Qz-UILib-Compat/releases>
+- 主人/主管线索：Qz-UILib「作者搞过无头测试」及四点待核（经主管转达，本调研未采信为既定结论，均以上述公开资料核实）。
