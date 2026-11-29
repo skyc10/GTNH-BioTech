@@ -19,6 +19,9 @@ public final class BioTechConfig {
     public static int lifeDefectK = 2;
     public static float catalystValueRatio = 0.8f;
     public static int catalystLifeDecay = 2;
+    // [待测占位] S_cap[j] = ceil(C0_j * (1 + tau * v)); tier v reserved for measured data.
+    public static int supplyCapBase = 10000;
+    public static float supplyCapTierTau = 0.0f;
 
     private BioTechConfig() {}
 
@@ -42,6 +45,20 @@ public final class BioTechConfig {
             0.99f,
             "Regenerated catalyst value vs original (target)");
         catalystLifeDecay = config.getInt("catalystLifeDecay", "balance.map", 2, 1, 50, "Life lost per regeneration");
+        supplyCapBase = config.getInt(
+            "supplyCapBase",
+            "balance.gate",
+            10000,
+            1,
+            Integer.MAX_VALUE,
+            "[待测占位] S cap base C0_j, not a measured value");
+        supplyCapTierTau = config.getFloat(
+            "supplyCapTierTau",
+            "balance.gate",
+            0.0f,
+            0.0f,
+            10.0f,
+            "[待测占位] tier relaxation tau, not a measured value");
         if (config.hasChanged()) config.save();
     }
 }

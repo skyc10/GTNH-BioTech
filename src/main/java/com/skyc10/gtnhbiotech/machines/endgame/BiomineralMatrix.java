@@ -174,7 +174,8 @@ public class BiomineralMatrix extends MTEBasicMachine implements IBioMachine, IE
         // never a self-paired fake consume/mint.
         int produced = output[0].stackSize;
         BioTechSaveData data = BioTechSaveData.get(getBaseMetaTileEntity().getWorld());
-        if (!data.grantSupply(BioTechSaveData.BIOMINERAL_CATALYST, produced).isSuccess()) {
+        if (!data.grantSupply(BioTechSaveData.BIOMINERAL_CATALYST, produced)
+            .isSuccess()) {
             return DID_NOT_FIND_RECIPE;
         }
         getBaseMetaTileEntity().decrStackSize(getInputSlot(), 1);

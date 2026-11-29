@@ -9,6 +9,7 @@ import net.minecraft.world.WorldSavedData;
 import net.minecraft.world.storage.MapStorage;
 
 import com.skyc10.gtnhbiotech.api.BioTechCheckResult;
+import com.skyc10.gtnhbiotech.core.BioTechConfig;
 
 /**
  * World-level authoritative state. Implements review section 21:
@@ -62,14 +63,22 @@ public class BioTechSaveData extends WorldSavedData {
         return BioTechCheckResult.OK;
     }
 
+    /** [待测占位] S_cap[j] = ceil(C0_j * (1 + tau * v)); tier v reserved for measured data. */
+    private static long supplyCap() {
+        double base = Math.max(1, BioTechConfig.supplyCapBase);
+        double tau = Math.max(0.0f, BioTechConfig.supplyCapTierTau);
+        return (long) Math.ceil(base * (1.0d + tau));
+    }
+
     /** Supply layer S[j]: world-level capped, per catalyst type (no cross-type credit). */
     public synchronized BioTechCheckResult grantSupply(String catalyst, long amount) {
         if (amount <= 0) return BioTechCheckResult.fail("non-positive supply");
-        if (supplyGranted + amount > SUPPLY_CAP) {
+        long cap = supplyCap();
+        if (supplyGranted + amount > cap) {
             return BioTechCheckResult.fail("world supply cap exhausted");
         }
         long current = supplyByType.getOrDefault(catalyst, 0L);
-        if (current + amount > SUPPLY_CAP) {
+        if (current + amount > cap) {
             return BioTechCheckResult.fail("supply cap exhausted for " + catalyst);
         }
         supplyGranted += amount;
