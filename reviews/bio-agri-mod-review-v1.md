@@ -1128,3 +1128,21 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 - 两批四核齐全，均判定**通过（代码层 + 构建层）**，不阻塞。tier 偏移 +1、bioProtein 口径两项均闭合，无遗留 blocker。
 - 边界不变：构建 success ≠ 实机可跑。29041/29043 新 tier 变体、寿命 NBT、S[j] 账本 cap 均列 TC 实机验收排队，最终以主人按 `reports/testing/实机测试操作手册.md` 回填为准。所有数值仍【待测】，签字项全程未碰。
 
+
+---
+
+## 三十五、早期非签字 tier 变体批四核通过（fe3c3e6）
+
+§34 后编译岗按早期岗 §17 差集补非签字 tier 变体（`fe3c3e6`），按四核复核**通过（代码层 + 构建层）**。
+
+### 35.1 四核逐项
+
+1. **调用点 / API 形态**：29013 MV 发酵仓（tier2）、29014 ULV（tier0）/29015 LV（tier1）酶解釜、29016 EV（tier4）浸出槽，均复用既有类（`CompostFermenter`/`EnzymeRefinery`/`BioleachVat`），`checkRecipe → produceOutput → mOutputItems` 与专属产出/真实扣料/状态机沿用，无新增物品/流体/配方 key。①过。
+2. **两类输出**：复用既有类产出路径未被 tier 变体退化，各机专属产出保留。②过。
+3. **专属断言 / 非签字**：tier 数字⇔标准 V(v) 映射全对（ULV=0/LV=1/MV=2/EV=4），**无矿化式 tier 偏移 +1**（§34 教训的对照验证）；lang 后缀 `.2`/`.0`/`.1`/`.4` 与 tier 实参一一对应；MV 发酵仓 `getTickPeriod()` 按契约覆盖为 100（0.2Hz 重活），相位 `phase100/phase20` 走维度+坐标散列、禁时间戳，既有 LV(tier1) 仍 20、无回归；MTE ID 29013–29016 落早期非签字段，29024/29044–29046 签字项未碰。③过。
+4. **构建 success**：`fe3c3e6` / `46224928003` = completed / success（独立核实、无失败步骤）。④过。
+
+### 35.2 判定与边界
+
+四核齐全，判定**通过（代码层 + 构建层）**，不阻塞、无遗留 blocker。边界不变：构建 success ≠ 实机可跑；四台新 tier 变体转 TC 实机验收排队，最终以主人按手册回填为准。数值仍【待测】，签字项全程未碰。
+
