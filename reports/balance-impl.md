@@ -1,4 +1,4 @@
-# 数值平衡实现 spec v1.2（编码可用粒度 · 复工轮键落位差集 + 世界级 S cap 契约）
+# 数值平衡实现 spec v1.3（编码可用粒度 · 复工轮键落位差集 + S cap + 29072/29074 补齐键）
 
 - 作者：GTNH 数值平衡　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」指令，把 `reports/balance.md` v2.1 的曲线族推进到**编译岗可直接落代码的数值粒度**：给出常量名 / 类型 / 默认值 / 单位 / 约束断言 / 实测回填入口。本文件只写方案与字段意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
@@ -98,6 +98,9 @@
 |---|---|---|---|---|---|---|
 | `balance.logistics.freshnessLimit` | 新鲜度到期阈值 | int | 待测 | C | `bioFreshness[]` 每格计时达阈值→真实转 `gtnhbiotech.fluid.sludge.spoiled`（非降速）；衰减速率 f(A,C of 上游发酵塔) 联动活性，TC-DEPTH-01-B | TC-DEPTH-01-B |
 | `balance.logistics.standbyEu` | 待机 EU | int | 待测 | C | 缓冲仓待机能耗 EU/t（物流机非配方机，无 getRecipeMap）；同机策略差≥10% | TC-COMP / TPS |
+| `balance.logistics.freshnessDecayA` | f(A,C) 中 A 权重 | float | 待测 | C | 逐格新鲜度衰减对上游 29070 活性 A 的系数（29074 补齐，主管放行 §10.8） | TC-DEPTH-01-B |
+| `balance.logistics.freshnessDecayC` | f(A,C) 中 C 权重 | float | 待测 | C | 逐格新鲜度衰减对上游 29070 杂菌 C 的系数，与 decayA 构成真跨机联动 | TC-DEPTH-01-B |
+| `balance.logistics.upstreamSourceId` | 上游 29070 引用 | int | 待测 | C | 缓冲仓读取上游发酵塔 A/C 的 MTE ID 引用，禁散落硬编码 | TC-DEPTH-01-B / TC-PERSIST |
 
 ### 4.2 热惯性族（`balance.thermal.*`）
 
@@ -108,6 +111,7 @@
 | `Topt` / `Tsigma` | float | 待测 | K | C | `f(T)=exp[−(T−T*)²/(2σ²)]` | TC-COMP-02 |
 | `Tcrit` | float | 待测 | K | C | 超温停机失败态 | TC-COMP-02 |
 | `recycleEta` | double | 待测 | — | C | `E_recyc=η·Q_recyc`，η≤1，真回供非负数倍率 | TC-DEPTH-01 |
+| `resetTemp` (T_reset) | float | 待测 | K | C | 热失控锁定后强制冷却解锁阈值（29072 补齐，主管放行 §10.8）；与 `Tcrit`(T_fail) 构成迟滞双阈值 | TC-COMP-02 |
 
 ### 4.3 三维映射族（SeedCracker，`balance.map.*`）
 
@@ -320,4 +324,18 @@ M 由测试 TC-GATE-M-CALC 递归求值、不手填、不用演示值 1000、多
 | `supplyCap[j]` (S_cap[j]) | Map\<String,Long\> | 待测 | C | 世界级累计发放上限，有限（禁 Long.MAX_VALUE）；`S[j]+amount ≤ S_cap[j]` 方可 grant | TC-GATE-SUPPLY |
 
 **程序化契约**：`canMint/tryMint` 判据由 `minted≤consumed+supplyGranted` 改为 `minted_j≤consumed_j+S[j]`；`grantSupply(j,amount)` 超 `S_cap[j]` 返回可断言 CheckRecipeResult（不用 require）。拒绝/超限均为可断言结果，非异常。非 blocker、签字项（k>1 的 10%M/N_max、生态奇点）不碰。
+
+
+### 13.2 29072/29074 补齐批权威键汇总（主管放行，对齐 balance.md v2.4 §10.8）
+
+> 审查 §36 深度偏差补齐；数值岗定名、值全【待测占位】、编译岗按此落码不得另造。T_fail/Tcrit、η/recycleEta、heatCap、heatIn/heatLoss、freshnessLimit、standbyEu 均复用已声明键（§4.1.2/§4.2），不重复定义。
+
+| 新键 | 域 | 值 | 等级 | 用途 |
+|---|---|---|---|---|
+| `balance.thermal.resetTemp` | thermal | 待测占位 | C | 29072 失控锁定后冷却解锁阈值 T_reset |
+| `balance.logistics.freshnessDecayA` | logistics | 待测占位 | C | 29074 逐格新鲜度衰减对上游 A 权重 |
+| `balance.logistics.freshnessDecayC` | logistics | 待测占位 | C | 29074 对上游 C 权重，构成 f(A,C) 真跨机联动 |
+| `balance.logistics.upstreamSourceId` | logistics | 待测占位 | C | 29074 上游 29070 MTE ID 引用 |
+
+`bioRunaway` 锁定、`bioFreshness[]` 逐格为 NBT 结构变更（mechanics §12 schema），非数值键。非 blocker、签字项不碰、构建 success ≠ 实机通过。
 

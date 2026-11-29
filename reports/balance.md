@@ -1,4 +1,4 @@
-# GTNH-BioTech 数值平衡报告 v2.3（复工轮：已落码机器复核 + §21 账本终裁 + 世界级供给层 cap 口径）
+# GTNH-BioTech 数值平衡报告 v2.4（复工轮：已落码机器复核 + §21 终裁 + S cap + 29072/29074 补齐键定名）
 
 - 作者：GTNH 数值平衡
 - 日期：2026-11-29
@@ -367,6 +367,27 @@
 **⑤ 回填项（C，不编造）**：`C0_j`、`τ`、各族 S_cap 绝对值、S[j] 实测累计——全部【待测】，测试岗按手册 TC-GATE-SUPPLY 网络级回填；编译岗先按结构实现、默认值留【待测】占位不填演示数。
 
 > 边界：本节只给 k=1 源头供给层 cap 口径，不碰 k>1 的 `10%M`/`N_max`（生态奇点，签字边界不动）；不扩大 c115b10 修复范围。构建 success ≠ 实机通过。
+
+---
+
+### 10.8 29072/29074 深度偏差补齐新权威键定名（主管放行，编译岗待此落码）
+
+> 审查 §36 将 29072（缺 bioRunaway 锁定 + T_reset 冷却解锁）、29074（单 freshness + 取本机 A/C）记为「深度偏差·待补」，主管放行补齐。数值岗按 `balance.<域>.<字段>` 规范定名（§2.2），值一律【待测占位】、不留演示数，与此前 contamLimit/supplyCapBase 模式一致。编译岗按此落码、不得另造键名；被驳回/未过主管的语义不自行加键。
+
+**已声明键复用（不另造）**：
+- 29072：`T_fail`→`balance.thermal.Tcrit`（§4.2/§10.10 已有）、`η`→`recycleEta`、热容→`heatCap`、`Q_in/Q_out`→`heatIn/heatLoss`。均已在 spec 声明，补齐时直接读，不新增同义键。
+- 29074：到期阈值→`balance.logistics.freshnessLimit`、待机 EU→`standbyEu`，已声明，直接复用。
+
+**新定名键（本批补齐专用，全【待测占位】）**：
+
+| 权威键 | 对应伪码量 | 类型 | 默认 | 等级 | 语义 / 约束 | 回填 |
+|---|---|---|---|---|---|---|
+| `balance.thermal.resetTemp` | T_reset | float | 待测 | C | 热失控锁定后强制冷却解锁阈值；`bioTemp < T_reset` 方可解除 `bioRunaway`、恢复主产；与 `Tcrit`(T_fail) 构成迟滞双阈值（T_reset<Tcrit），防抖；可断言失败态 | TC-COMP-02 / TC-DEPTH-01 |
+| `balance.logistics.freshnessDecayA` | f(A,C) 中 A 权重 | float | 待测 | C | 逐格新鲜度衰减速率对上游 29070 活性 A 的系数；A 越高腐败越快（联动 §2 活体生物学），`bioFreshness[i]` 每 tick 衰减 ∝ 该系数·A | TC-DEPTH-01-B |
+| `balance.logistics.freshnessDecayC` | f(A,C) 中 C 权重 | float | 待测 | C | 对上游 29070 杂菌 C 的系数；C 越高腐败越快；与 decayA 共同构成 `f(A,C)`，真跨机联动（非本机代理） | TC-DEPTH-01-B |
+| `balance.logistics.upstreamSourceId` | 上游 29070 引用 | int | 待测 | C | 背压缓冲仓读取上游发酵塔 A/C 的 MTE ID 引用（默认应指向 29070 段实例）；WorldSavedData/实例配置可解析，禁散落硬编码 | TC-DEPTH-01-B / TC-PERSIST |
+
+**约束与边界（复用既有，不另造）**：`bioRunaway` 锁定/解锁、`bioFreshness[]` 逐格为 NBT 结构变更（非数值键，编译岗按机制 §12 schema 落）；策略差≥10%、§8.3「≥3 决策点+≥1 生物专属+同机差≥10%」硬下限、catalystLedger/Σminted≤Σconsumed+S 等均沿用既有规则，不新增键。四键值全【待测占位】，主人实测经 TC-COMP-02/TC-DEPTH-01-B 回填；构建 success ≠ 实机通过，签字项（29024/29044–29046）不碰。
 
 ---
 
