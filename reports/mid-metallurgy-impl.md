@@ -129,18 +129,49 @@ onPostTick(base, aTick):
 
 ## 9. 阶段扩展三机 — 编码可用粒度（自循环第二轮，草案）
 
-> 边界：以下三机编号仅**占位**，须编译岗登记 `BioTechMTEIDs` 权威台账并过审查岗 spec 卡后才进编码/Phase1；本轮只把设计推进到编译岗可落码粒度，**不写业务代码、不本机编译**。稀土吸附柱涉签字项，只给设备本体设计，**不写接入原版稀土链的后段配方**。所有数值标「待测」。
+> 状态（自循环复工轮）：§9.1 催化剂再生舱（29023）与 §9.3 微藻 IV（29025）已推进到 **code-ready 实现级粒度**，非签字项，编译岗可依此落码；§9.2 稀土吸附柱（29024）为**签字项**，只保留设备本体设计，后段接入原版稀土链的配方不写、不挂断言、不进 Phase1。三机编号已由编译岗登记 `BioTechMTEIDs` 权威台账（29023/29024/29025）；本轮只把设计推进到可落码粒度，**不写业务代码、不本机编译**。所有数值标「待测」，实机判定以主人按手册回填为准。
 
-### 9.1 生物催化剂再生舱（MTEcatalystreclaimer，占位 29023）
-- **定位**：把噬金属阵列/酶解线产出的废菌株载体与低阶酶，在同一催化阶内再生为 `gtnhbiotech.item.biocatalyst.pgmanalog`；**禁止向上 bootstrap**（审查 R4 / 调研 §4 增产剂负面参照）。
-- **类骨架**：`CatalystReclaimer extends MTEBasicMachine implements IBioMachine, IEnvState`（构造 `(int id,int tier)`、注册名 4 段 `gtnhbiotech.machine.catalystreclaimer.<tier>`，范式对齐审查 §28）；`getRecipeMap()=catalystReclaimRecipes`（新增独立类别 + 唯一 key）；`getTickPeriod()=20`。
-- **hatch**：能量输入(tier)、输入 bus（废载体 + 低阶酶 + 稀缺生物质）、输出 bus（再生 pgmanalog）、维护 hatch；接入 AE2 双输入总线，不访问 tile 内部。
-- **配方契约（唯一 key）**：输出 `gtnhbiotech.item.biocatalyst.pgmanalog`；每次再生**净消耗**低阶酶 `c>0` + 稀缺生物质，输出催化价值 < 投入；再生后寿命天花板递减（`bioCatalystLife` 逐次下降，参数待测）。禁 k=1 复用型与可无限复用。
-- **状态机**：`IDLE→CHECKING→RUNNING→YIELD|FAULT_LIFE→IDLE`；寿命耗尽触发可读失败态，不静默继续。
-- **tick 钩子**：`aTick%20==0` 检查配方/寿命扣减/杂菌衰减；`aTick%100==0` UI 刷新；NBT 键 `bioCatalystLife`/`bioActivity`（仅变更写 + markDirty）。
-- **反换皮决策**：①再生层级选择（同阶 vs 降阶，收益/寿命权衡）；②废载体纯度取舍（高纯度再生快但稀缺）；③purge 时机（清杂菌同时损活性）。换化工名词不成立。
-- **硬规则自检**：k=1 不挂 `IBudgetSink`（本版无 k>1）；新物品 `gtnhbiotech.item.` 前缀；不注入原版 PGM 配方（硬规则 A）。
+### 9.1 生物催化剂再生舱（CatalystReclaimer，权威 ID 29023）— code-ready
 
+> 状态：已推进到编码可用粒度（自循环复工轮）；非签字项，编译岗可依此落码。数值为方案目标/待测，最终按主人实机回填。
+
+- **定位**：把噬金属阵列/酶解线产出的废菌株载体与低阶酶，在同一催化阶内再生为 `gtnhbiotech.item.biocatalyst.pgmanalog`；**禁止向上 bootstrap**（审查 R4 / 调研 §4 增产剂负面参照）。pgmanalog 只在本 Mod 自建闭环消费，不注入原版 PGM 消耗配方（硬规则 A）。
+- **类骨架**：`CatalystReclaimer extends MTEBasicMachine implements IBioMachine, IEnvState`；构造 `(int id, int tier)`（id 取 `BioTechMTEIDs.MID_CATALYST_RECLAIMER_EV=29023`，tier 4=EV）；注册名 4 段 `gtnhbiotech.machine.catalystreclaimer.<tier>`；`getMachineId()` 返回两段 `gtnhbiotech.machine.catalystreclaimer`；`getMachineTier()` 返回 `mTier`；`getRecipeMap()` 返回新增 `BioTechRecipeMaps.catalystReclaimRecipes`；`getTickPeriod()=20`。范式逐条对齐已落码 `MetallophageArray`（审查 §28 四段注册名，不抄 5 段 `...tier.<n>` 缺陷）。若未来需 IV 档，另申请号，不自行借用 29024/29025。
+- **新增注册项（编译岗落地清单）**：
+  - `BioTechMTEIDs.MID_CATALYST_RECLAIMER_EV = 29023`（落 mid 子段，与 29024/29025 不撞）；
+  - `BioTechRecipeMaps.catalystReclaimRecipes = RecipeMapBuilder.of("gtnhbiotech.recipes.catalystreclaim").maxIO(2,1,1,0).build()`（key 全小写、唯一，不撞 BW/TST/GTNL）；
+  - `BioTechItems.biocatalystPgmanalog = new Item().setUnlocalizedName("gtnhbiotech.item.biocatalyst.pgmanalog")` 并 `GameRegistry.registerItem`；输入侧废载体/低阶酶复用已注册 `bioConcentrate`/`bioProtein`，或新增 `straincarrier.*`（新增须 `gtnhbiotech.item.` 前缀 + ASSERT-OD-01/02）。
+  - `BioTechRecipeMaps.init()` 末尾加一条 `GTValues.RA.stdBuilder().itemInputs(...).itemOutputs(new ItemStack(BioTechItems.biocatalystPgmanalog)).duration(100).eut(32).addTo(catalystReclaimRecipes)`；数量可待测，条目不可省（§10 step 5）。
+- **I/O**：能量输入 hatch(tier)；输入 bus（废菌株载体 + 低阶酶 + 稀缺生物质，三选二必含载体）；输出 bus（pgmanalog）；维护 hatch。AE2 双输入总线，不访问 tile 内部。
+- **配方/产出契约（可断言）**：每次再生净消耗低阶酶 `c>0` 与稀缺生物质；输出催化价值 `V_out = balance.map.catalystValueRatio · V_in`，`ρ<1` 严格降级；寿命 `bioCatalystLife` 逐次递减，耗尽进 `FAULT_LIFE` 不静默继续。**§21 终裁绑定**：pgmanalog 属铸造物，`S=0`（无供给层发放），必须 `Σminted ≤ Σconsumed`——每 mint 1 单位 pgmanalog 至少消耗 1 单位可折算催化价值的载体/酶输入，`ρ<1` 与净消耗同时保证不等式；在 `checkRecipe` 中按输入数断言，不足返回 `DID_NOT_FIND_RECIPE`，不抛异常。
+- **状态机**：`IDLE→CHECKING→RUNNING→YIELD|FAULT_LIFE→IDLE`；`FAULT_LIFE` 为可读失败态，`checkRecipe` 门控 `state==RUNNING && !isFailed() && checkContamination().isSuccess()`，FAULT/污染停机时零产出（对齐 §6.1）。
+- **逐 tick 伪代码**（`getTickPeriod()=20`，`TickPhase.phase20(dim,x,y,z)` 错峰）：
+  ```
+  onPostTick(base, tick):
+    super; if base==null || !server: return
+    if tick%20 == phase20:
+      if purgeMode>0 && purgeMode!=lastPurgeMode: purge((byte)purgeMode); lastPurgeMode=purgeMode
+      decay()                       // 仅 RUNNING 衰减，FAULT/停机不衰减（§6.1）
+      markDirty()
+  checkRecipe(skipOC):
+    if state!=RUNNING || isFailed(): return DID_NOT_FIND_RECIPE
+    if !checkContamination().isSuccess(): return DID_NOT_FIND_RECIPE
+    input = getStackInSlot(getInputSlot())
+    if input==null || input.stackSize<=0: return DID_NOT_FIND_RECIPE
+    if bioCatalystLife<=0: state=FAULT_LIFE; return DID_NOT_FIND_RECIPE
+    out = produceOutput()           // ρ<1 + 净消耗绑定；不足返回空
+    if out empty: return DID_NOT_FIND_RECIPE
+    decrStackSize(getInputSlot(), 1) // 真消耗输入（硬规则 A）
+    bioCatalystLife--                // 寿命天花板递减
+    arraycopy(out → mOutputItems); mEUt=32; mMaxProgresstime=100
+    return FOUND_AND_SUCCESSFULLY_USED_RECIPE
+  ```
+- **NBT**：`bioCatalystLife` / `bioActivity` / `bioContamination` / `bioState`，仅变更写 + `markDirty()`（范式同 `MetallophageArray`）。
+- **purge**：`purge(byte)` 复用全局 `balance.env.purgeMode`（1 轻 / 2 深），深 purge 重置污染与活性、轻 purge 双刃 ΔA/ΔC（§6.1）；`lastPurgeMode` 变更沿触发一次。
+- **反换皮决策 → 编码钩子**：①再生层级选择（同阶 vs 降阶：`ρ` 与寿命权衡，写入 config 槽 `catalystValueRatio`）；②废载体纯度取舍（高纯度再生快但稀缺：输入 bus 分股）；③purge 时机（清杂菌同时损活性：`purge(byte)`）。换化工名词不成立。
+- **config 键（权威，不另造）**：`balance.map.catalystValueRatio`（ρ<1，催化价值降级）、`balance.map.enzymeMaxTier`（酶阶 ≤ 机器 tier，禁向上 bootstrap）、`balance.env.*`（活性/杂菌/purge，同 §10.5.2）。默认值取方案目标、全待测；实测由数值岗/测试岗回填。
+- **dev-only ASSERT**：ASSERT-NAME-01/03（注册名含 tier、ID 落 29020–29039 不撞段）、ASSERT-RECIPE-01/02（唯一 key、不注入原版 map）、ASSERT-OD-01/02（新物品前缀唯一）、ASSERT-NAME-01（物品 `gtnhbiotech.item.` 前缀）。
+- **硬规则自检**：k=1 不挂 `IBudgetSink`（本版无 k>1）；新产物 `gtnhbiotech.item.` 前缀；不注入原版 PGM 配方（硬规则 A）；`Σminted ≤ Σconsumed`（§21）；寿命耗尽可读失败态；反换皮三决策齐；数值全待测。
 ### 9.2 稀土吸附柱（RareEarthAdsorber，占位 29024 — 签字项，仅设备本体）
 - **定位**：处理 `gtnhbiotech.fluid.biore.concentrate`（生物吸附稀土浓缩液）的新分支设备本体。**后段接入原版 Monazite/稀土链属签字项，本轮不写其配方**。
 - **类骨架**：`RareEarthAdsorber extends MTEBasicMachine implements IBioMachine, IEnvState`（构造 `(int id,int tier)`、注册名 4 段，范式对齐审查 §28）；`getRecipeMap()=rareearthAdsorbRecipes`（独立类别 + 唯一 key）；`getTickPeriod()=20`。
@@ -150,16 +181,18 @@ onPostTick(base, aTick):
 - **反换皮决策**：①洗脱液选择（选择性 vs 腐蚀/寿命）；②吸附柱再生 vs 更换（成本权衡）；③pH/菌株选择性分股。
 - **边界**：本轮**不写**任何接入原版稀土链的后段配方；签字前该设备只作独立新分支研究，不进 Phase1、不进编码。
 
-### 9.3 微藻固碳光反应器 IV（MicroalgaePhotobioreactor IV，占位 29025）
-- **定位**：EV 微藻反应器的高 tier 放大；重活降至 0.2 Hz、保持生物专属决策与断气打回断言。
-- **类骨架**：与 EV 共用 `MicroalgaePhotobioreactor` 类，构造 `(int id,int tier)`、注册名 4 段 `gtnhbiotech.machine.microalgae.<tier>`；`getRecipeMap()=photobioreactorRecipes`；`getTickPeriod()=100`（0.2 Hz 重活，对齐 framework 分频）。
-- **差异**：并行槽位随 tier 放大（吞吐 ≤ 同 tier 原版 2×，待测 TPS）；热惯性参数与光周期按 tier 缩放（待测）；余热→蒸汽回供量随 tier（待测）。
-- **接口**：`IBioMachine`/`IEnvState` 同 EV；仍不挂 `IBudgetSink`（k=1）。
-- **硬条件断言（审查 §18 / TC-DEPTH-01-A 联动）**：断 CO₂/氨气即无法产 biomass、外购替代明显更贵/不可行——IV 档同样成立，否则打回。
-- **边界**：编号占位，待台账；数值全待测。
+### 9.3 微藻固碳光反应器 IV（MicroalgaePhotobioreactor IV，权威 ID 29025）— code-ready
 
-> 三机共守：新产物 `gtnhbiotech.` 前缀、流体 `gtnhbiotech.fluid.<name>`、物品 `gtnhbiotech.item.<name>`；配方独立类别 + 唯一 key，不覆盖 BW/TST/GTNL；MTE 号落 mid 权威子段 29020–29039 且不撞段；G/GI 双指标、反换皮、深度下限按 §14.2 逐条过；数值全标待测，不编造实测。
+> 状态：已推进到编码可用粒度；非签字项。复用已落码 `MicroalgaePhotobioreactor` 类，仅新增 tier 实例与按比例缩放参数。数值全待测。
 
+- **类骨架**：直接复用 `MicroalgaePhotobioreactor extends MTEBasicMachine implements IBioMachine, IEnvState`；构造 `(int id, int tier)`，ID `BioTechMTEIDs.MID_MICROALGAE_IV=29025`，tier=5（IV 档，EV 为 4）；注册名 4 段 `gtnhbiotech.machine.microalgae.5`；`getMachineId()` 仍返回 `gtnhbiotech.machine.microalgae`；`getRecipeMap()=photobioreactorRecipes`；`getTickPeriod()=100`（0.2 Hz 重活）。`newMetaEntity` 沿用同 class 的复制构造，**无需新 class 文件**。
+- **新增注册项**：`BioTechMTEIDs.MID_MICROALGAE_IV=29025`；`BioTechItems.microalgaeIv = new MicroalgaePhotobioreactor(MID_MICROALGAE_IV, 5).getStackForm(1L)`；产出沿用 `BioTechItems.biomassRefined`（`gtnhbiotech.item.biomass.refined`），不新增通用 `bioProtein`（反换皮，§7/commit 656cb52）；配方条目沿用 `photobioreactorRecipes` 已有 `addTo`，无需新增类别。
+- **硬条件断言（TC-DEPTH-01-A，IV 档同样成立，否则打回）**：`checkRecipe` 必须读 CO₂/氨气流体输入（`getFillableStack()`）并置 `bioGasFed`；断气/外购替代 ⇒ `DID_NOT_FIND_RECIPE`、产出零；禁止仅靠内部活性状态产出。IV 档不得因 tier 放大而放宽此门控。
+- **差异（随 tier 缩放，待测）**：并行槽位随 tier 放大，吞吐 ≤ 同 tier 原版 2×（待测 TPS）；热惯性参数 `balance.thermal.*` 与光周期按 tier 缩放；余热→蒸汽回供 η=`balance.thermal.recycleEta`≤1。沿用 EV 的 `checkRecipe`/`decay`/`purge`/NBT 逻辑，不另写一套。
+- **门控/状态机**：同 EV（§7 + §6.1），`state==RUNNING && !isFailed() && checkContamination().isSuccess()` 才产出；FAULT/污染停机零产出。
+- **config 键（权威）**：`balance.thermal.*`（heatIn/heatLoss/heatCap/Topt/Tsigma/Tcrit/recycleEta）、`balance.env.*`（活性/杂菌/purge）沿用，不另造；IV 缩放系数若需新键，标「待测留槽」交数值岗，不自行命名。
+- **dev-only ASSERT**：ASSERT-NAME-01/03、ASSERT-ID-01/02/03/04（ID 29025 落 mid 子段、与 29023/29024 不撞）、ASSERT-RECIPE-01/02、TC-DEPTH-01-A 断气打回。
+- **硬规则自检**：k=1 不挂 `IBudgetSink`；专属产出 `biomass.refined`；断气打回断言；反换皮三决策（光周期/藻种/温控）沿用 EV；数值全待测。
 ## 10. 给编译岗的落地顺序
 1. 先建 `BioTechMTEIDs` 三常量、`BioTechRecipeMaps` 三类别 + 唯一 key、fake recipe loader；
 2. 落地 `MetallophageArray` 一台（单机骨架+I/O+分频+状态机+一组股配方），跑通 TC-P1-01/P1-02 骨架项；
@@ -179,7 +212,8 @@ onPostTick(base, aTick):
 | 流体 biopgmconcentrate.pdpt/.rhru/.iros、biore.concentrate、bioleachate(输入) | ASSERT-NAME-02 | 严格匹配 `^gtnhbiotech\.fluid\.[a-z0-9_]+$`；禁 `item.` 前缀、禁省略 `fluid.` 段 |
 | 物品 straincarrier.*/biocatalyst.pgmanalog/algae* | ASSERT-NAME-01、ASSERT-OD-01/02 | `gtnhbiotech.item.*` 前缀；不向已有 OreDict 条目追加、新 key 唯一、无材料名撞车 |
 | 新产物挂任务/NEI | ASSERT-QUEST-01、ASSERT-NEI-01/02 | 中间物按配置隐藏、新任务挂母种前置、不抢触发旧任务；静态枚举+人工复核，不替代 TC-REG |
-| §9 草案三机（29023/29024/29025） | 全部上述 | 仅占位；台账登记+spec 过审后才挂断言，签字项（29024 后段）不挂 |
+| §9 扩展机：催化剂再生舱 29023 / 微藻 IV 29025 | 全部上述 + TC-DEPTH-01-A（29025 断气打回） | 已 code-ready，可挂断言；ID 落 mid 子段、与 29024 不撞 |
+| §9.2 稀土吸附柱 29024（签字项） | 仅设备本体 NAME/ID 断言 | 后段配方/稀土链接入断言一律不挂；签字前不进 Phase1、不编码 |
 
 ### 10.5.2 配置键落位（编译岗落 Config.java CATEGORY_BALANCE）
 > 键名沿用 balance §2.2 `balance.<域>.<字段>`；默认值取本岗方案目标（不是实测），实测由测试岗回填。本岗机器所需字段在 balance-impl §4「中期 3 类」表中已给名，这里给挂接语义与来源：

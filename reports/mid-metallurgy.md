@@ -158,5 +158,13 @@
 
 ---
 
-## 9. 本轮未做
-- 未写业务代码、未本机编译、未 PR、未改分支、未装依赖；所有数值标「待测」。重大决定（星门前置、预算池口径、配方分支接入原版链）均挂起待主管/主人签字。
+## 9. 阶段扩展机器落码状态（自循环复工轮）
+
+| 机器 | 权威 ID | 状态 | 边界 |
+|---|---|---|---|
+| 生物催化剂再生舱 CatalystReclaimer | 29023 | `mid-metallurgy-impl.md` §9.1 已 code-ready，可落码 | 非签字；ρ<1 + 净消耗 + §21 `Σminted ≤ Σconsumed`；pgmanalog 只入自建闭环 |
+| 稀土吸附柱 RareEarthAdsorber | 29024 | impl §9.2 仅设备本体草案 | **签字项**：后段接入原版稀土链配方不写、不编码、不挂断言、不进 Phase1 |
+| 微藻固碳光反应器 IV | 29025 | impl §9.3 已 code-ready，复用 EV class 新增 tier 实例 | 非签字；断 CO₂/氨气硬门控 IV 档同样成立，否则打回 |
+
+- 已落码（本岗 Phase1 三机）：噬金属阵列 EV/IV（29020/29021）、微藻光反应器 EV（29022）——见 `machines/mid/MetallophageArray.java`、`machines/mid/MicroalgaePhotobioreactor.java`。
+- 未做：业务代码/本机编译/PR/改分支/装依赖（编译岗负责）；重大决定（星门前置、预算池口径、配方分支接入原版链）仍挂起待主管/主人签字；所有数值标「待测」，最终以主人实机回填为准。
