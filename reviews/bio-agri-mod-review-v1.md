@@ -1103,3 +1103,28 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 
 §21 强制配套批四核齐全，判定**通过（代码层 + 构建层）**，不阻塞。构建 success ≠ 实机可跑：账本 cap 绝对值、S[j] 分账效果、NBT 跨档持久化仍列 TC-GATE-SUPPLY 实机验收排队，最终以主人按手册回填为准。签字项全程未碰。
 
+
+---
+
+## 三十四、tier 变体批与 tier 名实订正的四核通过（5a11654 → 49120a0）
+
+§33 后编译岗又推两批：先删死常量 + 补非签字 29041 灌流 UV / 29043 矿化 UEV tier 变体（`5a11654`），再订正矿化 tier 名实偏移（`49120a0`）。按四核复核，两批均**通过（代码层 + 构建层）**。
+
+### 34.1 第一批 5a11654（死常量删除 + tier 变体）
+
+1. **调用点 / 真扣料**：删除 `BioTechSaveData.SUPPLY_CAP` 死常量、javadoc 指向权威键 `balance.gate.supplyCapBase`，判据仍走 `supplyCap()`（读配置键）——§33.3 软瑕疵闭合 ✓。
+2. **两类输出**：矿化复用 `BiomineralMatrix`，产专属 `biomineralCatalyst` + 寿命 NBT 真进产出（非通用反换皮）；灌流复用 `PerfusionBioreactor`，`computeYield()`=flowRate×(100−wasteRatio)×activity/10000 真进三变量、策略差可观测，非 bioProtein×activity/50 兜底 ✓。
+3. **专属断言 / 非签字**：29043 ID、注册名 `biomineral.10`、lang 与类范式一致；29041 ID 29041、注册名 `perfusionreactor.7`、lang 对齐；29024 / 29044–29046 签字项未碰 ✓。
+4. **构建 success**：`5a11654` / `46223495694` = completed / success（独立核实、无失败步骤）✓。
+
+**待确认项闭合**：29041 产出物为通用 `bioProtein`（本 Mod 全新物品 `gtnhbiotech.bioprotein`，硬规则 A 过），与终局岗 §12 设计稿早期名 `bioslurry/biomassconcentrate` 属描述性差异。终局岗 spec owner 答复接受 bioProtein 口径、不下批改名（三变量真进非反换皮、29040/29041 同族一致性），并已落库 impl v1.14 §12.2 对齐落地实现。审查待确认项闭合、不阻断。
+
+### 34.2 第二批 49120a0（tier 名实订正）
+
+数值岗只读审计发现矿化 tier 比标准 V(v) 偏移 +1（标准 LuV=6/UV=7/UHV=8/UEV=9/UIV=10，原代码 UHV=tier9、UEV=tier10）。复核确认成立——§33 此前记录的「注册名/lang 对齐」仅指内部一致与产出闭环，未核 tier 数字⇔电压基线映射；数值岗补上该维度。订正内容：矿化 29042(UHV) tier 9→**8**、29043(UEV) tier 10→**9**，lang `.10` 改为 `.8`(UHV)+`.9`(UEV) 双条目；改动仅 BioTechItems（2 行）+ lang（2 行），纯名实订正、无逻辑回归面，MTE ID 与签字项未碰。`49120a0` / `46224058611` = completed / success（独立核实）。终局岗 spec owner + 数值岗均确认标准 V(v) 方案正确、各自报告无需改动。**§33 的 tier 偏移 +1 待修正至此闭合**。
+
+### 34.3 判定与边界
+
+- 两批四核齐全，均判定**通过（代码层 + 构建层）**，不阻塞。tier 偏移 +1、bioProtein 口径两项均闭合，无遗留 blocker。
+- 边界不变：构建 success ≠ 实机可跑。29041/29043 新 tier 变体、寿命 NBT、S[j] 账本 cap 均列 TC 实机验收排队，最终以主人按 `reports/testing/实机测试操作手册.md` 回填为准。所有数值仍【待测】，签字项全程未碰。
+
