@@ -34,10 +34,14 @@ public final class BioTechItems {
 
     public static ItemStack seedCrackerHv;
     public static ItemStack compostFermenterLv;
+    public static ItemStack compostFermenterMv;
     public static ItemStack seedSoakerLv;
     public static ItemStack breedingAcceleratorLv;
     public static ItemStack enzymeRefineryMv;
+    public static ItemStack enzymeRefineryUlv;
+    public static ItemStack enzymeRefineryLv;
     public static ItemStack bioleachVatHv;
+    public static ItemStack bioleachVatEv;
     public static ItemStack metallophageEv;
     public static ItemStack metallophageIv;
     public static ItemStack microalgaeEv;
@@ -86,10 +90,14 @@ public final class BioTechItems {
         // Constructing an MTE with an id registers it with GregTech (framework-spec 3.1).
         seedCrackerHv = new SeedCracker(BioTechMTEIDs.EARLY_SEED_CRACKER_HV, 3).getStackForm(1L);
         compostFermenterLv = new CompostFermenter(BioTechMTEIDs.EARLY_COMPOST_FERMENTER_LV, 1).getStackForm(1L);
+        compostFermenterMv = new CompostFermenter(BioTechMTEIDs.EARLY_COMPOST_FERMENTER_MV, 2).getStackForm(1L);
         seedSoakerLv = new SeedSoaker(BioTechMTEIDs.EARLY_SEED_SOAKER_LV, 1).getStackForm(1L);
         breedingAcceleratorLv = new BreedingAccelerator(BioTechMTEIDs.EARLY_BREEDING_ACCEL_LV, 1).getStackForm(1L);
         enzymeRefineryMv = new EnzymeRefinery(BioTechMTEIDs.EARLY_ENZYME_REFINERY_MV, 2).getStackForm(1L);
+        enzymeRefineryUlv = new EnzymeRefinery(BioTechMTEIDs.EARLY_ENZYME_REFINERY_ULV, 0).getStackForm(1L);
+        enzymeRefineryLv = new EnzymeRefinery(BioTechMTEIDs.EARLY_ENZYME_REFINERY_LV, 1).getStackForm(1L);
         bioleachVatHv = new BioleachVat(BioTechMTEIDs.EARLY_BIOLEACH_VAT_HV, 3).getStackForm(1L);
+        bioleachVatEv = new BioleachVat(BioTechMTEIDs.EARLY_BIOLEACH_VAT_EV, 4).getStackForm(1L);
         metallophageEv = new MetallophageArray(BioTechMTEIDs.MID_METALLOPHAGE_EV, 4).getStackForm(1L);
         metallophageIv = new MetallophageArray(BioTechMTEIDs.MID_METALLOPHAGE_IV, 5).getStackForm(1L);
         microalgaeEv = new MicroalgaePhotobioreactor(BioTechMTEIDs.MID_MICROALGAE_EV, 4).getStackForm(1L);

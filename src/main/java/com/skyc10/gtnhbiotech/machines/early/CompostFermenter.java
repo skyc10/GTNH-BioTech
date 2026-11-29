@@ -70,16 +70,23 @@ public class CompostFermenter extends MTEBasicMachine implements IBioMachine, IE
 
     @Override
     public int getTickPeriod() {
-        return 20;
+        // MV (tier 2) and above run heavy work at 0.2 Hz per early-bio contract 17.
+        return this.mTier >= 2 ? 100 : 20;
     }
 
     @Override
     public void onPostTick(IGregTechTileEntity base, long tick) {
         super.onPostTick(base, tick);
         if (base == null || !base.isServerSide()) return;
-        int phase = TickPhase
-            .phase20(base.getWorld().provider.dimensionId, base.getXCoord(), base.getYCoord(), base.getZCoord());
-        if (tick % 20 == phase) {
+        int period = getTickPeriod();
+        int dim = base.getWorld().provider.dimensionId;
+        int phase;
+        if (period == 100) {
+            phase = TickPhase.phase100(dim, base.getXCoord(), base.getYCoord(), base.getZCoord());
+        } else {
+            phase = TickPhase.phase20(dim, base.getXCoord(), base.getYCoord(), base.getZCoord());
+        }
+        if (tick % period == phase) {
             int requestedPurge = com.skyc10.gtnhbiotech.core.BioTechConfig.purgeMode;
             if (requestedPurge > 0 && requestedPurge != lastPurgeMode) {
                 purge((byte) requestedPurge);

@@ -23,6 +23,10 @@ public final class BioTechMTEIDs {
     public static final int EARLY_ENZYME_REFINERY_MV = 29010;
     public static final int EARLY_ENZYME_REFINERY_HV = 29011;
     public static final int EARLY_BIOLEACH_VAT_HV = 29012;
+    public static final int EARLY_COMPOST_FERMENTER_MV = 29013;
+    public static final int EARLY_ENZYME_REFINERY_ULV = 29014;
+    public static final int EARLY_ENZYME_REFINERY_LV = 29015;
+    public static final int EARLY_BIOLEACH_VAT_EV = 29016;
 
     // mid-metallurgy: 29020-29039 (29024 rare-earth adsorber is a signature item)
     public static final int MID_METALLOPHAGE_EV = 29020;

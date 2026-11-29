@@ -11,3 +11,7 @@ gtnhbiotech.recipes.catalystreclaim=Catalyst Reclaiming
 gtnhbiotech.machine.perfusionreactor.7.name=Perfusion Bioreactor (UV)
 gtnhbiotech.machine.biomineral.8.name=Biomineral Matrix (UHV)
 gtnhbiotech.machine.biomineral.9.name=Biomineral Matrix (UEV)
+gtnhbiotech.machine.compostfermenter.2.name=Compost Fermenter (MV)
+gtnhbiotech.machine.enzymerefinery.0.name=Enzyme Refinery (ULV)
+gtnhbiotech.machine.enzymerefinery.1.name=Enzyme Refinery (LV)
+gtnhbiotech.machine.bioleachvat.4.name=Bioleach Vat (EV)
