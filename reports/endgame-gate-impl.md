@@ -1,4 +1,4 @@
-# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.13）
+# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.14）
 
 - 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」与「自循环」指令（Source Event `84aabda5` / `31eda70e`），把 `reports/endgame-gate.md` v2.0 §9 的实现级 spec 再推进到**编译岗可直接落码的粒度**。本文件只写方案与签名意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
@@ -15,6 +15,7 @@
 - **修订 v1.11（自循环·收口构建后落码教训）**：收口构建 `62ca2c7`/run `46201075591` success（编译+Spotless+冒烟全绿）确认代码层四条闭环。§10.6 增「产出须接线+参数须有权威输入入口」清单与两个 1.7.10 API 陷阱。供矿化/奇点机复用。数值与签字口径不变。
 - **修订 v1.12（自循环·复工差集补齐）**：按主管复工指令（Source Event `bdc3d3eb`）对已落码清单做差集，新增 §12——29041/29043 两个安全 tier 扩展的落码契约、29047/29048 过程辅助骨架契约、29044–29046 生态奇点【需签字】不补边界；核心约束「专属产出真进产出计算、禁通用反换皮」。玩法与数值口径不变。
 - **修订 v1.13（自循环·寿命护栏并入 + §21 账本终裁）**：按审查岗①方案四护栏裁决与数值岗精确公式 `L=lifeBase/(1+lifeDefectK·d)`，把 29042/29043「结晶应力 vs 催化寿命」寿命半边补成可落码契约（§7、§12.2）；并按 §21 标尺 owner 第三方终裁（ec83f018，主管 d3285a84 转达确认）定稿矿化账本口径——删 fake `consumeCatalyst`/`tryMint` 自配对、改 `grantSupply(真实 count)` 记 S + 世界级 cap + S[j] 分账（§12.4 第7条）；`CONTAMINATION_HALT` 归 `balance.env.contamLimit` 附议。更正轨迹如实保留：中途曾采信「S 仅供 k>1」误读撤回 grantSupply，已按终裁原文恢复。数值全待测、签字边界不变。
+- **修订 v1.14（自循环·bioProtein 命名口径订正）**：按主管 ab25ed89 转审查岗待确认项答复，§12.2 29041 产出物命名对齐落地实现 `bioProtein`（本 Mod 全新物品 `gtnhbiotech.bioprotein`，设计稿早期名 `bioslurry/biomassconcentrate` 以落地为准）；核实 `computeYield()` 真进 flowRate/wasteRatio/activity 三变量、非 `bioProtein×activity/50` 兜底、反换皮断言过，硬规则 A/签字边界/数值待测均不变；29040 LuV 同路径已通过、29041 UV 同族沿用一致。不下批改专属物品名。
 - 来源与基线：`reports/endgame-gate.md` v2.0（三机 spec 卡 + §9）、`reports/tech/framework-spec.md`（包结构/命名/接口最小方法集/ID 台账）、`reports/tech/spec-budget-and-tick.md`（分频/持久化/权威层/motherGeneration/catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6.1/§14.2/§17/§18、`reports/mid-metallurgy-impl.md`（实现稿格式参照）。
 
 ---
@@ -236,7 +237,7 @@ onPostTick(base, aTick):
 - **29041** `PerfusionBioreactorUv`：注册名 `gtnhbiotech.machine.perfusionreactor.uv`（四段式，framework-spec §3.2），`getMachineTier()` 返回 UV 序，`getRecipeMap()=perfusionRecipes`、`getMachineId()` 返回该注册名；复用 §5 双环状态机与 `balance.perfusion.*` 权威键，仅 EU/t、耗时、吞吐按 UV 档由数值岗补键后填，禁硬编码。
 - **29043** `BiomineralMatrixUev`：注册名 `gtnhbiotech.machine.biomineralmatrix.uev`，`getMachineTier()` 返回 UEV 序，`getRecipeMap()=biomineralRecipes`；复用 §7 结晶应力模型与 `balance.biomineral.*`（`crystalRate`/`defectBase`），按 UEV 档调参。
 - **专属产出真进产出计算**（硬要求）：`checkRecipe → produceOutput → compute* → mOutputItems` 全链路可观测——
-  - 29041：`bioslurry` / `biomassconcentrate` 产量 = f(活性, 灌流流速, 排废比)，经 §5.4 三参数与 `balance.perfusion.*`；**不得用通用 `bioProtein × activity/50` 兜底**。
+  - 29041：产出 `bioProtein`（`gtnhbiotech.bioprotein`，本 Mod 全新物品；设计稿早期名 `bioslurry`/`biomassconcentrate` 以落地实现为准），产量 = `flowRate×(100−wasteRatio)×activity/10000`，真进灌流流速/排废比/活性三变量、策略差可观测，经 §5.4 三参数与 `balance.perfusion.*`；**不得用通用 `bioProtein × activity/50` 兜底**（反换皮断言过）。
   - 29043：`biomineralcatalyst` 产量 = `crystalRate × activity / (100 + defects × 10)`（§7，与已落 29042 同式），`defects` 由结晶应力档决定；**不得回退通用产物**。
   - 29043 寿命半边：`biomineralcatalyst` 的 NBT 寿命 `L=lifeBase/(1+lifeDefectK·d)` 须真进产出计算，d 随 crystalRate/defectBase 升；快慢生长策略差 ≥10% 可观测；c>0 随用扣减入 catalystLedger，禁净正铸造；只用 balance.biomineral.lifeBase/lifeDefectK 两键。
 - 输入须真扣：菌株载体/矿浆走 `decrStackSize`；配方走 `GTValues.RA.stdBuilder().…addTo(map)`；拒绝返回可断言 `CheckRecipeResult`，不静默吞料；`RUNNING && !isFailed() && checkContamination().isSuccess()` 才产出。
