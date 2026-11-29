@@ -233,7 +233,7 @@ IDLE → CHECKING → RUNNING → (YIELD | FAULT_CONTAMINATION | FAULT_ACTIVITY)
 - 来源：`src/main/java/.../machines/early/*.java`、`registry/BioTechRecipeMaps.java`、`registry/BioTechMTEIDs.java`（HEAD `2adbdaf`）；framework-spec §3.1/§3.2/§4；compat §300（早期 29013–29016 未落常量属 Phase1 范围、非漂移）。
 
 ### 17.2 真实早期缺口 = 扩展稿 29013–29016（§11 草案，编码可用化）
-早期段真正未落码的是 §11 四台 tier 扩展（均**无签字门**、均为既有 spec 卡的 tier 变体，不新增机制/物品/流体）。给编译岗的补码契约如下；落码与否仍属 Phase1 范围决定（compat §300 记为有意延期），本岗只把契约备到「拿去即可编码」粒度，不擅自要求本轮落地：
+早期段真正未落码的是 §11 四台 tier 扩展（均**无签字门**、均为既有 spec 卡的 tier 变体，不新增机制/物品/流体）。给编译岗的补码契约如下；落码与否原属 Phase1 范围决定（compat §300 记为有意延期），本岗只把契约备到「拿去即可编码」粒度；**现已落码，见本节末落地状态注记**：
 
 | 草案机 | MTE ID（新增常量） | 构造器注册名（framework §3.2，四段式） | `getMachineId()`（两段式，沿用基类） | `getMachineTier()` | `getTickPeriod()` | 复用配方 key | 复用配置键（§13.1，按 tier 公式缩放，不新增键） |
 |---|---|---|---|---|---|---|---|
@@ -250,5 +250,7 @@ IDLE → CHECKING → RUNNING → (YIELD | FAULT_CONTAMINATION | FAULT_ACTIVITY)
 5. **测试钩子**：兼容岗把它们补进注册/命名断言实例值（ASSERT-ID-01/03、ASSERT-NAME-03/04）；测试岗按既有 TC 模板加 tier 变体用例，数据表留空待主人实机回填。**构建 success ≠ 实机通过**。
 
 > 签字边界：本节四机均不涉及星门前处理、QFT 催化剂、Radox/Naquadah、热锭冷却、终局专属产物、稀土吸附 29024 等签字项；配置键用数值岗已定义权威键，不另设常量。来源：framework-spec §3.1/§3.2/§4、compat-questbook §274/§279/§300、本稿 §11/§13.1/§15/§16、审查 1ab48ee3、HEAD `2adbdaf` 已落码 Java。
+
+> **落地状态更新（自循环补记，Source Event `6d607124` / 编译岗播报 `bc037794`）**：§17.2 四机已由编译岗按本契约落码并构建 success——commit `fe3c3e6` / CI run `46224928003`（29013 MV=tier2 且 `getTickPeriod()`=100 按契约覆盖、29014 ULV=tier0、29015 LV=tier1、29016 EV=tier4；复用既有类专属产出/扣料/状态机，无新增物品/流体/key，lang 与注册名 tier 后缀一致）。审查岗代码层三核通过（tier⇔标准 V(v) 无偏移、MV 分频与维度+坐标相位散列对齐、签字项未碰），兼容 v3.3（commit `b92e15a`）已把 29013–29016 由「扩展稿」更新为已落码。上文「落码与否仍属 Phase1 范围决定、不擅自要求本轮落地」为契约起草时措辞，现该四机已落地，以本注记为准；契约内容（ID/注册/命名/配置键/状态机/分频）不变。构建 success ≠ 实机通过，实测仍待主人按手册回填。
 
 > 按铁律：本文件为编码可用粒度实现方案，未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到 skyc10/GTNH-BioTech。
