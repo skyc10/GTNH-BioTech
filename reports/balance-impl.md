@@ -1,4 +1,4 @@
-# 数值平衡实现 spec v1（编码可用粒度）
+# 数值平衡实现 spec v1.1（编码可用粒度 · 复工轮键落位差集）
 
 - 作者：GTNH 数值平衡　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」指令，把 `reports/balance.md` v2.1 的曲线族推进到**编译岗可直接落代码的数值粒度**：给出常量名 / 类型 / 默认值 / 单位 / 约束断言 / 实测回填入口。本文件只写方案与字段意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
@@ -287,3 +287,22 @@ M 由测试 TC-GATE-M-CALC 递归求值、不手填、不用演示值 1000、多
 
 ## 12. 本轮未做
 - 未写业务代码、未本机编译、未 PR / 改分支 / 装依赖；星门前置等签字项不碰；所有数值标【方案目标/待测】，不编造实测；jar 构建成功≠实机可跑，最终以主人实测为准。
+
+## 13. 权威键落位差集 + 编译岗补键契约（复工轮）
+
+> 供编译岗按 §2.2「键名由数值岗定、不得另造」统一配置入口。数值全【待测】，本轮只定键名与结构，不填实测、不碰签字项。
+
+| 域 | 已落键（现值）| 未落键（应补入口，值待测）| 出处 |
+|---|---|---|---|
+| perfusion | flowRate=10, wasteRatio=10 | nutrientIn | §5.3.1 |
+| env | purgeMode=0 | contamLimit、activityFloor、purgeActivityDrop、purgeContamDrop、contamGain、activityRecoverRate、activityGain、activityDecay、purgeEff、qualityContamK、strategyDiffMin | §4.1/§4.1.1 |
+| biomineral | crystalRate=2, defectBase=1（真消费）；lifeBase=100, lifeDefectK=2（**配置孤儿，零消费**） | — | §5.3.1 / 审查 §32 |
+| logistics | — | freshnessLimit、standbyEu | §4.1.2 |
+| thermal | — | heatIn、heatLoss、heatCap、Topt、Tsigma、Tcrit、recycleEta | §4.2 |
+| map | — | rhoGain、rhoGrowth、rhoResistance、Q0、t0、carrierYield、soakBeta、catalystValueRatio（rhoMax≤0.30 / combined≤1.30× 为 A 定值）| §3/§4.3/§4.4 |
+| gate/breed/tick | — | fraction=0.10、softCap=28、window[24,28]、tickHeavy=20、tickLight=100（以上 A 定值）；gamma【待测】| §3 |
+
+**硬编码占位点**：SeedCracker `CONTAMINATION_HALT=90` → 应改走 `balance.env.contamLimit`（值仍 90 待测）。
+**命名软瑕疵**：29022/29073 共用 `gtnhbiotech.machine.microalgae.<tier>` 注册名前缀，ASSERT-NAME-03 不硬失败，交编译岗统一；数值岗不改注册名。
+
+> 本轮未编译、未改分支、未发 PR、未装依赖；仅写 markdown 到本仓库。

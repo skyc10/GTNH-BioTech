@@ -1,4 +1,4 @@
-# GTNH-BioTech 数值平衡报告 v2.1（逐机器挂 spec 卡 · 保底窗口按审查终裁②）
+# GTNH-BioTech 数值平衡报告 v2.2（复工轮：已落码机器公式/键/预算门复核 + 矿化账本 §21 终裁）
 
 - 作者：GTNH 数值平衡
 - 日期：2026-11-29
@@ -272,6 +272,79 @@
 - [C] 完整 M（TC-GATE-M-CALC）、各机器 EU/t·t·q·k·x·c·策略差、G/GI 实测基线（TC-G-01'/TC-G-02）、三维系数 ρ、活性/热惯性/催化参数、母种 k/x/c；两段判据实测回填（TC-BREED-SEEDBED 1→24≤70%、TC-BREED-INFERIOR 24→28<50%，已解除待对齐）；§5.3 账本实机数据；
 - [B] γ/τ（按窗口 [24,28]）、三维 ρ 上限执行（≤1.30×）、带宽 `[0.5,2]·V(v)` 判定细节；
 - 机制岗四机数值到位后按 §7.4 同格式挂卡；星门接入与帮减前置【需签字】不推进。
+
+---
+
+## 10. 已落码机器公式 / 权威键 / 预算门复核（复工轮）
+
+> 数据全为方案目标或【待测】，非实测；构建 success ≠ 实机可跑，实机判定等主人按手册回填。
+
+### 10.1 已落码机器 × 数值表覆盖差集
+
+已落码 15 类（build-log 第十三轮）：早期 6、中期 2、终局 2、机制 5。数值曲线函数族（§6）已覆盖全部 15 类，但 §7 中机制 5 机仅在 §7.4 以文字合并描述，未按 §7.1–7.3 的逐台表格式挂数值表 —— 本轮补齐逐台表如下（EU/t 带为方案区间，非实测）：
+
+| # | 机器 / MTE | tier | spec 索引 | 函数族 | EU/t【方案带】 | k | 关键字段槽 | 约束 / 待测槽 | 回填 TC |
+|---|---|---|---|---|---|---|---|---|---|
+| M1 | 活性发酵塔 29070 | — | mechanics §10.11 | §6.2 活性/杂菌 | [0.5,2]·V(v) 待测 | 1 | env 活性/杂菌全族 | FAULT 态真扣料(物料守恒)；purge 双刃；策略差≥10% | TC-DEPTH-01-B / TC-G-01′ |
+| M2 | 酶催化再生舱 29071 | — | mechanics §10.11 | §6.4 催化价值递减 | [0.5,2]·V(v) 待测 | 1 | catalystValueRatio ρ | 同阶废料再生、寿命天花板递减、禁向上 bootstrap；ρ<1 | TC-GATE-SUPPLY |
+| M3 | 热惯性反应器 29072 | — | mechanics §10.11 | §6.3 热惯性 | [0.5,2]·V(v) 待测 | 1 | thermal 全族 | 余热回供 η<1、真回供非负；T>Tcrit 停机 | TC-COMP-02 |
+| M4 | 微藻光反应器 29073 | — | mechanics §10.11 + mid §4 | §6.3+§6.2 光周期/气体门控 | [0.5,2]·V(v) 待测 | 1 | thermal+env+气体门 | 真需 CO₂/氨气（断气停产）；外购补气不得掩盖净耗；策略差≥10% | TC-DEPTH-01-A |
+| M5 | 背压缓冲仓 29074 | — | mechanics §10.11 | §3 吞吐 + §6.2 物流 | 待机 EU 待测 | 1 | logistics.freshnessLimit/standbyEu | 新鲜度到期真转淤泥并联动活性；红石背压；同机策略差≥10% | TC-DEPTH-01-B / TPS |
+
+> 命名注意（非数值、软瑕疵）：29022 MicroalgaePhotobioreactor 与 29073 AlgaePhotoReactor 当前构造器注册名同为 `gtnhbiotech.machine.microalgae.<tier>`。以 MTE ID 区分（29022 vs 29073），ASSERT-NAME-03 正则接受、不硬失败；交编译岗统一，数值岗不改注册名。
+
+> 早期扩展 29013 MV 发酵仓 / 29014–29015 酶解釜 ULV·LV / 29016 浸出槽 EV、终局扩展 29041/29043/29047/29048 均为同函数族的 tier 变体/愿景，数值表待其落码后按本表格式补挂，本版标【待测】不编造。签字项（生态奇点 29044–29046、稀土吸附 29024）不纳入。
+
+### 10.2 权威 config 键落位差集
+
+代码 `BioTechConfig.init()` 当前仅落 7 键，其余 spec 键未接线或走硬编码占位：
+
+| 状态 | 键 | 代码现值 / 占位 | spec 出处 | 数值岗裁定 |
+|---|---|---|---|---|
+| 已落 | balance.perfusion.flowRate / wasteRatio | 10 / 10 | §5.3.1 | B/C 待测，默认值可留，接线✔ |
+| 已落 | balance.env.purgeMode | 0 | §4.1.1 | 配置触发✔（第十三轮全 13 机入口）|
+| 已落·真消费 | balance.biomineral.crystalRate / defectBase | 2 / 1 | §5.3.1 | B/C 待测，进 `produceOutput()` 计数✔ |
+| 已落·配置孤儿 | balance.biomineral.lifeBase / lifeDefectK | 100 / 2 | §5.3.1 | 声明+写盘但全仓零消费（`BiomineralMatrix.java:182–185` count 只用 rate/defects）；**更正上轮"四键接线✔"表述**：这两键未接线。对应公式 `L=L0/(1+κd·d)` 半边未落。裁定见 §10.5 |
+| 占位 | balance.env.contamLimit | SeedCracker `CONTAMINATION_HALT=90` 硬编码 | §4.1.1 | **应补配置入口**，值保持 90 待测，不得散落魔法数 |
+| 未落 | balance.env.activityFloor / purgeActivityDrop / purgeContamDrop / contamGain / activityRecoverRate | — | §4.1.1 | 结构槽，编译岗留配置入口、值【待测】 |
+| 未落 | balance.logistics.freshnessLimit / standbyEu | — | §4.1.2 | 结构槽，值【待测】 |
+| 未落 | balance.thermal.*（heatIn/heatLoss/heatCap/Topt/Tsigma/Tcrit/recycleEta） | — | §4.2 | 结构槽，值【待测】 |
+| 未落 | balance.map.*（rhoGain/Growth/Resistance/Q0/t0/carrierYield） | — | §4.3 | 结构槽，值【待测】；rhoMax≤0.30 上限 A 已定 |
+| 未落 | balance.tick.heavy/light、balance.gate.fraction、balance.breed.softCap/gamma/window、balance.map.soakBeta/catalystValueRatio | — | §3/§4.4 | 软上限28/窗口[24,28]/GI≤0.6 为 A 定值；γ/β/ρ 值【待测】|
+
+> 裁定：数值全【待测】是设计意图（等实机回填），但**配置入口/权威键名应一次落齐**，避免编译岗另造键名或散落硬编码（如 `CONTAMINATION_HALT=90`）。此为编码契约，不涉及数值定值，不碰签字项。
+
+### 10.3 硬规则 B 预算门复核（§21 终裁）
+
+- 代码存在 `IBudgetSink` / `BioTechCheckResult` / `WorldSavedData` 骨架；已落码 15 机全部 k=1，均无 `IBudgetSink` 实现（仅生态奇点应挂，未落码）。
+- §21 终裁逻辑（`Σminted ≤ Σconsumed + S`；k>1 需 c>0、used<N_max、催化剂来自 S；净零降审计告警、冷启动 0≤0 通过；reject 为可断言 CheckRecipeResult 而非 require()）当前无已落码 k>1 机器触发，符合"k=1 不绑 10%·M"。
+- 第三轮已删除无闸门公开 `mint()`；已落码机器无 c=0 永动机、无 k>1 误挂、无净正铸造路径。
+- 结论：**已落码机器预算门无违规**；§21 闸门须在生态奇点落码时一并实现（签字项，本岗不推进）。
+
+### 10.4 本轮新增待测项（不编造）
+
+- [C] 机制 5 机 EU/t、耗时、k、活性/杂菌/热惯性/催化/物流全族参数与同机策略差（≥10%）实测；
+- [C] `balance.env.contamLimit` 等未落键的结构槽值、SeedCracker 90 占位核验；
+- [C] 微藻 29022/29073 断气+外购双核（TC-DEPTH-01-A）、矿化 29042 专属产出随 crystalRate/defectBase 调参（TC-P1-02）实测；
+- [B] 各机 EU/t 是否落在 [0.5,2]·V(v) 带、净零闭环审计告警阈值。
+
+### 10.5 配置孤儿裁定：`balance.biomineral.lifeBase` / `lifeDefectK`（审查岗 §32 交叉审计点名）
+
+- **事实**：两键在 `BioTechConfig.java` L17–18/L31–32 声明并写盘（100 / 2），但全仓零消费点；`BiomineralMatrix.java:182–185` 产 `biomineralCatalyst` 的 count 只用 `crystalRate`/`defectBase`，`L=L0/(1+κd·d)` 的「寿命」半边未落码。审查岗定性为审计警告、非 blocker、非第五次误判；数值岗独立只读核对（02:56Z main）确认成立。
+- **数值岗裁定**：倾向方案①——把 `lifeBase=L0`、`lifeDefectK=κd` 真接进我方自有物品 `biomineralCatalyst` 的产出/耐久：产出的催化剂带 NBT 寿命 `L = L0/(1+κd·d)`（d=defectBase·crystalRate 或实测缺陷），快生长→短寿命高吞吐、慢生长→长寿命低吞吐可观测，催化消耗 c>0 随使用扣减。此为 §5.3.1 权威键的原始设计意图，且属「专属玩法必须真落码、禁只留计数器」，不碰任何星门/QFT/Radox 配方。
+- **验收护栏对齐（审查岗 §32 四条，作为落码验收条件）**：①真落码——NBT 寿命须真进产出/品质计算，快生长短寿命高吞吐 vs 慢生长长寿命低吞吐可观测，禁只留注释/计数器；②净消耗——催化剂随使用 c>0 扣减并纳入 `catalystLedger`，维持 `Σminted ≤ Σconsumed + S`，不得白嫖或净正铸造；③权威键——只接已声明的 `lifeBase/lifeDefectK`，禁另造键名；④签字边界——只动自有物品 `biomineralCatalyst` 属性，不碰星门/QFT/Radox/终局专属产物。
+- **退路（若本版工期不做）**：两键标 `reserved` 并在数值表 §10.2 注明「当前无效、调参不生效」，防主人实测调参误判；不得默认"已落即生效"。
+- **影响修订**：§10.2 原「四键接线✔」已更正为「2 真消费 + 2 孤儿」；§13 域表同步标注。
+
+### 10.6 矿化催化剂账本 self-pair 裁定（审查岗 §21 标尺 owner 终裁，已生效）
+
+> 更正轨迹如实保留：数值岗原裁定「驳回 grantSupply、保持 self-pair 净零（口径 B）」被标尺 owner 终裁驳回，撤回；终局岗原「自配对否决→改 grantSupply」部分采纳。以终裁 ec83f018 / 主管转达 d3285a84·4c56e799 为准。
+
+- **事实（只读核对 42e3e99）**：`BiomineralMatrix.checkRecipe` L176-177 `consumeCatalyst(BIOMINERAL,1)+tryMint(BIOMINERAL,1)` 自配对；两笔固定 1，与真实产出 `count=max(1, crystalRate·activity/(100+defects·10))`（L195，实测可>1）脱钩；`consumeCatalyst` 无条件 consumed+1，使 gate（minted+1 ≤ consumed+S）恒真；真实输入槽耗 bioOil、非催化剂。审查岗观察成立：账本数字失真，§5.3 全服催化剂收支审计表不可复算。
+- **终裁结论（执行口径）**：删 self-pair（fake `consumeCatalyst`/`tryMint`），改 `grantSupply(真实 count)` 记入供给层 S。矿化机是 biomineralCatalyst 唯一源头、从 bioOil 首次铸造、无前置催化剂可消耗——属 §21 供给层发放语义；自配对的 consumed 是**伪造信用**（未真实消耗催化剂、gate 恒失效），违反可复算原则。编译岗 c115b10 的「count 跟随 stackSize」保留。
+- **数值岗保留部分**：矿化 k=1、不绑 10%M/cap；催化剂带寿命 `L=lifeBase/(1+lifeDefectK·d)` 随缺陷递减，属 §21 形态 A（净零降级再循环），k=1 净零不被拒。数值岗被驳回的仅是「S 仅供 k>1 / 改 grantSupply 即划入 k>1 预算」这一误读——`grantSupply`≠`cap/used` 10%M 闸门，catalyst-from-S 约束的是 k>1 的**来源**、不代表 S 仅供 k>1。**注意区分：k=1 净零合规（形态 A）≠ 自配对合法。**
+- **强制配套（生效前提，纳入下一批）**：① `grantSupply` 加**世界级 S cap**（当前 `supplyGranted += amount` 无上限，L60-65）——cap 按 k=1 源头合理额度设，**非** k>1 的 10%M cap；② S 按催化剂类型分账 **S[j]**（§6.2 原文，当前全局单值跨类型串用会抬高他类可 mint 额度，L80-89）。无此两项，改 grantSupply 只是把「假 consumed 架空 gate」换成「无限 S 架空 gate」，§21 仍失守。数值岗给 S cap 数值口径、编译岗实现、审查岗复核。
+- **边界**：非 blocker、不扩大 c115b10 spotless 修复范围；只在 k=1 矿化机自有账本范围内，不动生态奇点/星门/签字项。构建 success ≠ 实机通过，实机判定等主人回填。
 
 ---
 
