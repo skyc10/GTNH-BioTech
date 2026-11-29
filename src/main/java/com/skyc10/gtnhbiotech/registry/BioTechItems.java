@@ -102,7 +102,7 @@ public final class BioTechItems {
         enzymeRegenChamber = new EnzymeRegenChamber(BioTechMTEIDs.MECH_ENZYME_REGEN, 3).getStackForm(1L);
         thermalBioreactor = new ThermalBioreactor(BioTechMTEIDs.MECH_THERMAL_REACTOR, 3).getStackForm(1L);
         algaePhotoReactor = new AlgaePhotoReactor(BioTechMTEIDs.MECH_MICROALGAE, 3).getStackForm(1L);
-        biomineralMatrix = new BiomineralMatrix(BioTechMTEIDs.END_BIOMINERAL_UHV, 9).getStackForm(1L);
-        biomineralMatrixUev = new BiomineralMatrix(BioTechMTEIDs.END_BIOMINERAL_UEV, 10).getStackForm(1L);
+        biomineralMatrix = new BiomineralMatrix(BioTechMTEIDs.END_BIOMINERAL_UHV, 8).getStackForm(1L);
+        biomineralMatrixUev = new BiomineralMatrix(BioTechMTEIDs.END_BIOMINERAL_UEV, 9).getStackForm(1L);
     }
 }
