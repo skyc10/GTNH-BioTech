@@ -141,7 +141,7 @@ onPostTick(base, aTick):
   - `BioTechMTEIDs.MID_CATALYST_RECLAIMER_EV = 29023`（落 mid 子段，与 29024/29025 不撞）；
   - `BioTechRecipeMaps.catalystReclaimRecipes = RecipeMapBuilder.of("gtnhbiotech.recipes.catalystreclaim").maxIO(2,1,1,0).build()`（key 全小写、唯一，不撞 BW/TST/GTNL）；
   - `BioTechItems.biocatalystPgmanalog = new Item().setUnlocalizedName("gtnhbiotech.item.biocatalyst.pgmanalog")` 并 `GameRegistry.registerItem`；输入侧废载体/低阶酶复用已注册 `bioConcentrate`/`bioProtein`，或新增 `straincarrier.*`（新增须 `gtnhbiotech.item.` 前缀 + ASSERT-OD-01/02）。
-  - `BioTechRecipeMaps.init()` 末尾加一条 `GTValues.RA.stdBuilder().itemInputs(...).itemOutputs(new ItemStack(BioTechItems.biocatalystPgmanalog)).duration(100).eut(32).addTo(catalystReclaimRecipes)`；数量可待测，条目不可省（§10 step 5）。
+  - `BioTechRecipeMaps.init()` 末尾加一条 `GTValues.RA.stdBuilder().itemInputs(废菌株载体, 低阶酶).itemOutputs(new ItemStack(BioTechItems.biocatalystPgmanalog)).duration(100).eut(32).addTo(catalystReclaimRecipes)`——条目输入=废载体+低阶酶，与 `checkRecipe` 自读 carrier+enzyme 双输入真扣料路径一致（消除审查 §31 孤儿配方软瑕疵、ASSERT-RECIPE-03 映射一致；编译岗 `c115b10` 已按此落码）；数量可待测，条目不可省（§10 step 5）。
 - **I/O**：能量输入 hatch(tier)；输入 bus（废菌株载体 + 低阶酶 + 稀缺生物质，三选二必含载体）；输出 bus（pgmanalog）；维护 hatch。AE2 双输入总线，不访问 tile 内部。
 - **配方/产出契约（可断言）**：每次再生净消耗低阶酶 `c>0` 与稀缺生物质；输出催化价值 `V_out = balance.map.catalystValueRatio · V_in`，`ρ<1` 严格降级；寿命 `bioCatalystLife` 逐次递减，耗尽进 `FAULT_LIFE` 不静默继续。**§21 终裁绑定**：pgmanalog 属铸造物，`S=0`（无供给层发放），必须 `Σminted ≤ Σconsumed`——每 mint 1 单位 pgmanalog 至少消耗 1 单位可折算催化价值的载体/酶输入，`ρ<1` 与净消耗同时保证不等式；在 `checkRecipe` 中按输入数断言，不足返回 `DID_NOT_FIND_RECIPE`，不抛异常。
 - **状态机**：`IDLE→CHECKING→RUNNING→YIELD|FAULT_LIFE→IDLE`；`FAULT_LIFE` 为可读失败态，`checkRecipe` 门控 `state==RUNNING && !isFailed() && checkContamination().isSuccess()`，FAULT/污染停机时零产出（对齐 §6.1）。
