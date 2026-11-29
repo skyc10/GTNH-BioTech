@@ -1,8 +1,8 @@
 package com.skyc10.gtnhbiotech.machines.mechanism;
 
 import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.FluidStack;
 
@@ -135,16 +135,15 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
     private IEnvState findUpstream() {
         if (com.skyc10.gtnhbiotech.core.BioTechConfig.upstreamSourceId != 29070) return null;
         IGregTechTileEntity base = getBaseMetaTileEntity();
-        int[] dx = {1, -1, 0, 0, 0, 0};
-        int[] dy = {0, 0, 1, -1, 0, 0};
-        int[] dz = {0, 0, 0, 0, 1, -1};
+        int[] dx = { 1, -1, 0, 0, 0, 0 };
+        int[] dy = { 0, 0, 1, -1, 0, 0 };
+        int[] dz = { 0, 0, 0, 0, 1, -1 };
         for (int i = 0; i < 6; i++) {
             TileEntity tile = base.getWorld()
                 .getTileEntity(base.getXCoord() + dx[i], base.getYCoord() + dy[i], base.getZCoord() + dz[i]);
             if (!(tile instanceof IGregTechTileEntity)) continue;
             IMetaTileEntity meta = ((IGregTechTileEntity) tile).getMetaTileEntity();
-            if (meta instanceof IBioMachine
-                && meta instanceof IEnvState
+            if (meta instanceof IBioMachine && meta instanceof IEnvState
                 && "gtnhbiotech.machine.fermentationtower".equals(((IBioMachine) meta).getMachineId())) {
                 return (IEnvState) meta;
             }

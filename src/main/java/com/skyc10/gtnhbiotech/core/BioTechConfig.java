@@ -88,7 +88,8 @@ public final class BioTechConfig {
         freshnessLimit = config.getInt("freshnessLimit", "balance.logistics", 100, 1, 10000, "[待测占位] freshness limit");
         freshnessDecayA = config.getInt("freshnessDecayA", "balance.logistics", 1, 0, 100, "[待测占位] upstream A weight");
         freshnessDecayC = config.getInt("freshnessDecayC", "balance.logistics", 1, 0, 100, "[待测占位] upstream C weight");
-        upstreamSourceId = config.getInt("upstreamSourceId", "balance.logistics", 29070, 29000, 29999, "[待测占位] upstream MTE id");
+        upstreamSourceId = config
+            .getInt("upstreamSourceId", "balance.logistics", 29070, 29000, 29999, "[待测占位] upstream MTE id");
         standbyEu = config.getInt("standbyEu", "balance.logistics", 1, 0, 10000, "[待测占位] buffer standby EU");
         if (config.hasChanged()) config.save();
     }
