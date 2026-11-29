@@ -179,6 +179,17 @@
 | Run ID | `46224058611`（completed / success） |
 | 内容 | 矿化 29042 UHV 改 tier 8、29043 UEV 改 tier 9，对齐标准 V(v) 映射（LuV6/UV7/UHV8/UEV9/UIV10）；lang 同步 `.8`/`.9`。数值岗 §7.3/§10.7 的 v 注释据此定稿 |
 
+## 第十八轮构建（机制 depth 缺口批）
+
+| 项 | 值 |
+|---|---|
+| 首次提交 | `215454a`（main） |
+| 首次 Run ID | `46225758505`（failure：spotlessJavaCheck 四文件格式；编译 success） |
+| 修复提交 | `6021610`（main） |
+| 修复 Run ID | `46226113455`（completed / success，spotless 全绿） |
+| 内容 | 按机制岗 §12 精确对齐补五机深度缺口：29070 decay 的 C 随 A 变 + targetActivity 双向漂移；29074 新鲜度速率按 (100−A)/10+C/10 联动；29071 产带 tier NBT 的 `activeEnzyme` + 同阶/降阶校验 + catalystLedger 真扣账；29072 热方向改 heat+=(Q_in−Q_out)/heatCap、超温产 `charResidue`、正常产 `steam.low` 余热；29073 补 `bioLightPhase` 光周期影响产量。配套新物品/流体/权威键均取 §10.10 已声明名并标【待测占位】 |
+| 深度偏差 | 29072 `bioRunaway` 锁定 + `T_reset` 冷却解锁未落；29074 仍单 int freshness、A/C 取本机代理而非上游 29070 真实联动——已如实记录，待结构扩展与权威键定稿后补 |
+
 ## 边界声明
 
 **jar 构建成功 ≠ 实机可跑**。最终验证以主人在 GTNH 2.9.0 存档中按 `reports/testing/实机测试操作手册.md` 回填的数据为准。本机全程未编译、未 PR、未改分支、未装依赖。
