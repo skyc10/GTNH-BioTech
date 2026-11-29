@@ -1,4 +1,4 @@
-# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.12）
+# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.13）
 
 - 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」与「自循环」指令（Source Event `84aabda5` / `31eda70e`），把 `reports/endgame-gate.md` v2.0 §9 的实现级 spec 再推进到**编译岗可直接落码的粒度**。本文件只写方案与签名意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
@@ -14,6 +14,7 @@
 - **修订 v1.10（自循环·注册名口径订正）**：审查 §28 终裁 `1ab48ee3` 以 framework-spec §3.2 为准（`gtnhbiotech.machine.<name>.<tier>` 三段式、不放宽正则迁就代码），作废 v1.8 §10.6 曾建议的 `.tier.` 四段式写法；我 §3 原式正确保持不变，已落码四段式属编译岗下轮统一改正的实现偏差、非本岗跟改。玩法与数值口径不变。
 - **修订 v1.11（自循环·收口构建后落码教训）**：收口构建 `62ca2c7`/run `46201075591` success（编译+Spotless+冒烟全绿）确认代码层四条闭环。§10.6 增「产出须接线+参数须有权威输入入口」清单与两个 1.7.10 API 陷阱。供矿化/奇点机复用。数值与签字口径不变。
 - **修订 v1.12（自循环·复工差集补齐）**：按主管复工指令（Source Event `bdc3d3eb`）对已落码清单做差集，新增 §12——29041/29043 两个安全 tier 扩展的落码契约、29047/29048 过程辅助骨架契约、29044–29046 生态奇点【需签字】不补边界；核心约束「专属产出真进产出计算、禁通用反换皮」。玩法与数值口径不变。
+- **修订 v1.13（自循环·寿命护栏并入 + §21 账本终裁）**：按审查岗①方案四护栏裁决与数值岗精确公式 `L=lifeBase/(1+lifeDefectK·d)`，把 29042/29043「结晶应力 vs 催化寿命」寿命半边补成可落码契约（§7、§12.2）；并按 §21 标尺 owner 第三方终裁（ec83f018，主管 d3285a84 转达确认）定稿矿化账本口径——删 fake `consumeCatalyst`/`tryMint` 自配对、改 `grantSupply(真实 count)` 记 S + 世界级 cap + S[j] 分账（§12.4 第7条）；`CONTAMINATION_HALT` 归 `balance.env.contamLimit` 附议。更正轨迹如实保留：中途曾采信「S 仅供 k>1」误读撤回 grantSupply，已按终裁原文恢复。数值全待测、签字边界不变。
 - 来源与基线：`reports/endgame-gate.md` v2.0（三机 spec 卡 + §9）、`reports/tech/framework-spec.md`（包结构/命名/接口最小方法集/ID 台账）、`reports/tech/spec-budget-and-tick.md`（分频/持久化/权威层/motherGeneration/catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6.1/§14.2/§17/§18、`reports/mid-metallurgy-impl.md`（实现稿格式参照）。
 
 ---
@@ -133,6 +134,7 @@ onPostTick(base, aTick):
 - hatch：能量输入、输入 hatch（`ionicliquor`/矿浆 + 热）、输入 bus（极端环境菌株，批次消耗）、输出 bus（生物矿化长效催化剂载体 `gtnhbiotech.item.biomineralcatalyst`）、维护 hatch。
 - 逐 tick：`aTick%20==0` 结晶生长 + `IEnvState.decay()`（结晶度/晶格应力）；`aTick%100==0` UI；应力超阈值→次品（催化寿命短）或停机失败态。
 - 反换皮钩子：**结晶应力 vs 催化寿命权衡**——快速沉淀（配方 key A）→缺陷多、寿命短、吞吐高；慢速生长（key B）→晶体纯、寿命长、慢；玩家按下游需求选。催化剂 `bioCatalystLife` 随使用扣减、不可永久复用（c>0）。
+- **长效催化剂寿命机制（反换皮寿命半边，落码契约；审查四护栏）**：产出的 `gtnhbiotech.item.biomineralcatalyst` 必带 NBT 寿命 `L = lifeBase / (1 + lifeDefectK·d)`；`lifeBase`/`lifeDefectK` 只取已声明权威键 `balance.biomineral.lifeBase`(默认100)/`balance.biomineral.lifeDefectK`(默认2)，`d`=结晶缺陷度随 `crystalRate`/`defectBase` 上升。快沉淀→d 高→寿命短但吞吐高；慢生长→d 低→寿命长但吞吐低；策略差 ≥10% 须可观测（禁只做注释/计数器，§10.6 v1.9）。四护栏：①寿命 NBT 真进产出/品质计算；②催化剂随使用 c>0 扣减并纳入 `catalystLedger`，保持 `Σminted ≤ Σconsumed + S`，不得净正铸造；③只接这两条已声明权威键、禁另造键名；④只改我方自有物品属性、不碰星门/QFT/Radox/终局专属产物（签字边界不动）。该寿命属 §21 形态 A（降级再循环）、非形态 B 免费自持，k=1 净零不被拒。若本版工期不做寿命，两键标 reserved 并在数值表注明「当前调参无效」，不得默认已落即生效。
 - **边界**：产出为全新生物基长效催化剂，**不产出 Radox/Naquadah/Naquadria/Neutronium 本身**；接入 QFT/Radox/热锭降前置属【需签字】，本表不写该后段配方。
 
 ## 8. 生态奇点增殖炉 — 实现级设计（EcologicalSingularity，愿景）
@@ -236,6 +238,7 @@ onPostTick(base, aTick):
 - **专属产出真进产出计算**（硬要求）：`checkRecipe → produceOutput → compute* → mOutputItems` 全链路可观测——
   - 29041：`bioslurry` / `biomassconcentrate` 产量 = f(活性, 灌流流速, 排废比)，经 §5.4 三参数与 `balance.perfusion.*`；**不得用通用 `bioProtein × activity/50` 兜底**。
   - 29043：`biomineralcatalyst` 产量 = `crystalRate × activity / (100 + defects × 10)`（§7，与已落 29042 同式），`defects` 由结晶应力档决定；**不得回退通用产物**。
+  - 29043 寿命半边：`biomineralcatalyst` 的 NBT 寿命 `L=lifeBase/(1+lifeDefectK·d)` 须真进产出计算，d 随 crystalRate/defectBase 升；快慢生长策略差 ≥10% 可观测；c>0 随用扣减入 catalystLedger，禁净正铸造；只用 balance.biomineral.lifeBase/lifeDefectK 两键。
 - 输入须真扣：菌株载体/矿浆走 `decrStackSize`；配方走 `GTValues.RA.stdBuilder().…addTo(map)`；拒绝返回可断言 `CheckRecipeResult`，不静默吞料；`RUNNING && !isFailed() && checkContamination().isSuccess()` 才产出。
 
 ### 12.3 29047 / 29048 过程辅助落码契约（愿景骨架，非签字、不进首版）
@@ -250,4 +253,6 @@ onPostTick(base, aTick):
 3. 1.7.10 API：`getRedstonePowerFromNeighbours(x,y,z)` 的 y 用 `int`（非 `short`）；`MTEBasicMachine` 无可覆写 `produceOutput()`（禁 `@Override`）。
 4. 全小写 recipe key；`stdBuilder().…addTo(map)`；`getMachineId()` 返回四段式注册名；`getMachineTier()`（非 `getTier()`）。
 5. 全程 GitHub Actions 远程构建，push 前群里喊静窗；**构建 success ≠ 实机通过**，实机判定等主人回填。
+6. 寿命护栏（审查四核）：①寿命 NBT 真进产出/品质；②净消耗 c>0 + `catalystLedger` + `Σminted ≤ Σconsumed + S`；③只用已声明权威键 `balance.biomineral.lifeBase/lifeDefectK`；④只动自有物品、签字边界不动。四者缺一按 §31「专属断言不过」退回。
+7. 矿化账本口径（§21 标尺 owner 终裁 ec83f018 / 主管 d3285a84，见 balance.md L173）：矿化 k=1 从 bioOil 首次铸造专属催化剂属供给层发放语义——**删 fake `consumeCatalyst`/`tryMint` 自配对**（L173 输入耗 bioOil 非催化剂、consumed 系伪造信用、gate 恒净零永不绑定、不可复算），改 `data.grantSupply(output[0].stackSize)` 记 S；保留编译岗已修的 count 跟随 stackSize。**强制配套（下一批）**：①`grantSupply` 加世界级 cap（非 k>1 的 10%M cap）；②S 按催化剂类型分账 `S[j]`。`CONTAMINATION_HALT` 走 `balance.env.contamLimit`（禁硬编码 90）。关键区分：k=1 净零合规（形态 A）≠ 自配对合法。
 
