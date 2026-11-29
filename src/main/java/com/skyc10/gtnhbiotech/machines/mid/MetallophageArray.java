@@ -20,7 +20,7 @@ public class MetallophageArray extends MTEBasicMachine implements IBioMachine, I
 
     private static final int STATE_RUNNING = 1;
     private static final int STATE_FAULT = 2;
-    private static final int CONTAMINATION_HALT = 90;
+    private static final int CONTAMINATION_HALT = com.skyc10.gtnhbiotech.core.BioTechConfig.contamLimit;
 
     private int machineState = STATE_RUNNING;
     private int lastPurgeMode = 0;

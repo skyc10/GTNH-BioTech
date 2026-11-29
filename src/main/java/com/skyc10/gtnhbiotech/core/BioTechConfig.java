@@ -12,10 +12,13 @@ public final class BioTechConfig {
     public static int perfusionFlowRate = 10;
     public static int perfusionWasteRatio = 10;
     public static int purgeMode = 0;
+    public static int contamLimit = 90;
     public static int crystalRate = 2;
     public static int defectBase = 1;
     public static int lifeBase = 100;
     public static int lifeDefectK = 2;
+    public static float catalystValueRatio = 0.8f;
+    public static int catalystLifeDecay = 2;
 
     private BioTechConfig() {}
 
@@ -26,10 +29,19 @@ public final class BioTechConfig {
         perfusionFlowRate = config.getInt("flowRate", "balance.perfusion", 10, 1, 25, "Perfusion flow rate (target)");
         perfusionWasteRatio = config.getInt("wasteRatio", "balance.perfusion", 10, 0, 50, "Waste ratio (target)");
         purgeMode = config.getInt("purgeMode", "balance.env", 0, 0, 2, "Purge trigger: 0 off, 1 light, 2 deep");
+        contamLimit = config.getInt("contamLimit", "balance.env", 90, 1, 100, "Contamination halt threshold (target)");
         crystalRate = config.getInt("crystalRate", "balance.biomineral", 2, 1, 20, "Crystal rate (target)");
         defectBase = config.getInt("defectBase", "balance.biomineral", 1, 0, 10, "Defect base (target)");
         lifeBase = config.getInt("lifeBase", "balance.biomineral", 100, 10, 1000, "Base lifetime (target)");
         lifeDefectK = config.getInt("lifeDefectK", "balance.biomineral", 2, 0, 20, "Lifetime defect factor (target)");
+        catalystValueRatio = config.getFloat(
+            "catalystValueRatio",
+            "balance.map",
+            0.8f,
+            0.01f,
+            0.99f,
+            "Regenerated catalyst value vs original (target)");
+        catalystLifeDecay = config.getInt("catalystLifeDecay", "balance.map", 2, 1, 50, "Life lost per regeneration");
         if (config.hasChanged()) config.save();
     }
 }

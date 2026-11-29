@@ -21,7 +21,7 @@ public class MicroalgaePhotobioreactor extends MTEBasicMachine implements IBioMa
 
     private static final int STATE_RUNNING = 1;
     private static final int STATE_FAULT = 2;
-    private static final int CONTAMINATION_HALT = 90;
+    private static final int CONTAMINATION_HALT = com.skyc10.gtnhbiotech.core.BioTechConfig.contamLimit;
 
     private int machineState = STATE_RUNNING;
     private int lastPurgeMode = 0;
@@ -67,16 +67,23 @@ public class MicroalgaePhotobioreactor extends MTEBasicMachine implements IBioMa
 
     @Override
     public int getTickPeriod() {
-        return 100;
+        // EV (tier 4) runs at 1 Hz; IV (tier 5) scales to 0.2 Hz per mid-metallurgy-impl 9.3.
+        return this.mTier >= 5 ? 100 : 20;
     }
 
     @Override
     public void onPostTick(IGregTechTileEntity base, long tick) {
         super.onPostTick(base, tick);
         if (base == null || !base.isServerSide()) return;
-        int phase = TickPhase
-            .phase100(base.getWorld().provider.dimensionId, base.getXCoord(), base.getYCoord(), base.getZCoord());
-        if (tick % 100 == phase) {
+        int period = getTickPeriod();
+        int dim = base.getWorld().provider.dimensionId;
+        int phase;
+        if (period == 100) {
+            phase = TickPhase.phase100(dim, base.getXCoord(), base.getYCoord(), base.getZCoord());
+        } else {
+            phase = TickPhase.phase20(dim, base.getXCoord(), base.getYCoord(), base.getZCoord());
+        }
+        if (tick % period == phase) {
             int requestedPurge = com.skyc10.gtnhbiotech.core.BioTechConfig.purgeMode;
             if (requestedPurge > 0 && requestedPurge != lastPurgeMode) {
                 purge((byte) requestedPurge);

@@ -4,3 +4,7 @@ gtnhbiotech.recipes.seedcracking=Seed Cracking
 gtnhbiotech.recipes.compost=Compost Fermentation
 item.gtnhbiotech.biooil.name=Bio Oil
 item.gtnhbiotech.bioprotein.name=Bio Protein
+item.gtnhbiotech.item.biocatalyst.pgmanalog.name=Bio-PGM Analog Catalyst
+gtnhbiotech.machine.catalystreclaimer.4.name=Bio Catalyst Reclaimer (EV)
+gtnhbiotech.machine.microalgae.5.name=Microalgae Photobioreactor (IV)
+gtnhbiotech.recipes.catalystreclaim=Catalyst Reclaiming

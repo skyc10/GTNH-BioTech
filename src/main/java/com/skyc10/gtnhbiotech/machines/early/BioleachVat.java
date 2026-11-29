@@ -19,7 +19,7 @@ import gregtech.api.recipe.RecipeMap;
 public class BioleachVat extends MTEBasicMachine implements IBioMachine, IEnvState {
 
     private static final int CONTAMINATION_FAIL = 100;
-    private static final int CONTAMINATION_HALT = 90;
+    private static final int CONTAMINATION_HALT = com.skyc10.gtnhbiotech.core.BioTechConfig.contamLimit;
 
     private static final int STATE_RUNNING = 1;
     private static final int STATE_FAULT = 2;

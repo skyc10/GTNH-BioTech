@@ -24,10 +24,12 @@ public final class BioTechMTEIDs {
     public static final int EARLY_ENZYME_REFINERY_HV = 29011;
     public static final int EARLY_BIOLEACH_VAT_HV = 29012;
 
-    // mid-metallurgy: 29020-29039 (drafts 29023-29025, not Phase1)
+    // mid-metallurgy: 29020-29039 (29024 rare-earth adsorber is a signature item)
     public static final int MID_METALLOPHAGE_EV = 29020;
     public static final int MID_METALLOPHAGE_IV = 29021;
     public static final int MID_MICROALGAE_EV = 29022;
+    public static final int MID_CATALYST_RECLAIMER_EV = 29023;
+    public static final int MID_MICROALGAE_IV = 29025;
 
     // endgame: 29040-29069 (needs signature for gate-front-load items)
     public static final int END_PERFUSION_LUV = 29040;

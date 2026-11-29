@@ -75,13 +75,18 @@ public final class BioTechRecipeMaps {
         .maxIO(2, 1, 1, 0)
         .build();
 
-    public static final RecipeMap<RecipeMapBackend> photoBioreactorRecipes = RecipeMapBuilder
+    public static final RecipeMap<RecipeMapBackend> algaePhotoRecipes = RecipeMapBuilder
         .of("gtnhbiotech.recipes.algaephoto")
         .maxIO(2, 1, 2, 0)
         .build();
 
     public static final RecipeMap<RecipeMapBackend> biomineralRecipes = RecipeMapBuilder
         .of("gtnhbiotech.recipes.biomineral")
+        .maxIO(2, 1, 1, 0)
+        .build();
+
+    public static final RecipeMap<RecipeMapBackend> catalystReclaimRecipes = RecipeMapBuilder
+        .of("gtnhbiotech.recipes.catalystreclaim")
         .maxIO(2, 1, 1, 0)
         .build();
 
@@ -178,12 +183,18 @@ public final class BioTechRecipeMaps {
             .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioProtein))
             .duration(100)
             .eut(32)
-            .addTo(photoBioreactorRecipes);
+            .addTo(algaePhotoRecipes);
         gregtech.api.enums.GTValues.RA.stdBuilder()
             .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
             .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.bioConcentrate))
             .duration(100)
             .eut(32)
             .addTo(biomineralRecipes);
+        gregtech.api.enums.GTValues.RA.stdBuilder()
+            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.pgmaCatalyst))
+            .duration(150)
+            .eut(48)
+            .addTo(catalystReclaimRecipes);
     }
 }

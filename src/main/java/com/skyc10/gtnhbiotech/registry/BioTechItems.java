@@ -17,6 +17,7 @@ import com.skyc10.gtnhbiotech.machines.mechanism.AlgaePhotoReactor;
 import com.skyc10.gtnhbiotech.machines.mechanism.BackpressureBuffer;
 import com.skyc10.gtnhbiotech.machines.mechanism.EnzymeRegenChamber;
 import com.skyc10.gtnhbiotech.machines.mechanism.ThermalBioreactor;
+import com.skyc10.gtnhbiotech.machines.mid.CatalystReclaimer;
 import com.skyc10.gtnhbiotech.machines.mid.MetallophageArray;
 import com.skyc10.gtnhbiotech.machines.mid.MicroalgaePhotobioreactor;
 
@@ -29,6 +30,7 @@ public final class BioTechItems {
     public static Item bioConcentrate;
     public static Item biomassRefined;
     public static Item biomineralCatalyst;
+    public static Item pgmaCatalyst;
 
     public static ItemStack seedCrackerHv;
     public static ItemStack compostFermenterLv;
@@ -39,6 +41,8 @@ public final class BioTechItems {
     public static ItemStack metallophageEv;
     public static ItemStack metallophageIv;
     public static ItemStack microalgaeEv;
+    public static ItemStack microalgaeIv;
+    public static ItemStack catalystReclaimerEv;
     public static ItemStack fermentationTower;
     public static ItemStack backpressureBuffer;
     public static ItemStack perfusionReactorLuv;
@@ -73,6 +77,10 @@ public final class BioTechItems {
             .setCreativeTab(CreativeTabs.tabMaterials);
         GameRegistry.registerItem(biomineralCatalyst, "gtnhbiotech.item.biomineralcatalyst");
 
+        pgmaCatalyst = new Item().setUnlocalizedName("gtnhbiotech.item.biocatalyst.pgmanalog")
+            .setCreativeTab(CreativeTabs.tabMaterials);
+        GameRegistry.registerItem(pgmaCatalyst, "gtnhbiotech.item.biocatalyst.pgmanalog");
+
         // Constructing an MTE with an id registers it with GregTech (framework-spec 3.1).
         seedCrackerHv = new SeedCracker(BioTechMTEIDs.EARLY_SEED_CRACKER_HV, 3).getStackForm(1L);
         compostFermenterLv = new CompostFermenter(BioTechMTEIDs.EARLY_COMPOST_FERMENTER_LV, 1).getStackForm(1L);
@@ -83,6 +91,8 @@ public final class BioTechItems {
         metallophageEv = new MetallophageArray(BioTechMTEIDs.MID_METALLOPHAGE_EV, 4).getStackForm(1L);
         metallophageIv = new MetallophageArray(BioTechMTEIDs.MID_METALLOPHAGE_IV, 5).getStackForm(1L);
         microalgaeEv = new MicroalgaePhotobioreactor(BioTechMTEIDs.MID_MICROALGAE_EV, 4).getStackForm(1L);
+        microalgaeIv = new MicroalgaePhotobioreactor(BioTechMTEIDs.MID_MICROALGAE_IV, 5).getStackForm(1L);
+        catalystReclaimerEv = new CatalystReclaimer(BioTechMTEIDs.MID_CATALYST_RECLAIMER_EV, 4).getStackForm(1L);
         fermentationTower = new ActiveFermentationTower(BioTechMTEIDs.MECH_ACTIVITY_TOWER, 3).getStackForm(1L);
         backpressureBuffer = new BackpressureBuffer(BioTechMTEIDs.MECH_BACKPRESSURE_BUFFER, 3).getStackForm(1L);
         perfusionReactorLuv = new PerfusionBioreactor(BioTechMTEIDs.END_PERFUSION_LUV, 6).getStackForm(1L);

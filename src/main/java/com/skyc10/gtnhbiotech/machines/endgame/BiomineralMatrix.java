@@ -7,6 +7,7 @@ import net.minecraftforge.fluids.FluidStack;
 import com.skyc10.gtnhbiotech.api.BioTechCheckResult;
 import com.skyc10.gtnhbiotech.api.IBioMachine;
 import com.skyc10.gtnhbiotech.api.IEnvState;
+import com.skyc10.gtnhbiotech.data.BioTechSaveData;
 import com.skyc10.gtnhbiotech.registry.BioTechFluids;
 import com.skyc10.gtnhbiotech.registry.BioTechItems;
 import com.skyc10.gtnhbiotech.registry.BioTechRecipeMaps;
@@ -23,7 +24,7 @@ public class BiomineralMatrix extends MTEBasicMachine implements IBioMachine, IE
 
     private static final int STATE_RUNNING = 1;
     private static final int STATE_FAULT = 2;
-    private static final int CONTAMINATION_HALT = 90;
+    private static final int CONTAMINATION_HALT = com.skyc10.gtnhbiotech.core.BioTechConfig.contamLimit;
 
     private int machineState = STATE_RUNNING;
     private int lastPurgeMode = 0;
@@ -170,6 +171,10 @@ public class BiomineralMatrix extends MTEBasicMachine implements IBioMachine, IE
         ItemStack[] output = produceOutput();
         if (output == null || output.length == 0) return DID_NOT_FIND_RECIPE;
         getBaseMetaTileEntity().decrStackSize(getInputSlot(), 1);
+        // Review section 32 guardrails: lifetime is real NBT, ledger records c>0 before minting.
+        BioTechSaveData data = BioTechSaveData.get(getBaseMetaTileEntity().getWorld());
+        data.consumeCatalyst(BioTechSaveData.BIOMINERAL_CATALYST, 1);
+        data.tryMint(BioTechSaveData.BIOMINERAL_CATALYST, 1);
         System.arraycopy(output, 0, mOutputItems, 0, Math.min(output.length, mOutputItems.length));
         mEUt = 32;
         mProgresstime = 0;
@@ -177,12 +182,28 @@ public class BiomineralMatrix extends MTEBasicMachine implements IBioMachine, IE
         return FOUND_AND_SUCCESSFULLY_USED_RECIPE;
     }
 
+    /**
+     * Fast growth (high crystalRate) means more defects, higher throughput and
+     * a shorter catalyst life; slow growth is the opposite. Life is carried on
+     * the output item NBT, and every use consumes one charge (see CatalystReclaimer).
+     */
     protected ItemStack[] produceOutput() {
         if (BioTechItems.biomineralCatalyst == null) return new ItemStack[0];
         int rate = com.skyc10.gtnhbiotech.core.BioTechConfig.crystalRate;
-        int defects = com.skyc10.gtnhbiotech.core.BioTechConfig.defectBase;
+        int baseDefects = com.skyc10.gtnhbiotech.core.BioTechConfig.defectBase;
+        int defects = baseDefects + rate / 5;
         int count = Math.max(1, (rate * Math.max(1, activity)) / (100 + defects * 10));
-        return new ItemStack[] { new ItemStack(BioTechItems.biomineralCatalyst, count) };
+        int baseLife = com.skyc10.gtnhbiotech.core.BioTechConfig.lifeBase;
+        int lifeK = com.skyc10.gtnhbiotech.core.BioTechConfig.lifeDefectK;
+        int life = Math.max(1, baseLife / (1 + Math.max(0, lifeK * defects)));
+        ItemStack stack = new ItemStack(BioTechItems.biomineralCatalyst, count);
+        NBTTagCompound tag = stack.getTagCompound();
+        if (tag == null) {
+            tag = new NBTTagCompound();
+            stack.setTagCompound(tag);
+        }
+        tag.setInteger("bioCatalystLife", life);
+        return new ItemStack[] { stack };
     }
 
 }
