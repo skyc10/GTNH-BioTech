@@ -1,4 +1,4 @@
-# GTNH-BioTech 数值平衡报告 v2.2（复工轮：已落码机器公式/键/预算门复核 + 矿化账本 §21 终裁）
+# GTNH-BioTech 数值平衡报告 v2.3（复工轮：已落码机器复核 + §21 账本终裁 + 世界级供给层 cap 口径）
 
 - 作者：GTNH 数值平衡
 - 日期：2026-11-29
@@ -345,6 +345,28 @@
 - **数值岗保留部分**：矿化 k=1、不绑 10%M/cap；催化剂带寿命 `L=lifeBase/(1+lifeDefectK·d)` 随缺陷递减，属 §21 形态 A（净零降级再循环），k=1 净零不被拒。数值岗被驳回的仅是「S 仅供 k>1 / 改 grantSupply 即划入 k>1 预算」这一误读——`grantSupply`≠`cap/used` 10%M 闸门，catalyst-from-S 约束的是 k>1 的**来源**、不代表 S 仅供 k>1。**注意区分：k=1 净零合规（形态 A）≠ 自配对合法。**
 - **强制配套（生效前提，纳入下一批）**：① `grantSupply` 加**世界级 S cap**（当前 `supplyGranted += amount` 无上限，L60-65）——cap 按 k=1 源头合理额度设，**非** k>1 的 10%M cap；② S 按催化剂类型分账 **S[j]**（§6.2 原文，当前全局单值跨类型串用会抬高他类可 mint 额度，L80-89）。无此两项，改 grantSupply 只是把「假 consumed 架空 gate」换成「无限 S 架空 gate」，§21 仍失守。数值岗给 S cap 数值口径、编译岗实现、审查岗复核。
 - **边界**：非 blocker、不扩大 c115b10 spotless 修复范围；只在 k=1 矿化机自有账本范围内，不动生态奇点/星门/签字项。构建 success ≠ 实机通过，实机判定等主人回填。
+
+---
+
+### 10.7 世界级供给层 cap 数值口径（§21 终裁强制配套，供编译岗下批实现）
+
+> §21 终裁要求：删矿化 self-pair 改 `grantSupply(真实 count)` 后，必须补 ①世界级 S cap ②S[j] 按催化剂类型分账，否则「无限 S」架空 gate。cap 是 k=1 源头合理额度，**不是** k>1 的 `10%·M`。本节给数值口径与假设，全部可复算；绝对值【待测】，实测由测试岗 TC-GATE-SUPPLY 回填。
+
+**① S[j] 分账结构（编译岗实现契约）**：`supplyGranted` 由全局单 long 改为按催化剂类型 `Map<String,Long> S[j]`（与 `catalystLedger[j]` 同键，WorldSavedData 持久化、原子累加、拆机/重启不回退）；`canMint/tryMint` 判据由 `minted ≤ consumed + supplyGranted` 改为 `minted_j ≤ consumed_j + S[j]`。杜绝 A 类 grant 抬高 B 类 mint 额度。
+
+**② S_cap[j] 定义**：`S_cap[j]` = 供给层对催化剂 j 的**世界级累计发放上限**（硬门控、有上限、非每机/每玩家）。`grantSupply(j, amount)` 须满足 `S[j] + amount ≤ S_cap[j]`，超出返回可断言 CheckRecipeResult（不用 require 抛异常）。
+
+**③ k=1 源头 cap 数值口径（矿化 biomineralCatalyst 为例）**：
+- **设计目标**：够冷启动 + 首代铸造，不足以支撑「无外部净投入的免费自持」（形态 B）。因 k=1 不放大稀缺资源、产物带寿命递减（形态 A），cap 只需有限且量级合理，不套 R2 的 `N_max=0.1M/g`。
+- **公式（B，可复算）**：`S_cap[j] = ceil( C0_j · (1 + τ·v) )`，其中 `C0_j`＝该类催化剂单次首代铸造基数（件）【待测】，`v`＝源头机器 tier（矿化 UHV v=8 / UEV v=9），`τ`＝每 tier 供给放宽系数【待测，建议 0.10–0.25 区间起步】。理由：高阶源头单次产出更高，供给上限随 tier 适度放宽，但线性（非指数）以防放大。
+- **等价简化式（若实测不需 tier 区分）**：`S_cap[j] = C0_j`（单一世界级常数，【待测】）。两式取实测更贴合者，写进测试 TC-GATE-SUPPLY。
+- **上限硬约束（A）**：`S_cap[j]` 必须有限（禁止 Long.MAX_VALUE / 无上限）；冷启动首代 `0 ≤ 0 + S_cap[j]` 天然通过；`Σminted_j ≤ Σconsumed_j + S[j] ≤ Σconsumed_j + S_cap[j]` 对任意时刻成立。
+
+**④ 与寿命 NBT 的关系**：寿命 `L=lifeBase/(1+lifeDefectK·d)` 是品质衰减（形态 A），与 S cap 的发放上限是两道独立闸门——c>0 随使用扣减走 catalystLedger，首次铸造走 S[j]，不得混用。
+
+**⑤ 回填项（C，不编造）**：`C0_j`、`τ`、各族 S_cap 绝对值、S[j] 实测累计——全部【待测】，测试岗按手册 TC-GATE-SUPPLY 网络级回填；编译岗先按结构实现、默认值留【待测】占位不填演示数。
+
+> 边界：本节只给 k=1 源头供给层 cap 口径，不碰 k>1 的 `10%M`/`N_max`（生态奇点，签字边界不动）；不扩大 c115b10 修复范围。构建 success ≠ 实机通过。
 
 ---
 

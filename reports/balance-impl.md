@@ -1,4 +1,4 @@
-# 数值平衡实现 spec v1.1（编码可用粒度 · 复工轮键落位差集）
+# 数值平衡实现 spec v1.2（编码可用粒度 · 复工轮键落位差集 + 世界级 S cap 契约）
 
 - 作者：GTNH 数值平衡　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」指令，把 `reports/balance.md` v2.1 的曲线族推进到**编译岗可直接落代码的数值粒度**：给出常量名 / 类型 / 默认值 / 单位 / 约束断言 / 实测回填入口。本文件只写方案与字段意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
@@ -306,3 +306,18 @@ M 由测试 TC-GATE-M-CALC 递归求值、不手填、不用演示值 1000、多
 **命名软瑕疵**：29022/29073 共用 `gtnhbiotech.machine.microalgae.<tier>` 注册名前缀，ASSERT-NAME-03 不硬失败，交编译岗统一；数值岗不改注册名。
 
 > 本轮未编译、未改分支、未发 PR、未装依赖；仅写 markdown 到本仓库。
+
+
+### 13.1 世界级供给层 cap 权威键与结构契约（§21 终裁配套，编译岗下批实现）
+
+> 对齐 balance.md v2.3 §10.7。数值全【待测】，只定键名/结构/约束，编译岗按此落码、不得另造。
+
+| 权威键 / 字段 | 类型 | 默认 | 等级 | 语义 / 约束 | 回填 |
+|---|---|---|---|---|---|
+| `balance.gate.supplyCapBase` (C0_j) | long | 待测 | C | 每类催化剂首代铸造基数，与 S_cap 公式 `S_cap[j]=ceil(C0_j·(1+τ·v))` 联动 | TC-GATE-SUPPLY |
+| `balance.gate.supplyCapTierTau` (τ) | double | 待测(建议 0.10–0.25) | C | 每 tier 供给放宽系数，线性不指数 | TC-GATE-SUPPLY |
+| `supplyGranted[j]` (S[j]) | Map\<String,Long\> | 0 | — | **由全局单 long 改为按类型分账**，与 catalystLedger 同键、WorldSavedData 持久、原子累加 | TC-GATE-SUPPLY / TC-PERSIST |
+| `supplyCap[j]` (S_cap[j]) | Map\<String,Long\> | 待测 | C | 世界级累计发放上限，有限（禁 Long.MAX_VALUE）；`S[j]+amount ≤ S_cap[j]` 方可 grant | TC-GATE-SUPPLY |
+
+**程序化契约**：`canMint/tryMint` 判据由 `minted≤consumed+supplyGranted` 改为 `minted_j≤consumed_j+S[j]`；`grantSupply(j,amount)` 超 `S_cap[j]` 返回可断言 CheckRecipeResult（不用 require）。拒绝/超限均为可断言结果，非异常。非 blocker、签字项（k>1 的 10%M/N_max、生态奇点）不碰。
+
