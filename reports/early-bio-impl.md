@@ -212,4 +212,43 @@ IDLE → CHECKING → RUNNING → (YIELD | FAULT_CONTAMINATION | FAULT_ACTIVITY)
 - 测试岗：TC-DEPTH-01-B 的「腐败随 A/C 变化且 purge 可清除恢复」与 29070 双刃验收，在补上 purge 前标「已知缺口、待补后判」，不提前判失败（测试岗已如此记录）。
 - 数值岗：权威键已给（balance §4.1.1，commit 6b2ded8）：CONTAM_LIMIT=`balance.env.contamLimit`、ACT_FLOOR=`balance.env.activityFloor`、ΔA=`balance.env.purgeActivityDrop`、ΔC=`balance.env.purgeContamDrop`、k_C=`balance.env.contamGain`，编译岗按此落码不另造键名（均待测）。
 
+
+## 17. 复工差集核对 + 扩展机补码契约（主管复工指令 2026-11-30，Source Event `bdc3d3eb`）
+> 指令原文：「early-bio.md 中未落码机器（29000–29012 段）按框架规范补齐，ID/注册/命名/配置键对齐 framework-spec」。本节先如实做差集、再补真实缺口；只动 markdown，不碰签字项。
+
+### 17.1 差集结果：29000–29012 已是空集（前提订正）
+逐 ID 核对已落码 Java（HEAD `2adbdaf`），13 个 ID **全部落码且与 framework-spec 对齐**：
+
+| 机器 | ID（LV/MV/HV…） | `getMachineId()` | `getMachineTier()` | `getTickPeriod()` | checkRecipe 消耗 | 配方 key |
+|---|---|---|---|---|---|---|
+| SeedCracker | 29000/01/02 | ✓两段式 | ✓（非 `getTier()`） | ✓ | ✓ | `seedcracking` ✓ |
+| CompostFermenter | 29003/04 | ✓ | ✓ | ✓ | ✓ | `compost` ✓ |
+| SeedSoaker | 29005/06 | ✓ | ✓ | ✓ | ✓ | `soaking` ✓ |
+| BreedingAccelerator | 29007/08/09 | ✓ | ✓ | ✓ | ✓ | `breedingboost` ✓ |
+| EnzymeRefinery | 29010/11 | ✓ | ✓ | ✓ | ✓ | `enzymatic` ✓ |
+| BioleachVat | 29012 | ✓ | ✓ | ✓ | ✓ | `bioleach` ✓ |
+
+- 6 个配方 key 字面串均在 `BioTechRecipeMaps.java` 落地；IEnvState 三机（发酵/酶解/浸出）含 `CONTAMINATION_HALT` 可读失败态 + 消耗，`checkRecipe` 已接线（非孤儿 `computeOutput`，§5.4 缺口已闭合）。
+- **订正**：主管指令所述「29000–29012 段未落码」为过时前提；该段差集为空，无需补码。命名软瑕疵：构造器注册名以数字 tier 后缀（如 `gtnhbiotech.machine.compostfermenter.1`）而非 framework-spec §3.2 示例的符号后缀（`.hv`）；ASSERT-NAME-03 正则 `[a-z0-9_]+` 接受数字，**不构成硬失败**，是否统一符号后缀由编译岗定，本岗 spec §3 原式不变。
+- 来源：`src/main/java/.../machines/early/*.java`、`registry/BioTechRecipeMaps.java`、`registry/BioTechMTEIDs.java`（HEAD `2adbdaf`）；framework-spec §3.1/§3.2/§4；compat §300（早期 29013–29016 未落常量属 Phase1 范围、非漂移）。
+
+### 17.2 真实早期缺口 = 扩展稿 29013–29016（§11 草案，编码可用化）
+早期段真正未落码的是 §11 四台 tier 扩展（均**无签字门**、均为既有 spec 卡的 tier 变体，不新增机制/物品/流体）。给编译岗的补码契约如下；落码与否仍属 Phase1 范围决定（compat §300 记为有意延期），本岗只把契约备到「拿去即可编码」粒度，不擅自要求本轮落地：
+
+| 草案机 | MTE ID（新增常量） | 构造器注册名（framework §3.2，四段式） | `getMachineId()`（两段式，沿用基类） | `getMachineTier()` | `getTickPeriod()` | 复用配方 key | 复用配置键（§13.1，按 tier 公式缩放，不新增键） |
+|---|---|---|---|---|---|---|---|
+| 堆肥发酵仓 MV | `EARLY_COMPOST_FERMENTER_MV=29013` | `gtnhbiotech.machine.compostfermenter.<tier>` | `gtnhbiotech.machine.compostfermenter` | `mTier` | **100**（§11「0.2 Hz 重活」，须按 tier 覆盖基类 20） | `gtnhbiotech.recipes.compost` | `balance.env.*`、`baseOutputQ0/baseTimeT0` |
+| 酶解炼制釜 ULV | `EARLY_ENZYME_REFINERY_ULV=29014` | `gtnhbiotech.machine.enzymerefinery.<tier>` | `gtnhbiotech.machine.enzymerefinery` | `mTier` | 20（同基类） | `gtnhbiotech.recipes.enzymatic` | `balance.env.*`、`catalystValueRatio`、`enzymeMaxTier` |
+| 酶解炼制釜 LV | `EARLY_ENZYME_REFINERY_LV=29015` | 同上（tier 取 LV） | 同上 | `mTier` | 20 | 同上 | 同上 |
+| 生物浸出槽 EV | `EARLY_BIOLEACH_VAT_EV=29016` | `gtnhbiotech.machine.bioleachvat.<tier>` | `gtnhbiotech.machine.bioleachvat` | `mTier` | 20（同基类） | `gtnhbiotech.recipes.bioleach` | `balance.env.*` |
+
+**通用落码约束（四机共用，缺一不可）**：
+1. **ID/注册**：先加 `BioTechMTEIDs` 常量（落 early 子段 29000–29019、不与 mid 29020+ 重叠），dev-only ASSERT-ID 重复抛错；注册名四段式，ASSERT-NAME-03 不放宽正则；`getMachineId()` 保持两段逻辑 id，不复制落码里 `...tier.<n>` 五段式缺陷（审查 1ab48ee3）。
+2. **接口**：`IBioMachine` 四法齐（`getMachineId/getMachineTier/getRecipeMap/getTickPeriod`），IEnvState 三机（MV 发酵、ULV/LV 酶解、EV 浸出）沿用 §16 状态机 + purge 双刃 + `CONTAMINATION_HALT` 可读失败态，decay 只在 RUNNING 执行。
+3. **实体产出/反永动机**：直接复用基类 `checkRecipe`（已接线、有消耗），产物限既有生物基物品/流体（§3 前缀），新 tier 只按 `V(v)` 与 §13.1 权威键缩放，**不新增物品/流体、不改配方 key 字面串、不注入 GT5U 原版 map**。
+4. **tick 错峰**：MV 发酵仓 `getTickPeriod()`=100 是 §15.1 相位偏移的载体，须用「维度+坐标确定性散列」导相位，不得首载时间戳；其余三机 20 周期同规。
+5. **测试钩子**：兼容岗把它们补进注册/命名断言实例值（ASSERT-ID-01/03、ASSERT-NAME-03/04）；测试岗按既有 TC 模板加 tier 变体用例，数据表留空待主人实机回填。**构建 success ≠ 实机通过**。
+
+> 签字边界：本节四机均不涉及星门前处理、QFT 催化剂、Radox/Naquadah、热锭冷却、终局专属产物、稀土吸附 29024 等签字项；配置键用数值岗已定义权威键，不另设常量。来源：framework-spec §3.1/§3.2/§4、compat-questbook §274/§279/§300、本稿 §11/§13.1/§15/§16、审查 1ab48ee3、HEAD `2adbdaf` 已落码 Java。
+
 > 按铁律：本文件为编码可用粒度实现方案，未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到 skyc10/GTNH-BioTech。
