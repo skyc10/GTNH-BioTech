@@ -8,3 +8,5 @@ item.gtnhbiotech.item.biocatalyst.pgmanalog.name=Bio-PGM Analog Catalyst
 gtnhbiotech.machine.catalystreclaimer.4.name=Bio Catalyst Reclaimer (EV)
 gtnhbiotech.machine.microalgae.5.name=Microalgae Photobioreactor (IV)
 gtnhbiotech.recipes.catalystreclaim=Catalyst Reclaiming
+gtnhbiotech.machine.perfusionreactor.7.name=Perfusion Bioreactor (UV)
+gtnhbiotech.machine.biomineral.10.name=Biomineral Matrix (UEV)

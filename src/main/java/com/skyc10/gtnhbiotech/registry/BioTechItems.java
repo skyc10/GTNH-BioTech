@@ -46,10 +46,12 @@ public final class BioTechItems {
     public static ItemStack fermentationTower;
     public static ItemStack backpressureBuffer;
     public static ItemStack perfusionReactorLuv;
+    public static ItemStack perfusionReactorUv;
     public static ItemStack enzymeRegenChamber;
     public static ItemStack thermalBioreactor;
     public static ItemStack algaePhotoReactor;
     public static ItemStack biomineralMatrix;
+    public static ItemStack biomineralMatrixUev;
 
     private static boolean initialized = false;
 
@@ -96,9 +98,11 @@ public final class BioTechItems {
         fermentationTower = new ActiveFermentationTower(BioTechMTEIDs.MECH_ACTIVITY_TOWER, 3).getStackForm(1L);
         backpressureBuffer = new BackpressureBuffer(BioTechMTEIDs.MECH_BACKPRESSURE_BUFFER, 3).getStackForm(1L);
         perfusionReactorLuv = new PerfusionBioreactor(BioTechMTEIDs.END_PERFUSION_LUV, 6).getStackForm(1L);
+        perfusionReactorUv = new PerfusionBioreactor(BioTechMTEIDs.END_PERFUSION_UV, 7).getStackForm(1L);
         enzymeRegenChamber = new EnzymeRegenChamber(BioTechMTEIDs.MECH_ENZYME_REGEN, 3).getStackForm(1L);
         thermalBioreactor = new ThermalBioreactor(BioTechMTEIDs.MECH_THERMAL_REACTOR, 3).getStackForm(1L);
         algaePhotoReactor = new AlgaePhotoReactor(BioTechMTEIDs.MECH_MICROALGAE, 3).getStackForm(1L);
         biomineralMatrix = new BiomineralMatrix(BioTechMTEIDs.END_BIOMINERAL_UHV, 9).getStackForm(1L);
+        biomineralMatrixUev = new BiomineralMatrix(BioTechMTEIDs.END_BIOMINERAL_UEV, 10).getStackForm(1L);
     }
 }

@@ -21,9 +21,6 @@ public class BioTechSaveData extends WorldSavedData {
     public static final String BIOMINERAL_CATALYST = "gtnhbiotech.item.biomineralcatalyst";
     public static final int DATA_VERSION = 2;
 
-    /** World-level supply cap for k=1 catalyst sources; design target, not measured. */
-    public static final long SUPPLY_CAP = 10000L;
-
     public long used = 0L;
     public long cap = 0L;
     public long supplyGranted = 0L;
@@ -63,7 +60,10 @@ public class BioTechSaveData extends WorldSavedData {
         return BioTechCheckResult.OK;
     }
 
-    /** [待测占位] S_cap[j] = ceil(C0_j * (1 + tau * v)); tier v reserved for measured data. */
+    /**
+     * [待测占位] S_cap[j] = ceil(C0_j * (1 + tau * v)); tier v reserved for measured data.
+     * Authoritative keys: balance.gate.supplyCapBase / supplyCapTierTau.
+     */
     private static long supplyCap() {
         double base = Math.max(1, BioTechConfig.supplyCapBase);
         double tau = Math.max(0.0f, BioTechConfig.supplyCapTierTau);
