@@ -5,6 +5,7 @@
 - 性质：**方案评估与实施前置清单**，不是实施记录。本轮未改 workflow、未改 Java、未装依赖、未跑构建、未启动任何服务端；仅只读核对本仓库 workflow 与官方 reusable workflow 后出稿。
 - 触发：主人指令「研究无头自动测试落地」，编译岗负责 CI 侧可行性；测试岗负责用例分类，调研岗负责无头渲染/VPS 方案。
 - 边界：主人正在实机测试，生产代码冻结在 `3ebf918`。本文落库仅新增文档，不触碰现有手册/代码。
+- 目标机状态（已确认）：Linux / **4 核 / 20G 内存 / 200G 硬盘**；VPS 正在开通中、SSH 暂不可用。因此 `runs-on: [self-hosted, linux, x64, gtnh-pack]` 标签规划成立，但**真机部署与实测一律延后到 VPS 开通后**，本文只定稿设计、不做实测。
 
 ## 1. 现状核查（只读）
 
@@ -49,7 +50,7 @@ jobs:
   - `actions/download-artifact` 取 `${repo_id}-build-libs`，解出 main jar；
   - 注入预先缓存于 runner 的 GTNH 2.9.0 pack `mods/`，headless 启动 Forge server；
   - 跑断言脚本，上传 `ASSERT-*.json` / server.log 作为 artifact。
-- **前置条件②（待主人批准）**：VPS 安装并注册 GitHub Actions self-hosted runner，属于装东西；机器内存/CPU 按调研岗报告与实机数据（实机为 32G 机器、加载约 115s、纹理重载峰值 +1.1G）确定，公共 7G runner 不够。
+- **前置条件②（待主人批准）**：目标 Linux 机（4c/20g/200g，开通中、SSH 暂不可用）安装并注册 GitHub Actions self-hosted runner，属于装东西，实测待 VPS 开通后执行。内存按已确认的 **20G** 修正：公共 7G runner 不够这条现在有解；无头服务端不加载客户端纹理，实机那 +1.1G 纹理重载峰值**不外推**到服务端估算（具体 JVM 堆/耗时以调研岗重估为准）。
 - 缓存策略：把 pack 本体、Gradle 缓存、依赖本体放在 runner 工作区外的固定目录，CI 每次只更新本 mod jar。
 
 ### 阶段 2：test-only 辅助 mod（断言载体）
