@@ -1146,3 +1146,30 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 
 四核齐全，判定**通过（代码层 + 构建层）**，不阻塞、无遗留 blocker。边界不变：构建 success ≠ 实机可跑；四台新 tier 变体转 TC 实机验收排队，最终以主人按手册回填为准。数值仍【待测】，签字项全程未碰。
 
+
+---
+
+## 三十六、机制 depth 批四核通过（215454a → 6021610，含两条深度偏差待补）
+
+编译岗按机制岗 §12 精确对齐补五机深度缺口，经 spotless 修复后构建成功。按四核 + 深度偏差裁定，本批**通过（代码层 + 构建层）**，带两条结构性深度偏差待补。
+
+### 36.1 四核逐项
+
+1. **调用点 / 真扣料**：29070 decay 双向漂移 targetActivity(r_A) + contamination 耦合 A(k_C)、FAULT 真淤渣；29074 freshness 速率按 (100−A)/10+C/10 联动；29071 输入必须 activeEnzyme + NBT tier 校验（`inputTier < mTier` 拒绝、禁向上 bootstrap）、`decrStackSize` 真扣 + `consumeCatalyst` 真账 + `tryMint`；29072 热方向 `(heatIn−heatLoss)/heatCap`、`heat≥Tcrit` 超温真扣输入；29073 补 lightPhase。①过。
+2. **两类输出 / 反换皮**：29071 产带 tier NBT 的 `activeEnzyme`（不再通用 bioProtein）；29072 产 `biomassRefined` + `lowSteam` 余热流体、超温产 `charResidue` 真流体；29073 `lightPhase≥2` 产量翻倍（光周期真进产出）；新物品/流体独立 unlocalized name、无 OreDict 污染（硬规则 A 过）。②过。
+3. **专属断言**：权威键 contamGain/activityRecoverRate/activityFloor/heatIn/heatLoss/Tcrit/recycleEta 全在 spec §10.10 / balance-impl §4.2 已声明、标【待测占位】、无另造；29071 tryMint gate 因 consume 在前恒真、吞料路径不可达（真降级再生、非 §21 伪造 self-pair）；签字项 29024/29044–29046 未碰。③过。
+4. **构建 success**：`215454a` / `46225758505` 曾因 spotless（4 文件）failure、编译通过；`6021610` / `46226113455` 纯格式修复后 **completed / success**（独立核实、无失败步骤），diff 全为换行折叠/单行化、参数/键名/数值/判据逐字未变，无夹带逻辑改动。④过。
+
+### 36.2 两条深度偏差（结构性简化，接受本轮简化、记为待补，非 blocker）
+
+主管转机制岗符合性核对 + 审查岗 §8.3 标尺裁定（如实记录、不以「待测」放行结构偏差）：
+
+- **29072**：契约 `bioRunaway` 锁定 + 冷却至 T_reset 解锁未落（现靠污染累积停机），「失控后强制冷却等待」决策弱化。
+- **29074**：仍单 int `freshness`（非 `bioFreshness[]` 逐格），且 A/C 取本机而非契约「上游 29070」，跨机联动降为机内代理。
+
+裁定：两机仍各有其他决策点（29072 余热 η<1 回收 vs 散热、超温产 charResidue；29074 freshness 随 A/C 变、purge 清淤、改道 priority），**未跌破 §8.3「≥3 决策点 + ≥1 生物专属 + 同机策略差≥10%」硬下限**，本轮接受简化、不判 blocker。**补回条件**（下批结构扩展 + 权威键过主管后）：29072 补 `bioRunaway` 锁定 + T_reset 冷却解锁（可断言）；29074 补 `bioFreshness[]` 逐格 + A/C 取上游 29070（TC-DEPTH-01-B 机内实现）。
+
+### 36.3 判定与边界
+
+四核齐全，判定**通过（代码层 + 构建层）**，两条深度偏差如实留痕待补。构建 success ≠ 实机可跑：五机深度行为、activeEnzyme/charResidue/steam.low 专属产出与资源收支列 TC 实机验收排队，最终以主人按手册回填为准。数值仍【待测】，签字项全程未碰。
+
