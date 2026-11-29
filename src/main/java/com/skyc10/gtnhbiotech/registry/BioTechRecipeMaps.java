@@ -191,7 +191,9 @@ public final class BioTechRecipeMaps {
             .eut(32)
             .addTo(biomineralRecipes);
         gregtech.api.enums.GTValues.RA.stdBuilder()
-            .itemInputs(new net.minecraft.item.ItemStack(BioTechItems.bioOil))
+            .itemInputs(
+                new net.minecraft.item.ItemStack(BioTechItems.bioOil),
+                new net.minecraft.item.ItemStack(BioTechItems.bioProtein))
             .itemOutputs(new net.minecraft.item.ItemStack(BioTechItems.pgmaCatalyst))
             .duration(150)
             .eut(48)

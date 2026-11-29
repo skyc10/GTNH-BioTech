@@ -173,8 +173,9 @@ public class BiomineralMatrix extends MTEBasicMachine implements IBioMachine, IE
         getBaseMetaTileEntity().decrStackSize(getInputSlot(), 1);
         // Review section 32 guardrails: lifetime is real NBT, ledger records c>0 before minting.
         BioTechSaveData data = BioTechSaveData.get(getBaseMetaTileEntity().getWorld());
-        data.consumeCatalyst(BioTechSaveData.BIOMINERAL_CATALYST, 1);
-        data.tryMint(BioTechSaveData.BIOMINERAL_CATALYST, 1);
+        int minted = output.length > 0 ? output[0].stackSize : 1;
+        data.consumeCatalyst(BioTechSaveData.BIOMINERAL_CATALYST, minted);
+        data.tryMint(BioTechSaveData.BIOMINERAL_CATALYST, minted);
         System.arraycopy(output, 0, mOutputItems, 0, Math.min(output.length, mOutputItems.length));
         mEUt = 32;
         mProgresstime = 0;
