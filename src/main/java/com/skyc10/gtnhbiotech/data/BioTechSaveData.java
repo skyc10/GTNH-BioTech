@@ -18,7 +18,10 @@ public class BioTechSaveData extends WorldSavedData {
 
     public static final String KEY = "gtnhbiotech_budget";
     public static final String BIOMINERAL_CATALYST = "gtnhbiotech.item.biomineralcatalyst";
-    public static final int DATA_VERSION = 1;
+    public static final int DATA_VERSION = 2;
+
+    /** World-level supply cap for k=1 catalyst sources; design target, not measured. */
+    public static final long SUPPLY_CAP = 10000L;
 
     public long used = 0L;
     public long cap = 0L;
@@ -28,6 +31,9 @@ public class BioTechSaveData extends WorldSavedData {
 
     /** catalyst type -> {minted, consumed} */
     public final Map<String, long[]> catalystLedger = new HashMap<>();
+
+    /** supply layer S[j], keyed by catalyst type (review section 6.2 / section 21 final ruling). */
+    public final Map<String, Long> supplyByType = new HashMap<>();
 
     public BioTechSaveData() {
         super(KEY);
@@ -56,10 +62,18 @@ public class BioTechSaveData extends WorldSavedData {
         return BioTechCheckResult.OK;
     }
 
-    /** Supply layer: single hard-gated source, counted toward the cap S. */
-    public synchronized BioTechCheckResult grantSupply(long amount) {
+    /** Supply layer S[j]: world-level capped, per catalyst type (no cross-type credit). */
+    public synchronized BioTechCheckResult grantSupply(String catalyst, long amount) {
         if (amount <= 0) return BioTechCheckResult.fail("non-positive supply");
+        if (supplyGranted + amount > SUPPLY_CAP) {
+            return BioTechCheckResult.fail("world supply cap exhausted");
+        }
+        long current = supplyByType.getOrDefault(catalyst, 0L);
+        if (current + amount > SUPPLY_CAP) {
+            return BioTechCheckResult.fail("supply cap exhausted for " + catalyst);
+        }
         supplyGranted += amount;
+        supplyByType.put(catalyst, current + amount);
         markDirty();
         return BioTechCheckResult.OK;
     }
@@ -70,7 +84,8 @@ public class BioTechSaveData extends WorldSavedData {
         long[] entry = catalystLedger.get(catalyst);
         long minted = entry == null ? 0L : entry[0];
         long consumed = entry == null ? 0L : entry[1];
-        if (minted + amount > consumed + supplyGranted) {
+        long supply = supplyByType.getOrDefault(catalyst, 0L);
+        if (minted + amount > consumed + supply) {
             return BioTechCheckResult.fail("catalyst mint exceeds consumed + supply");
         }
         return BioTechCheckResult.OK;
@@ -80,7 +95,8 @@ public class BioTechSaveData extends WorldSavedData {
     public synchronized BioTechCheckResult tryMint(String catalyst, long amount) {
         if (amount <= 0) return BioTechCheckResult.OK;
         long[] entry = catalystLedger.computeIfAbsent(catalyst, k -> new long[2]);
-        if (entry[0] + amount > entry[1] + supplyGranted) {
+        long supply = supplyByType.getOrDefault(catalyst, 0L);
+        if (entry[0] + amount > entry[1] + supply) {
             return BioTechCheckResult.fail("catalyst mint exceeds consumed + supply");
         }
         entry[0] += amount;
@@ -126,6 +142,15 @@ public class BioTechSaveData extends WorldSavedData {
                 catalystLedger.put(key, new long[] { readLong(entry, "minted"), readLong(entry, "consumed") });
             }
         }
+        supplyByType.clear();
+        if (nbt.hasKey("supplyByType", 10)) {
+            NBTTagCompound supply = nbt.getCompoundTag("supplyByType");
+            for (Object keyObj : supply.func_150296_c()) {
+                String key = String.valueOf(keyObj);
+                if (!supply.hasKey(key, 4)) continue; // 4 = NBTTagLong
+                supplyByType.put(key, supply.getLong(key));
+            }
+        }
     }
 
     @Override
@@ -143,5 +168,10 @@ public class BioTechSaveData extends WorldSavedData {
             ledger.setTag(entry.getKey(), value);
         }
         nbt.setTag("catalystLedger", ledger);
+        NBTTagCompound supply = new NBTTagCompound();
+        for (Map.Entry<String, Long> entry : supplyByType.entrySet()) {
+            supply.setLong(entry.getKey(), entry.getValue());
+        }
+        nbt.setTag("supplyByType", supply);
     }
 }

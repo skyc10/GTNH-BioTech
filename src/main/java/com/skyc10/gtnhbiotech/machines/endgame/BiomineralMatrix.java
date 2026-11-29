@@ -170,12 +170,14 @@ public class BiomineralMatrix extends MTEBasicMachine implements IBioMachine, IE
         if (input == null || input.stackSize <= 0) return DID_NOT_FIND_RECIPE;
         ItemStack[] output = produceOutput();
         if (output == null || output.length == 0) return DID_NOT_FIND_RECIPE;
-        getBaseMetaTileEntity().decrStackSize(getInputSlot(), 1);
-        // Review section 32 guardrails: lifetime is real NBT, ledger records c>0 before minting.
+        // Review section 21 final ruling: a k=1 source grants real count into S[j],
+        // never a self-paired fake consume/mint.
+        int produced = output[0].stackSize;
         BioTechSaveData data = BioTechSaveData.get(getBaseMetaTileEntity().getWorld());
-        int minted = output.length > 0 ? output[0].stackSize : 1;
-        data.consumeCatalyst(BioTechSaveData.BIOMINERAL_CATALYST, minted);
-        data.tryMint(BioTechSaveData.BIOMINERAL_CATALYST, minted);
+        if (!data.grantSupply(BioTechSaveData.BIOMINERAL_CATALYST, produced).isSuccess()) {
+            return DID_NOT_FIND_RECIPE;
+        }
+        getBaseMetaTileEntity().decrStackSize(getInputSlot(), 1);
         System.arraycopy(output, 0, mOutputItems, 0, Math.min(output.length, mOutputItems.length));
         mEUt = 32;
         mProgresstime = 0;
