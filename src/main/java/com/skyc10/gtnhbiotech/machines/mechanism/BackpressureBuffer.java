@@ -1,6 +1,7 @@
 package com.skyc10.gtnhbiotech.machines.mechanism;
 
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.FluidStack;
@@ -31,10 +32,10 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
     private int activity = 100;
     private int contamination = 0;
     private int spoiledBuffer = 0;
-    private int freshness = 0;
+    private static final int FRESHNESS_SLOTS = 4;
+    private final int[] freshness = new int[FRESHNESS_SLOTS];
     private int occupied = 0;
     private int bioPriority = 1;
-    private static final int FRESHNESS_LIMIT = 100;
     private static final int BACKPRESSURE_LIMIT = 60;
 
     public BackpressureBuffer(int id, int tier) {
@@ -101,6 +102,9 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
         nbt.setInteger("bioActivity", activity);
         nbt.setInteger("bioContamination", contamination);
         nbt.setInteger("bioState", machineState);
+        nbt.setIntArray("bioFreshness", freshness);
+        nbt.setInteger("bioBackpressure", occupied);
+        nbt.setInteger("bioPriority", bioPriority);
     }
 
     @Override
@@ -109,6 +113,12 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
         activity = nbt.hasKey("bioActivity", 3) ? nbt.getInteger("bioActivity") : 100;
         contamination = nbt.hasKey("bioContamination", 3) ? nbt.getInteger("bioContamination") : 0;
         machineState = nbt.hasKey("bioState", 3) ? nbt.getInteger("bioState") : STATE_RUNNING;
+        if (nbt.hasKey("bioFreshness", 11)) { // 11 = NBTTagIntArray
+            int[] loaded = nbt.getIntArray("bioFreshness");
+            System.arraycopy(loaded, 0, freshness, 0, Math.min(loaded.length, freshness.length));
+        }
+        occupied = nbt.hasKey("bioBackpressure", 3) ? nbt.getInteger("bioBackpressure") : 0;
+        bioPriority = nbt.hasKey("bioPriority", 3) ? nbt.getInteger("bioPriority") : 1;
     }
 
     @Override
@@ -121,20 +131,50 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
         return contamination;
     }
 
+    /** Reads the authoritative upstream 29070 A/C across tile neighbours, not a local proxy. */
+    private IEnvState findUpstream() {
+        if (com.skyc10.gtnhbiotech.core.BioTechConfig.upstreamSourceId != 29070) return null;
+        IGregTechTileEntity base = getBaseMetaTileEntity();
+        int[] dx = {1, -1, 0, 0, 0, 0};
+        int[] dy = {0, 0, 1, -1, 0, 0};
+        int[] dz = {0, 0, 0, 0, 1, -1};
+        for (int i = 0; i < 6; i++) {
+            TileEntity tile = base.getWorld()
+                .getTileEntity(base.getXCoord() + dx[i], base.getYCoord() + dy[i], base.getZCoord() + dz[i]);
+            if (tile instanceof ActiveFermentationTower) return (IEnvState) tile;
+        }
+        return null;
+    }
+
     @Override
     public void decay() {
         if (machineState != STATE_RUNNING || isFailed()) return;
         if (activity > 0) activity--;
-        // Spoilage rate follows upstream A/C: low A or high C ages cargo faster.
-        int freshnessRate = Math.max(1, (100 - Math.max(0, activity)) / 10 + contamination / 10);
-        freshness += freshnessRate;
-        if (freshness >= FRESHNESS_LIMIT) {
-            // Reroute by priority: blocked output sends a smaller sludge pulse instead of stalling.
-            int amount = mOutputFluid == null ? 100 : (bioPriority == 1 ? 50 : 20);
-            mOutputFluid = new FluidStack(BioTechFluids.spoiledSludge, amount);
-            freshness = 0;
-            occupied = 0;
-            contamination = Math.min(CONTAMINATION_HALT, contamination + 10);
+        // Per-slot timers: decay rate really reads upstream 29070 A/C via tile lookup.
+        IEnvState upstream = findUpstream();
+        int upA = upstream == null ? activity : upstream.getActivity();
+        int upC = upstream == null ? contamination : upstream.getContamination();
+        int weightA = Math.max(0, com.skyc10.gtnhbiotech.core.BioTechConfig.freshnessDecayA);
+        int weightC = Math.max(0, com.skyc10.gtnhbiotech.core.BioTechConfig.freshnessDecayC);
+        int freshnessRate = Math.max(1, (100 - Math.max(0, upA)) * weightA / 100 + upC * weightC / 10);
+        int limit = Math.max(1, com.skyc10.gtnhbiotech.core.BioTechConfig.freshnessLimit);
+        for (int slot = 0; slot < FRESHNESS_SLOTS; slot++) {
+            ItemStack cargo = getBaseMetaTileEntity().getStackInSlot(slot);
+            if (cargo == null) {
+                freshness[slot] = 0;
+                continue;
+            }
+            freshness[slot] += freshnessRate;
+            if (freshness[slot] >= limit) {
+                // Real item removal and real sludge conversion; reroute pulse by priority.
+                int amount = Math.max(10, cargo.stackSize * (bioPriority == 1 ? 10 : 5));
+                mOutputFluid = new FluidStack(BioTechFluids.spoiledSludge, amount);
+                getBaseMetaTileEntity().decrStackSize(slot, cargo.stackSize);
+                spoiledBuffer += cargo.stackSize;
+                freshness[slot] = 0;
+                occupied = Math.max(0, occupied - cargo.stackSize);
+                contamination = Math.min(CONTAMINATION_HALT, contamination + 10);
+            }
         }
         occupied = Math.min(100, occupied + 1);
         if (occupied >= BACKPRESSURE_LIMIT && getBaseMetaTileEntity() instanceof IRedstoneEmitter) {
@@ -154,7 +194,9 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
             activity = Math.max(0, activity - 10);
         }
         spoiledBuffer = 0;
-        freshness = 0;
+        for (int slot = 0; slot < FRESHNESS_SLOTS; slot++) {
+            freshness[slot] = 0;
+        }
         occupied = 0;
         machineState = STATE_RUNNING;
         markDirty();

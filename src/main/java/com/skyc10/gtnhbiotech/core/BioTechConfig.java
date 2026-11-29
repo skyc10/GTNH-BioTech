@@ -31,6 +31,13 @@ public final class BioTechConfig {
     public static int heatLoss = 30;
     public static int thermalCrit = 90;
     public static float recycleEta = 0.5f;
+    // [待测占位] authoritative keys from balance.md v2.4 section 10.8 / balance-impl v1.3
+    public static int resetTemp = 40;
+    public static int freshnessLimit = 100;
+    public static int freshnessDecayA = 1;
+    public static int freshnessDecayC = 1;
+    public static int upstreamSourceId = 29070;
+    public static int standbyEu = 1;
 
     private BioTechConfig() {}
 
@@ -77,6 +84,12 @@ public final class BioTechConfig {
         thermalCrit = config.getInt("Tcrit", "balance.thermal", 90, 1, 10000, "[待测占位] runaway threshold");
         recycleEta = config
             .getFloat("recycleEta", "balance.thermal", 0.5f, 0.0f, 1.0f, "[待测占位] waste-heat recovery eta <= 1");
+        resetTemp = config.getInt("resetTemp", "balance.thermal", 40, 0, 10000, "[待测占位] T_reset");
+        freshnessLimit = config.getInt("freshnessLimit", "balance.logistics", 100, 1, 10000, "[待测占位] freshness limit");
+        freshnessDecayA = config.getInt("freshnessDecayA", "balance.logistics", 1, 0, 100, "[待测占位] upstream A weight");
+        freshnessDecayC = config.getInt("freshnessDecayC", "balance.logistics", 1, 0, 100, "[待测占位] upstream C weight");
+        upstreamSourceId = config.getInt("upstreamSourceId", "balance.logistics", 29070, 29000, 29999, "[待测占位] upstream MTE id");
+        standbyEu = config.getInt("standbyEu", "balance.logistics", 1, 0, 10000, "[待测占位] buffer standby EU");
         if (config.hasChanged()) config.save();
     }
 }

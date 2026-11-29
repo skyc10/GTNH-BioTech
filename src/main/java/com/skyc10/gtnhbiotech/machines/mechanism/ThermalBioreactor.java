@@ -31,6 +31,7 @@ public class ThermalBioreactor extends MTEBasicMachine implements IBioMachine, I
     private int contamination = 0;
     private int spoiledBuffer = 0;
     private int heat = 50;
+    private int runaway = 0;
 
     public ThermalBioreactor(int id, int tier) {
         super(
@@ -97,6 +98,7 @@ public class ThermalBioreactor extends MTEBasicMachine implements IBioMachine, I
         nbt.setInteger("bioContamination", contamination);
         nbt.setInteger("bioState", machineState);
         nbt.setInteger("bioHeat", heat);
+        nbt.setInteger("bioRunaway", runaway);
     }
 
     @Override
@@ -106,6 +108,7 @@ public class ThermalBioreactor extends MTEBasicMachine implements IBioMachine, I
         contamination = nbt.hasKey("bioContamination", 3) ? nbt.getInteger("bioContamination") : 0;
         machineState = nbt.hasKey("bioState", 3) ? nbt.getInteger("bioState") : STATE_RUNNING;
         heat = nbt.hasKey("bioHeat", 3) ? nbt.getInteger("bioHeat") : 50;
+        runaway = nbt.hasKey("bioRunaway", 3) ? nbt.getInteger("bioRunaway") : 0;
     }
 
     @Override
@@ -123,15 +126,21 @@ public class ThermalBioreactor extends MTEBasicMachine implements IBioMachine, I
         if (machineState != STATE_RUNNING || isFailed()) return;
         if (activity > 0) activity--;
         // Correct thermal direction: heat rises with net Q and falls only when Q_out > Q_in.
-        int qIn = com.skyc10.gtnhbiotech.core.BioTechConfig.heatIn;
+        int qIn = runaway == 1 ? 0 : com.skyc10.gtnhbiotech.core.BioTechConfig.heatIn;
         int qOut = com.skyc10.gtnhbiotech.core.BioTechConfig.heatLoss;
         int cap = Math.max(1, com.skyc10.gtnhbiotech.core.BioTechConfig.heatCap);
         heat = Math.max(0, Math.min(100, heat + (qIn - qOut) / cap));
         int tFail = com.skyc10.gtnhbiotech.core.BioTechConfig.thermalCrit;
-        if (heat >= tFail) {
+        if (runaway == 0 && heat >= tFail) {
+            runaway = 1;
+            machineState = STATE_FAULT;
             contamination = Math.min(CONTAMINATION_HALT, contamination + 5);
             mOutputFluid = new FluidStack(BioTechFluids.charResidue, 50);
             if (getBaseMetaTileEntity().getStackInSlot(0) != null) getBaseMetaTileEntity().decrStackSize(0, 1);
+        } else if (runaway == 1 && heat <= com.skyc10.gtnhbiotech.core.BioTechConfig.resetTemp) {
+            // Hysteresis: only cooling below T_reset clears the lock.
+            runaway = 0;
+            machineState = STATE_RUNNING;
         }
         contamination = Math.min(CONTAMINATION_HALT, contamination + 1);
         if (contamination >= CONTAMINATION_HALT) spoiledBuffer++;
@@ -165,11 +174,18 @@ public class ThermalBioreactor extends MTEBasicMachine implements IBioMachine, I
         return BioTechCheckResult.OK;
     }
 
+    /** Assertable runaway lock, not a comment/counter (mechanics 12). */
+    public BioTechCheckResult checkRunaway() {
+        if (runaway == 1) return BioTechCheckResult.fail("RUNAWAY_LOCK");
+        return BioTechCheckResult.OK;
+    }
+
     /** Wires production into MTEBasicMachine's recipe pipeline (review section 29). */
     @Override
     public int checkRecipe(boolean skipOC) {
         if (machineState != STATE_RUNNING || isFailed()) return DID_NOT_FIND_RECIPE;
         if (!checkContamination().isSuccess()) return DID_NOT_FIND_RECIPE;
+        if (!checkRunaway().isSuccess()) return DID_NOT_FIND_RECIPE;
         net.minecraft.item.ItemStack input = getBaseMetaTileEntity().getStackInSlot(getInputSlot());
         if (input == null || input.stackSize <= 0) return DID_NOT_FIND_RECIPE;
         ItemStack[] output = produceOutput();
