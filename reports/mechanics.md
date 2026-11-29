@@ -406,3 +406,71 @@
 - 数值平衡岗：[balance-impl.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/balance-impl.md) §2.2/§4.1.1（IEnvState 污染停机/purge 权威键 `balance.env.*`）、§4.2（热惯性 `balance.thermal.*`）；配置键权威映射见本稿 §10.10。commit `6b2ded8`。
 - 派活与授权：主管 Source Event `a9a20a56-aeb5-4727-9885-f74d8d909ff4`（仓库内写/commit/push 自主，PR/改分支/装依赖/成本/减星门前置先过主管）。
 - 阶段转变指令：主管 Source Event `84aabda5-658e-43ad-bc9b-4737b00df3fb` + 自循环指令 `31eda70e-f6b1-4a3d-a39b-09cc95c98f0c`（主人新指令：转入实际编码 + 远程 CI 构建 + 持续迭代，做完即开下一轮、不等实测；主题岗推进到编码可用粒度、数值仍待测；jar 构建成功≠实机可跑，最终靠主人实测）。对应本稿 §10 编码可用粒度规格；接口最小方法集取自 framework-spec §4、入测流程取自测试手册 §7、dev-only 断言映射取自相容岗 [compat-questbook.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/compat-questbook.md) v2.0（commit `e515fb0`）。
+
+
+---
+
+## 12. 复工轮：逐台 depth/反换皮硬断言·已落码差集与落码契约（2026-11-29）
+
+> 来源：主管复工指令 Source Event `bdc3d3eb-4ef4-45aa-9051-e3e8fd28c2c3`（仓库落点 `2adbdaf`，第十三轮 build 成功；未到实机测试，自循环继续）。下列文件/行号为只读核对 `src/main/java/com/skyc10/gtnhbiotech/`（commit `2adbdaf` 树）。本轮只补**设计契约**，不写 Java、不编译、不改配置；新增权威 config 键与预算闸门仍需过主管。
+
+### 12.1 差集结论：五机全部落码，硬断言 1 通过 / 2 部分 / 2 不通过
+
+| 机 | 源码 | 硬断言落码状态 | 证据（file:line） | 缺口 |
+|---|---|---|---|---|
+| 29070 发酵塔 | `machines/mechanism/ActiveFermentationTower.java` | **部分** — `liveFerment` 产出接线 + 品质=A−C + 轻/深 purge 双刃 + FAULT 真淤泥扣料已落 | L177–182 `produceOutput` 写 `liveFerment(quality=A−C)`；L119–131 `decay` 仅 RUNNING、FAULT 出 sludge 且 `decrStackSize`；L133–145 purge 双刃 | 污染增量 `contamination+1`（L122）**未**随活性 A 变（设计 §10.3 为 `k_C·A`），「高活性→高污染」张力未成真；`bioTargetActivity` 漂移未落 |
+| 29071 酶再生舱 | `machines/mechanism/EnzymeRegenChamber.java` | **不通过（反换皮）** — 产出退化为通用 `bioProtein`，同阶校验/寿命上限/净消耗账本/预算闸门全未落 | L180–184 `produceOutput=bioProtein`；L168–172 `checkRecipe` 任意输入槽 1 个即产；无 `enzyme.spent/active` 判定；L121–133 `decay` 仅 `catalystLife--` | 专属产物 `enzyme.active.<tier>`、同阶拒绝、`catalystLedger` 原子记账、`tryConsume` 闸门（§10.3） |
+| 29072 热惯性反应器 | `machines/mechanism/ThermalBioreactor.java` | **不通过（反换皮）** — 产出退化为通用 `bioProtein`；热逻辑方向与设计相反 | L180–184 bioProtein；L121–133 `heat--`（设计 §4.2/§10.3 为 `heat += (Q_in−Q_out)/heatCap`，`heat≥T_fail` 才失控），当前 `heat==0` 触发淤泥；无 runaway/焦渣/蒸汽 | 过热失控 + `residue.char` + `steam.low` 余热回收（η<1）+ T_fail/T_reset 锁定 |
+| 29073 微藻光反应器 | `machines/mechanism/AlgaePhotoReactor.java` | **通过（TC-DEPTH-01-A）** — CO₂/氨气硬门控 + 专属 `biomassRefined` 产出已落 | L164–175 `checkRecipe` 校验 fillableStack 为 `co2Bio`/`ammoniaBio` 且 ≥10，否则 `DID_NOT_FIND_RECIPE`，消耗 10；L188–192 产 `biomassRefined` | 光周期 `bioLightPhase` 未落（次要）；类名注释残留 `Thermal inertia`（L21）属文案；`getRecipeMap()` 字段名近撞已由编译岗 `42e3e99` 改为 `algaePhotoRecipes`（key 仍 `algaephoto`，CI 进行中待落定） |
+| 29074 背压缓冲仓 | `machines/mechanism/BackpressureBuffer.java` | **部分（TC-DEPTH-01-B）** — 新鲜度到期→真淤泥、红石背压、purge 清淤、优先级改道量已落 | L124–143 `freshness≥100` 出 sludge(50/20)、`occupied≥60` 发红石 15；L145–158 purge 清 freshness/occupied；L62–64 无配方类别 | **新鲜度未联动上游 29070 的 A/C**（单 int `freshness++`，非 `bioFreshness[]`），「活体腐败由生物学决定」未成真；`spoiledBuffer` 仍仅计数器 |
+
+> 配方层同步缺口：`BioTechRecipeMaps.init()`（`BioTechRecipeMaps.java` L90–188）中机制相关四类（fermentation L146–151 / enzymeRegen L164–169 / thermalReaction L170–175 / photoBioreactor L176–181）全为 `bioOil→bioProtein` 占位；五机 `checkRecipe` 均硬编码 `produceOutput()`、不读 recipe map（如 29070 L162–175）。故「配方类别存在」≠「专属配方接线」，反换皮判定以 `produceOutput()` 实际产物为准。
+
+### 12.2 逐台落码契约（供编译岗下一轮补齐；数值全待测、符号取权威键）
+
+**29070 — 把「活性↔污染」张力做成真机制（补 §10.3）**
+- `decay()`（RUNNING 态）：`contamination += k_C · activity`（当前固定 +1，L122），`activity` 向 `bioTargetActivity` 漂移 `r_A`；`k_C`/`r_A` 取 `balance.env.contamGain`/`activityRecoverRate`（新增键需过主管）。
+- 保留已落：`liveFerment` 品质=A−C（L179–180）、轻 purge C−30/A−10、深 purge C=0/A=100（L133–145）、FAULT 真淤泥扣料（L125–129）。
+- 反换皮采样：同机高活性 vs 低活性策略的 `liveFerment` 品质/单位 EU 产出差 ≥ `balance.env.strategyDiffMin`（默认 0.10）；不足即判深度不达标。
+
+**29071 — 专属酶产物 + 同阶拒绝 + 净消耗账本（当前反换皮不通过）**
+- `produceOutput()` 改产 `enzyme.active.<tier>`（不得再用 `bioProtein`）；`checkRecipe` 校验输入为 `enzyme.spent.<tier>` + `biomass.refined`，`spent.tier ≠ bioEnzymeTier` 时返回 `fail("ENZYME_TIER_MISMATCH")`、不吞料（L168–172 现为任意输入）。
+- 成功时 `bioLifeCeiling -= Δ`、`bioSpentCount++`，权威层 `catalystLedger[酶].consumed++/minted++` 原子更新；挂闸门时 `tryConsume(c)`，余额不足拒绝；禁 N→N+1 配方注册。
+- 反换皮采样：同阶 spent 复用 vs 换料策略的净催化剂消耗差 ≥ 10%。
+
+**29072 — 修正热方向 + 专属产物 + 余热回收（当前反换皮不通过）**
+- `decay()` 方向改为 `heat += (Q_in − Q_out)/bioHeatCap`（Q_in∝EU/t，Q_out=被动散热+主动冷却）；`heat ≥ T_fail` 才转 runaway（当前 `heat==0` 触发，L126–127 反了）。
+- 失控时批次报废产 `residue.char`、锁 `bioRunaway=1`，冷却至 `T_reset` 以下解锁；正常产温敏产物 + `steam.low` 余热，回收 EU < 投入（η<1，L180–184 现为 bioProtein）。
+- 键取 `balance.thermal.heatIn/heatCap/Tcrit/recycleEta`（§4.2/§10.10）。
+
+**29073 — A 断言已过，补光周期（低优先级）**
+- 保留 CO₂/氨气门控与消耗（L168–175）、`biomassRefined` 产出（L188–192）。
+- 补 `bioLightPhase`（0.2 Hz 刷新 HUD），供气×光周期共同决定产出；类名注释 `Thermal inertia`（L21）属文案残留，建议订正但不影响断言。
+- 命名口径：`getMachineId()=gtnhbiotech.machine.microalgae`（L63）与构造器 `microalgae.<tier>`（L38）一致，但 §7 spec 卡写 `algaereactor`；请主管裁定权威侧后再改，不自行改注册名。
+
+**29074 — 把腐败与上游生物学联动（补 §10.3/§10.11②）**
+- `bioFreshness[]` 逐格计时替代单 int `freshness`（L34/L128），衰减速率 `f(A, C of 上游 29070)`，到期真实移除该格物品并出 `sludge.spoiled`（L129–136 已有真淤泥，但速率不联动）。
+- 保留红石背压（L138–140）、purge 清淤（L145–158）、`bioPriority` 改道量差（L131）。
+- 反换皮采样：高活性上游 vs 低活性上游的腐败速率/产出差 ≥ 10%。
+
+### 12.3 硬断言映射（本轮只读判定，实机仍待主人回填）
+
+| 断言 | 定义 | 当前落码证据 | 判定 |
+|---|---|---|---|
+| TC-DEPTH-01-A | 微藻真需 CO₂/氨气，断气零产 | 29073 L164–175 | **代码通过**，实机待测 |
+| TC-DEPTH-01-B | 腐败真实 + 联动活性 + purge 可清 | 29070 L119–131、29074 L124–158 | **半通过**（真实/purge 已落，联动活性未落） |
+| 反换皮·≥3 决策 | 每机 ≥3 个玩家决策、≥1 生物专属 | 29070/29073/29074 部分具备；29071/29072 无 | 29071/29072 **不通过** |
+| 反换皮·策略差≥10% | 同机不同策略产出/能耗差 ≥10% | 全机未落数值断言 | **待测**（需权威 config 键） |
+
+### 12.4 需过主管（不自行推进）
+
+- 新增权威 config 键：`balance.env.contamGain`/`activityRecoverRate`/`strategyDiffMin`、`balance.thermal.*`、`balance.logistics.freshnessLimit/standbyEu`（截至本稿基线 `BioTechConfig.java` 仅 purgeMode/perfusion/biomineral）。**`balance.env.contamLimit` 已由编译岗 `42e3e99` 落地（默认 90，CI run `46218706963` 进行中待落定）**，不再属待新增项。
+- 29071 挂预算闸门时的 `catalystLedger` 与 N 全服累计（`WorldSavedData`）；闸门倍率不得作用于星门材料。
+- 29073/29072/29071 的 spec 卡注册名与落码构造器名口径裁定（`algaereactor`/`thermobioreactor`/`enzymeregen` 对落码 `microalgae`/`thermoreaction`/`enzymeregen`）。
+- **本轮交叉审计并入（相容岗/数值岗/调研岗静窗内只读发现，均不改他岗 spec）**：
+  - `CONTAMINATION_HALT=90` 硬编码（旧基线 29070 L26）应走 `balance.env.contamLimit`：编译岗 `42e3e99` 已改为 `BioTechConfig.contamLimit`（五机同步，CI 进行中待落定），该审计警告在代码层关闭，实机阈值仍待测。
+  - `photoBioreactorRecipes`（key `algaephoto`）与中期 `photobioreactorRecipes`（key `photobioreactor`）近撞：编译岗 `42e3e99` 已将前者改名 `algaePhotoRecipes`（key 不变，CI 进行中待落定），软瑕疵在代码层解除，本稿 §12.2 29073 条据此更新。
+  - 相容岗核出 spec 登记的六类 purge key 在已落码中收敛为全局 `balance.env.purgeMode`（仅 `bufferpurge` 类别残存）；机制岗 §12.2/§10.11 的 purge 入口契约据此以「配置触发」为准，是否恢复逐机 purge 配方请主管裁定。
+  - 调研岗台账「机制 29071/29072 类级已落、专属 depth 未落」与本稿 §12.1 判定一致。
+
+> 本轮不碰签字项（星门前处理/QFT/Radox/Naquadah/热锭冷却/终局专属产物/稀土吸附 29024/保底变主路线）；不改分支、不发 PR、不本机编译。数值仍待测，`jar` 构建成功≠实机可跑，最终以主人按手册回填为准。
