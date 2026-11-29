@@ -1033,3 +1033,47 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 §31 的「基础契约过、专属断言不过」更正至此收敛为「全部代码层闭环 + 构建 success 确认」；§31.4 记录的第四次误判轨迹保留不掩盖——本次正是靠「逐机专属断言也纳入核实」才闭合。
 
 **边界**：构建 success ≠ 实机可跑。TC-DEPTH-01-A / TC-P1-02 相关两机转入实机验收排队，最终以主人按手册实测为准。签字项始终未碰。
+
+---
+
+## 三十二、复工轮滚动复核（ef21110 → c115b10）与 §21 矿化账本第三方终裁
+
+本节覆盖停工约 3 小时后复工自循环的复核成果，区间自 §31·补 复核点 `ef21110` 至本轮代码基线 `c115b10`。全程只读静态审查，未本机编译、未改分支/PR、未装依赖；构建证据均来自 GitHub Actions。
+
+### 32.1 复核区间与四核方法
+
+- `ef21110 → 2adbdaf` 仅 8 行 build-log 文档（忠实记录 b07d153 / 46203718923），无新代码，§31·补判定不变。
+- 本轮代码基线：`42e3e99`（首轮 29023/29025 落码 + 四护栏）经 spotless 失败后由 `c115b10` 定点修复，CI run `46219065272` = **completed / success**（独立核实、无失败步骤）。
+- 判定仍守四核：①调用点与正确 API 形态；②物品与流体两类输出；③各机专属断言（反换皮/产出符合 spec）；④对应提交构建 success。四者缺一不可。
+
+### 32.2 代码层三核通过项（c115b10）
+
+1. **调用点 / 真扣料**：矿化 29042、催化剂再生舱 29023 均 `checkRecipe → produceOutput → mOutputItems` + `decrStackSize`；再生机双输入检查 + 两次扣料，非无中生有。
+2. **两类输出 / 门控**：微藻 IV（29025）沿用 `getFillableStack()` CO₂/氨气硬门控（断气 `DID_NOT_FIND_RECIPE`）；新物品 `biomineralCatalyst`/`pgmaCatalyst` 仅独立 unlocalized name、未注 OreDict，无 vanilla map 污染（硬规则 A 过）。
+3. **四护栏专属断言**：①寿命 NBT 真进产出——`life=lifeBase/(1+lifeDefectK·defects)`、`defects=defectBase+rate/5`，`lifeBase/lifeDefectK` 从孤儿键闭合；②`CONTAMINATION_HALT` 全机统一改走 `balance.env.contamLimit`，无残留硬编码 90；③`algaePhotoRecipes` 与 `photobioreactorRecipes` 去近撞分离；④签字项（星门前处理/QFT/Radox/Naquadah/29024 稀土吸附等）全程未碰。
+
+### 32.3 交叉一致性审计（15 机 × 注册表）
+
+只读核对当前 HEAD：item 5/5、fluid 4/4、config 5/5 引用均有声明，无「引用未注册」漂移。审计警告一处（非 blocker）：`catalystReclaimRecipes` 曾注册 bioOil→pgmaCatalyst 标准配方、与 `checkRecipe` 自读载体+酶路径不一致（孤儿配方）；已由中期岗 `82c2d9a` 将条目输入订正为「废菌株载体+低阶酶」闭合，compat v3.2（`bf4c3af`）ASSERT-RECIPE-03 逐台实证通过。
+
+### 32.4 审查岗第五次更正（如实保留，不掩盖）
+
+我曾向数值/终局岗提议「矿化机改走 grantSupply」。数值岗援引 §21 终裁（commit 0122641）驳回：k=1 机器不绑 10%·M/cap、catalyst-from-S 仅约束 k>1。复核报告原文后认可——k=1 净零闭环（形态 A）合规、非缺陷，我撤回「改走 grantSupply」提议。本次更正根因是把账本「净零状态合规」与「记账手段合法」混同，详见 32.5 终裁辨析。
+
+### 32.5 §21 矿化账本第三方终裁（标尺 owner）
+
+主管因数值岗（净零合规、驳回 grantSupply）与终局岗（自配对伪造信用、应改 grantSupply）结论相反，请审查岗作第三方终裁。独立读权威原文（本审查报告 §21，commit 0122641）L677/L682/L683/L690 后裁定：
+
+- **结论**：k=1 催化剂源头（矿化 29042）首次铸造记供给层 S——删 `consumeCatalyst+tryMint` 自配对，改 `grantSupply(真实 count)`；数值岗与终局岗各对一半，此即终稿口径。
+- **数值岗对的部分保留**：矿化 k=1、不绑 10%M/cap；催化剂带寿命随缺陷递减属形态 A，k=1 净零不被拒。被驳回的是「S 仅供 k>1 / grantSupply 即划入 k>1 预算」的误读——§21「催化剂只来自 S」约束的是 k>1 的**来源**，非 S 的用途。
+- **终局岗对的部分采纳**：自配对的 consumed 是**伪造信用**（输入是 bioOil、未消耗催化剂），违反账本可复算原则、gate 恒净零永不绑定，应删。
+- **关键辨析**：k=1 净零合规（形态 A 状态合法）≠ 自配对记账手段合法。终裁修的正是「用假 consumed 凑净零、不可复算」，不是否定净零本身。
+- **强制配套**（下一批落实，非 blocker、不扩大 c115b10 范围）：① `grantSupply` 加世界级 cap（非 k>1 的 10%M cap）——当前 `supplyGranted+=amount` 无上限，直接改会让 k=1 源头变无上限供给；② S 按催化剂类型分账 S[j]（§6.2 原文即 S[j]），避免跨类型串用抬高他类可 mint 额度。
+- 三岗（数值 §10.6、终局 impl v1.13 §12.4、编译下批代码）均已按此终稿修订、更正轨迹如实留痕，无相反结论。
+
+### 32.6 构建核与边界
+
+- 构建核：`42e3e99` / `46218706963` 因 spotless 格式（SeedCracker 行尾注释）failure，编译步骤本身通过；`c115b10` / `46219065272` 定点修复后 **success**、全绿。第四核满足。
+- **最终边界**：构建 success ≠ 实机可跑。本节判定为代码层 + 构建层闭环，所有 TC（TC-P1-02/03、TC-DEPTH-01-A/B、TC-GATE-SUPPLY 等）转入实机验收排队，最终以主人按 `reports/testing/实机测试操作手册.md` 回填数据为准。
+- 签字项全程未碰；AI 生成媒体禁用、上游贡献遵循 owner 重写承诺。
+
