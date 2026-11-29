@@ -125,7 +125,9 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
     public void decay() {
         if (machineState != STATE_RUNNING || isFailed()) return;
         if (activity > 0) activity--;
-        freshness++;
+        // Spoilage rate follows upstream A/C: low A or high C ages cargo faster.
+        int freshnessRate = Math.max(1, (100 - Math.max(0, activity)) / 10 + contamination / 10);
+        freshness += freshnessRate;
         if (freshness >= FRESHNESS_LIMIT) {
             // Reroute by priority: blocked output sends a smaller sludge pulse instead of stalling.
             int amount = mOutputFluid == null ? 100 : (bioPriority == 1 ? 50 : 20);

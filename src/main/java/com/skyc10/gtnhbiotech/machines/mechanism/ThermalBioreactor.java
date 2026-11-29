@@ -122,10 +122,15 @@ public class ThermalBioreactor extends MTEBasicMachine implements IBioMachine, I
     public void decay() {
         if (machineState != STATE_RUNNING || isFailed()) return;
         if (activity > 0) activity--;
-        heat = Math.max(0, heat - 1);
-        if (heat == 0) {
+        // Correct thermal direction: heat rises with net Q and falls only when Q_out > Q_in.
+        int qIn = com.skyc10.gtnhbiotech.core.BioTechConfig.heatIn;
+        int qOut = com.skyc10.gtnhbiotech.core.BioTechConfig.heatLoss;
+        int cap = Math.max(1, com.skyc10.gtnhbiotech.core.BioTechConfig.heatCap);
+        heat = Math.max(0, Math.min(100, heat + (qIn - qOut) / cap));
+        int tFail = com.skyc10.gtnhbiotech.core.BioTechConfig.thermalCrit;
+        if (heat >= tFail) {
             contamination = Math.min(CONTAMINATION_HALT, contamination + 5);
-            mOutputFluid = new FluidStack(BioTechFluids.spoiledSludge, 50);
+            mOutputFluid = new FluidStack(BioTechFluids.charResidue, 50);
             if (getBaseMetaTileEntity().getStackInSlot(0) != null) getBaseMetaTileEntity().decrStackSize(0, 1);
         }
         contamination = Math.min(CONTAMINATION_HALT, contamination + 1);
@@ -178,9 +183,12 @@ public class ThermalBioreactor extends MTEBasicMachine implements IBioMachine, I
     }
 
     protected ItemStack[] produceOutput() {
-        if (BioTechItems.bioProtein == null) return new ItemStack[0];
+        if (BioTechItems.biomassRefined == null) return new ItemStack[0];
         int count = Math.max(1, activity / 50);
-        return new ItemStack[] { new ItemStack(BioTechItems.bioProtein, count) };
+        float eta = Math.max(0.0f, Math.min(1.0f,
+            com.skyc10.gtnhbiotech.core.BioTechConfig.recycleEta));
+        mOutputFluid = new FluidStack(BioTechFluids.lowSteam, Math.max(1, (int) (heat * eta)));
+        return new ItemStack[] { new ItemStack(BioTechItems.biomassRefined, count) };
     }
 
 }

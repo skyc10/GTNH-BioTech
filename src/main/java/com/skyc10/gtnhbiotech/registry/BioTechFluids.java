@@ -10,6 +10,8 @@ public final class BioTechFluids {
     public static final Fluid liveFerment = new Fluid("gtnhbiotech.fluid.ferment.live");
     public static final Fluid co2Bio = new Fluid("gtnhbiotech.fluid.gas.co2bio");
     public static final Fluid ammoniaBio = new Fluid("gtnhbiotech.fluid.gas.ammonia");
+    public static final Fluid charResidue = new Fluid("gtnhbiotech.fluid.residue.char");
+    public static final Fluid lowSteam = new Fluid("gtnhbiotech.fluid.steam.low");
 
     private static boolean initialized = false;
 
@@ -24,5 +26,7 @@ public final class BioTechFluids {
         }
         if (!FluidRegistry.isFluidRegistered(co2Bio)) FluidRegistry.registerFluid(co2Bio);
         if (!FluidRegistry.isFluidRegistered(ammoniaBio)) FluidRegistry.registerFluid(ammoniaBio);
+        if (!FluidRegistry.isFluidRegistered(charResidue)) FluidRegistry.registerFluid(charResidue);
+        if (!FluidRegistry.isFluidRegistered(lowSteam)) FluidRegistry.registerFluid(lowSteam);
     }
 }

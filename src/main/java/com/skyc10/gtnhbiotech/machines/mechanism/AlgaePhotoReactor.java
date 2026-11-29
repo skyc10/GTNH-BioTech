@@ -31,6 +31,7 @@ public class AlgaePhotoReactor extends MTEBasicMachine implements IBioMachine, I
     private int contamination = 0;
     private int spoiledBuffer = 0;
     private int algae = 50;
+    private int lightPhase = 0;
 
     public AlgaePhotoReactor(int id, int tier) {
         super(
@@ -97,6 +98,7 @@ public class AlgaePhotoReactor extends MTEBasicMachine implements IBioMachine, I
         nbt.setInteger("bioContamination", contamination);
         nbt.setInteger("bioState", machineState);
         nbt.setInteger("bioAlgae", algae);
+        nbt.setInteger("bioLightPhase", lightPhase);
     }
 
     @Override
@@ -106,6 +108,7 @@ public class AlgaePhotoReactor extends MTEBasicMachine implements IBioMachine, I
         contamination = nbt.hasKey("bioContamination", 3) ? nbt.getInteger("bioContamination") : 0;
         machineState = nbt.hasKey("bioState", 3) ? nbt.getInteger("bioState") : STATE_RUNNING;
         algae = nbt.hasKey("bioAlgae", 3) ? nbt.getInteger("bioAlgae") : 50;
+        lightPhase = nbt.hasKey("bioLightPhase", 3) ? nbt.getInteger("bioLightPhase") : 0;
     }
 
     @Override
@@ -122,6 +125,7 @@ public class AlgaePhotoReactor extends MTEBasicMachine implements IBioMachine, I
     public void decay() {
         if (machineState != STATE_RUNNING || isFailed()) return;
         if (activity > 0) activity--;
+        lightPhase = (lightPhase + 1) % 4;
         algae = Math.max(0, algae - 1);
         if (algae == 0) {
             contamination = Math.min(CONTAMINATION_HALT, contamination + 5);
@@ -187,7 +191,8 @@ public class AlgaePhotoReactor extends MTEBasicMachine implements IBioMachine, I
 
     protected ItemStack[] produceOutput() {
         if (BioTechItems.biomassRefined == null) return new ItemStack[0];
-        int count = Math.max(1, activity / 50);
+        int lightFactor = lightPhase >= 2 ? 2 : 1;
+        int count = Math.max(1, algae * lightFactor / 50);
         return new ItemStack[] { new ItemStack(BioTechItems.biomassRefined, count) };
     }
 

@@ -22,6 +22,15 @@ public final class BioTechConfig {
     // [待测占位] S_cap[j] = ceil(C0_j * (1 + tau * v)); tier v reserved for measured data.
     public static int supplyCapBase = 10000;
     public static float supplyCapTierTau = 0.0f;
+    // [待测占位] authoritative keys from mechanics.md 10.10 / balance-impl 4.1.1, 4.2
+    public static int contamGain = 1;
+    public static int activityRecoverRate = 1;
+    public static int activityFloor = 0;
+    public static int heatIn = 60;
+    public static int heatCap = 10;
+    public static int heatLoss = 30;
+    public static int thermalCrit = 90;
+    public static float recycleEta = 0.5f;
 
     private BioTechConfig() {}
 
@@ -59,6 +68,20 @@ public final class BioTechConfig {
             0.0f,
             10.0f,
             "[待测占位] tier relaxation tau, not a measured value");
+        contamGain = config.getInt("contamGain", "balance.env", 1, 0, 100, "[待测占位] k_C");
+        activityRecoverRate = config.getInt("activityRecoverRate", "balance.env", 1, 0, 100, "[待测占位] r_A");
+        activityFloor = config.getInt("activityFloor", "balance.env", 0, 0, 100, "[待测占位] activity floor");
+        heatIn = config.getInt("heatIn", "balance.thermal", 60, 0, 10000, "[待测占位] Q_in");
+        heatCap = config.getInt("heatCap", "balance.thermal", 10, 1, 10000, "[待测占位] heat capacity");
+        heatLoss = config.getInt("heatLoss", "balance.thermal", 30, 0, 10000, "[待测占位] Q_out");
+        thermalCrit = config.getInt("Tcrit", "balance.thermal", 90, 1, 10000, "[待测占位] runaway threshold");
+        recycleEta = config.getFloat(
+            "recycleEta",
+            "balance.thermal",
+            0.5f,
+            0.0f,
+            1.0f,
+            "[待测占位] waste-heat recovery eta <= 1");
         if (config.hasChanged()) config.save();
     }
 }

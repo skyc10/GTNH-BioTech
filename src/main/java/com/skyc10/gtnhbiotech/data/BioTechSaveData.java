@@ -19,6 +19,7 @@ public class BioTechSaveData extends WorldSavedData {
 
     public static final String KEY = "gtnhbiotech_budget";
     public static final String BIOMINERAL_CATALYST = "gtnhbiotech.item.biomineralcatalyst";
+    public static final String ACTIVE_ENZYME = "gtnhbiotech.item.enzyme.active";
     public static final int DATA_VERSION = 2;
 
     public long used = 0L;

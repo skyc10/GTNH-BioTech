@@ -15,3 +15,6 @@ gtnhbiotech.machine.compostfermenter.2.name=Compost Fermenter (MV)
 gtnhbiotech.machine.enzymerefinery.0.name=Enzyme Refinery (ULV)
 gtnhbiotech.machine.enzymerefinery.1.name=Enzyme Refinery (LV)
 gtnhbiotech.machine.bioleachvat.4.name=Bioleach Vat (EV)
+item.gtnhbiotech.item.enzyme.active.name=Active Enzyme (tier in NBT)
+gtnhbiotech.fluid.residue.char=Carbonized Residue
+gtnhbiotech.fluid.steam.low=Low-Pressure Steam

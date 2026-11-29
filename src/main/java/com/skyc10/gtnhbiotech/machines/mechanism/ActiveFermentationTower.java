@@ -30,6 +30,7 @@ public class ActiveFermentationTower extends MTEBasicMachine implements IBioMach
     private int activity = 100;
     private int contamination = 0;
     private int spoiledBuffer = 0;
+    private int targetActivity = 80;
 
     public ActiveFermentationTower(int id, int tier) {
         super(
@@ -95,6 +96,7 @@ public class ActiveFermentationTower extends MTEBasicMachine implements IBioMach
         nbt.setInteger("bioActivity", activity);
         nbt.setInteger("bioContamination", contamination);
         nbt.setInteger("bioState", machineState);
+        nbt.setInteger("bioTargetActivity", targetActivity);
     }
 
     @Override
@@ -103,6 +105,9 @@ public class ActiveFermentationTower extends MTEBasicMachine implements IBioMach
         activity = nbt.hasKey("bioActivity", 3) ? nbt.getInteger("bioActivity") : 100;
         contamination = nbt.hasKey("bioContamination", 3) ? nbt.getInteger("bioContamination") : 0;
         machineState = nbt.hasKey("bioState", 3) ? nbt.getInteger("bioState") : STATE_RUNNING;
+        targetActivity = nbt.hasKey("bioTargetActivity", 3)
+            ? nbt.getInteger("bioTargetActivity")
+            : 80;
     }
 
     @Override
@@ -118,8 +123,18 @@ public class ActiveFermentationTower extends MTEBasicMachine implements IBioMach
     @Override
     public void decay() {
         if (machineState != STATE_RUNNING || isFailed()) return;
-        if (activity > 0) activity--;
-        contamination = Math.min(CONTAMINATION_HALT, contamination + 1);
+        // Two-way activity drift toward target (r_A) and contamination coupled to A (k_C).
+        int rate = Math.max(1, com.skyc10.gtnhbiotech.core.BioTechConfig.activityRecoverRate);
+        int floor = com.skyc10.gtnhbiotech.core.BioTechConfig.activityFloor;
+        if (activity < targetActivity) {
+            activity = Math.min(targetActivity, activity + rate);
+        } else {
+            activity = Math.max(floor, Math.max(targetActivity, activity - rate));
+        }
+        int gain = Math.max(
+            1,
+            com.skyc10.gtnhbiotech.core.BioTechConfig.contamGain * Math.max(1, activity) / 100);
+        contamination = Math.min(CONTAMINATION_HALT, contamination + gain);
         if (contamination >= CONTAMINATION_HALT) {
             spoiledBuffer++;
             mOutputFluid = new FluidStack(BioTechFluids.spoiledSludge, 100);

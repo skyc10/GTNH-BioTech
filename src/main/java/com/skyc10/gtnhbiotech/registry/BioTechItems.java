@@ -31,6 +31,7 @@ public final class BioTechItems {
     public static Item biomassRefined;
     public static Item biomineralCatalyst;
     public static Item pgmaCatalyst;
+    public static Item activeEnzyme;
 
     public static ItemStack seedCrackerHv;
     public static ItemStack compostFermenterLv;
@@ -86,6 +87,10 @@ public final class BioTechItems {
         pgmaCatalyst = new Item().setUnlocalizedName("gtnhbiotech.item.biocatalyst.pgmanalog")
             .setCreativeTab(CreativeTabs.tabMaterials);
         GameRegistry.registerItem(pgmaCatalyst, "gtnhbiotech.item.biocatalyst.pgmanalog");
+
+        activeEnzyme = new Item().setUnlocalizedName("gtnhbiotech.item.enzyme.active")
+            .setCreativeTab(CreativeTabs.tabMaterials);
+        GameRegistry.registerItem(activeEnzyme, "gtnhbiotech.item.enzyme.active");
 
         // Constructing an MTE with an id registers it with GregTech (framework-spec 3.1).
         seedCrackerHv = new SeedCracker(BioTechMTEIDs.EARLY_SEED_CRACKER_HV, 3).getStackForm(1L);

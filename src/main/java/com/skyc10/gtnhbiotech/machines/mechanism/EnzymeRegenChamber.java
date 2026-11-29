@@ -7,6 +7,7 @@ import net.minecraftforge.fluids.FluidStack;
 import com.skyc10.gtnhbiotech.api.BioTechCheckResult;
 import com.skyc10.gtnhbiotech.api.IBioMachine;
 import com.skyc10.gtnhbiotech.api.IEnvState;
+import com.skyc10.gtnhbiotech.data.BioTechSaveData;
 import com.skyc10.gtnhbiotech.registry.BioTechFluids;
 import com.skyc10.gtnhbiotech.registry.BioTechItems;
 import com.skyc10.gtnhbiotech.registry.BioTechRecipeMaps;
@@ -166,10 +167,20 @@ public class EnzymeRegenChamber extends MTEBasicMachine implements IBioMachine, 
         if (machineState != STATE_RUNNING || isFailed()) return DID_NOT_FIND_RECIPE;
         if (!checkContamination().isSuccess()) return DID_NOT_FIND_RECIPE;
         net.minecraft.item.ItemStack input = getBaseMetaTileEntity().getStackInSlot(getInputSlot());
-        if (input == null || input.stackSize <= 0) return DID_NOT_FIND_RECIPE;
+        if (input == null || input.stackSize <= 0 || input.getItem() != BioTechItems.activeEnzyme) {
+            return DID_NOT_FIND_RECIPE;
+        }
+        NBTTagCompound inTag = input.getTagCompound();
+        int inputTier = inTag == null ? 0 : inTag.getInteger("tier");
+        // Only same-tier or downgrade regeneration; no upward bootstrap.
+        if (inputTier < this.mTier) return DID_NOT_FIND_RECIPE;
         ItemStack[] output = produceOutput();
         if (output == null || output.length == 0) return DID_NOT_FIND_RECIPE;
+        BioTechSaveData data = BioTechSaveData.get(getBaseMetaTileEntity().getWorld());
         getBaseMetaTileEntity().decrStackSize(getInputSlot(), 1);
+        // Real consumed credit is recorded before minting the regenerated catalyst.
+        data.consumeCatalyst(BioTechSaveData.ACTIVE_ENZYME, 1);
+        if (!data.tryMint(BioTechSaveData.ACTIVE_ENZYME, 1).isSuccess()) return DID_NOT_FIND_RECIPE;
         System.arraycopy(output, 0, mOutputItems, 0, Math.min(output.length, mOutputItems.length));
         mEUt = 32;
         mProgresstime = 0;
@@ -178,9 +189,12 @@ public class EnzymeRegenChamber extends MTEBasicMachine implements IBioMachine, 
     }
 
     protected ItemStack[] produceOutput() {
-        if (BioTechItems.bioProtein == null) return new ItemStack[0];
-        int count = Math.max(1, activity / 50);
-        return new ItemStack[] { new ItemStack(BioTechItems.bioProtein, count) };
+        if (BioTechItems.activeEnzyme == null) return new ItemStack[0];
+        ItemStack stack = new ItemStack(BioTechItems.activeEnzyme, 1);
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger("tier", this.mTier);
+        stack.setTagCompound(tag);
+        return new ItemStack[] { stack };
     }
 
 }
