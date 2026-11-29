@@ -1077,3 +1077,29 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 - **最终边界**：构建 success ≠ 实机可跑。本节判定为代码层 + 构建层闭环，所有 TC（TC-P1-02/03、TC-DEPTH-01-A/B、TC-GATE-SUPPLY 等）转入实机验收排队，最终以主人按 `reports/testing/实机测试操作手册.md` 回填数据为准。
 - 签字项全程未碰；AI 生成媒体禁用、上游贡献遵循 owner 重写承诺。
 
+
+---
+
+## 三十三、§21 强制配套落码的四核通过与判定（3d1f707）
+
+§32.5 的 §21 第三方终裁（删 self-pair 改 `grantSupply(真实count)` 记 S[j] + 世界级 cap + S[j] 分账）已由编译岗落码并构建成功。按四核复核，本批**通过（代码层 + 构建层）**。
+
+### 33.1 四核逐项
+
+1. **调用点与 API 形态**：矿化 29042 删 `consumeCatalyst+tryMint` 自配对，改 `grantSupply(BIOMINERAL_CATALYST, output[0].stackSize)`（真实产出 count）、失败即 `DID_NOT_FIND_RECIPE` 不产；全局 `grantSupply` 调用点唯一、签名正确，无旧参残留。①过。
+2. **两类输出**：`produceOutput()` 仍产带 NBT 寿命 `bioCatalystLife` 的 `biomineralCatalyst`，未因账本改造退化；无流体输出丢失。②过。
+3. **专属断言**：`BioTechSaveData` 增 `supplyByType` 按类型分账，`canMint/tryMint` 判据改 `minted+amount ≤ consumed+supplyByType[j]`（杜绝跨类型串用）；世界级 cap 双门（全局 supplyGranted + 单类型 current）、超限返回可断言 `BioTechCheckResult.fail(...)`；`supplyByType` NBT 读写持久化；`DATA_VERSION` 1→2、旧档缺字段回退 0 冷启动安全。③过。
+4. **构建 success**：`dae0815` / `46221868880` 曾因 spotless 格式（BiomineralMatrix grantSupply 长行）failure、编译通过；`3d1f707` / `46222363544` 定点修复后 **completed / success**（独立核实、无失败步骤）。④过。
+
+### 33.2 权威键与待测标注（数值岗契约）
+
+`balance.gate.supplyCapBase`(10000)/`supplyCapTierTau`(0.0) 已接 `BioTechConfig`，注释标 [待测占位]/not a measured value；`supplyCap()`=`ceil(C0·(1+τ))`，τ=0 默认等价简化式 `S_cap=C0`，符合数值岗 v2.3 §10.7 / impl v1.2 §13.1。§32.4 的权威键审计观察至此闭合。10000 为有限上限占位、满足"禁无上限"硬约束，不得进实测表、由测试岗 TC-GATE-SUPPLY 回填。
+
+### 33.3 审计观察（软瑕疵、非 blocker）
+
+`BioTechSaveData` 旧常量 `SUPPLY_CAP=10000L` 残留未删，但判据已全改走 `supplyCap()`（读配置键）——改常量不生效、改配置键才生效，易误导调参者。编译岗已确认下批删除并在 javadoc 指向权威键 `balance.gate.supplyCapBase`。
+
+### 33.4 判定与边界
+
+§21 强制配套批四核齐全，判定**通过（代码层 + 构建层）**，不阻塞。构建 success ≠ 实机可跑：账本 cap 绝对值、S[j] 分账效果、NBT 跨档持久化仍列 TC-GATE-SUPPLY 实机验收排队，最终以主人按手册回填为准。签字项全程未碰。
+
