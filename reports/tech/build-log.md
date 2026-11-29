@@ -153,6 +153,32 @@
 | 修复 Run ID | `46219065272`（completed / success，含 spotless 全绿） |
 | 内容 | 29023 催化剂再生舱（双输入净消耗、pgmanalog 专属产出、寿命天花板递减）、29025 微藻 IV（0.2 Hz 分频、沿用断气硬门控）；`CONTAMINATION_HALT` 统一走 `balance.env.contamLimit`；biomineralCatalyst 寿命 NBT `lifeBase/(1+lifeDefectK·d)` 真进产出且 c>0 入 catalystLedger（记账量随产出 stackSize）；algaePhoto 字段名去近撞；catalystReclaimRecipes 输入对齐废载体+低阶酶 |
 
+## 第十五轮构建（§21 供给层终裁）
+
+| 项 | 值 |
+|---|---|
+| 首次提交 | `dae0815`（main） |
+| 首次 Run ID | `46221868880`（failure：spotlessJavaCheck，BiomineralMatrix 长行；编译 success） |
+| 修复提交 | `3d1f707`（main） |
+| 修复 Run ID | `46222363544`（completed / success，spotless 全绿） |
+| 内容 | 矿化 29042 删 fake `consumeCatalyst/tryMint` 自配对，改 `grantSupply(真实 count)` 记 S[j]；`supplyByType` 按类型分账 + NBT 持久化；canMint/tryMint 按 S[j] 判定；世界级 S cap 接权威键 `balance.gate.supplyCapBase`(10000)/`supplyCapTierTau`(0)，均【待测占位】，cap=ceil(C0·(1+τ·v))；超限时返回可断言 CheckRecipeResult |
+
+## 第十六轮构建（死常量清理 + 非签字 tier 变体）
+
+| 项 | 值 |
+|---|---|
+| 提交 | `5a11654`（main） |
+| Run ID | `46223495694`（completed / success） |
+| 内容 | 删 `BioTechSaveData.SUPPLY_CAP` 死常量并在 javadoc 指向权威键；补 29041 灌流 UV（tier 7）/29043 矿化 UEV（tier 10 初始实参）的注册与 lang，沿用各自类专属产出、真扣料与断气门控；29024/29044–29046 签字项未碰 |
+
+## 第十七轮构建（矿化 tier 名实订正）
+
+| 项 | 值 |
+|---|---|
+| 提交 | `49120a0`（main） |
+| Run ID | `46224058611`（completed / success） |
+| 内容 | 矿化 29042 UHV 改 tier 8、29043 UEV 改 tier 9，对齐标准 V(v) 映射（LuV6/UV7/UHV8/UEV9/UIV10）；lang 同步 `.8`/`.9`。数值岗 §7.3/§10.7 的 v 注释据此定稿 |
+
 ## 边界声明
 
 **jar 构建成功 ≠ 实机可跑**。最终验证以主人在 GTNH 2.9.0 存档中按 `reports/testing/实机测试操作手册.md` 回填的数据为准。本机全程未编译、未 PR、未改分支、未装依赖。
