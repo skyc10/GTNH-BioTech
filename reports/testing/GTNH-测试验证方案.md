@@ -1,4 +1,4 @@
-# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v3.6，新增机器用例扩展）
+# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v3.7，新机入测与账本终裁判据）
 
 - 作者：GTNH 测试
 - 日期：2026-11-29
@@ -942,3 +942,34 @@ LinkageError 软守卫让冒烟测试在无 GT5U/CropsNH 环境下通过。TC-BU
 
 - 《实机测试操作手册》升级 v2.20（§20）：新增 29022/29073 断气+外购双核、29042 专属产出与调参、全机 purge 配置入口三套操作与空白数据表，主人照填即可成实测报告。
 - 本方案升级 v3.6：补录第十二/十三轮构建留痕与新增机器专属断言的可测项，实际数值仍全为 `____`，不编造。
+
+
+---
+
+## 41. v3.7 追加：29023/29025 新机判据与 §21 账本终裁判据（自循环复工轮）
+
+> 来源：编译岗 `c115b10`/`46219065272`（第十四轮 success）、`3d1f707`/`46222363544`（第十五轮 §21 配套 success）；审查岗 §32/§33 四核；手册 v2.21/v2.22（§21）；§21 标尺 owner 终裁 `ec83f018`。**构建 success 只代表代码层 + 构建层闭环，不代表实机通过。**
+
+### 41.1 新增机器的专属判据（代码层已闭环，实机待判）
+
+1. **29023 催化剂再生舱（EV, tier4）**：双输入真扣料（废载体 `biomineralCatalyst`/`bioOil` + 酶 `bioProtein`），产专属 `pgmaCatalyst`（`gtnhbiotech.item.biocatalyst.pgmanalog`），产出价值严格更低（`balance.map.catalystValueRatio` 0.8）、寿命天花板每轮递减（`balance.map.catalystLifeDecay` 2）、载体 NBT `bioCatalystLife` 随用扣 1、到阈值 `STATE_FAULT`。→ 新增 **TC-P1-03**（手册 §21.2），核「能产出」≠「产出符合 spec」，任一项不成立打回。
+2. **29025 微藻 IV（tier5）**：tickPeriod 100（0.2 Hz，EV 为 20/1 Hz）、沿用断气硬门控、`CONTAMINATION_HALT` 走 `balance.env.contamLimit`。→ **TC-DEPTH-01-A**（§20.2 断气+外购双核）与分频/contamLimit 核（手册 §21.3）。
+3. **29042 矿化机寿命 NBT**：`life=lifeBase/(1+lifeDefectK·defects)`、`defects=defectBase+crystalRate/5`，两键不再孤儿；快生长短寿命高吞吐 vs 慢生长长寿命低吞吐策略差可观测。→ 手册 §21.4，核策略差 ≥10% 与设计一致。
+
+### 41.2 §21 账本终裁判据（硬规则 B 的具体化）
+
+- **终裁**（标尺 owner `ec83f018`）：矿化 29042 首次铸造记供给层 S[j]，删 fake self-pair（`consumeCatalyst`+`tryMint`，consumed 系伪造信用），改 `grantSupply(真实 count)`；世界级 cap + S[j] 按类型分账。关键辨析：**k=1 净零合规（形态 A）≠ 自配对合法**；被驳回的只是「S 仅供 k>1」误读，非「k=1 净零合规」本身。
+- **判据映射**：`TC-GATE-SUPPLY` 按 `minted ≤ consumed + supplyByType[j]` 判定（杜绝跨类型串用），cap 走权威键 `balance.gate.supplyCapBase`/`balance.gate.supplyCapTierTau`，超限返回可断言失败、不静默吞料；NBT 持久化、旧档缺字段按 0 冷启动。手册 §21.4 三条验收项（账本记账/世界级 cap/按类型分账）全留空表。
+- **待测占位默认值**：`supplyCapBase`=10000、`supplyCapTierTau`=0.0 为**【待测占位默认值】、非实测生效值**，只保证「有限上限」硬约束；绝对值/公式参数由主人按 TC-GATE-SUPPLY 实测回填，**不得当既定值、不预设判据**。参数入口只用已声明权威键，改配置键才生效（旧 `SUPPLY_CAP` 死常量为软瑕疵，编译岗下批删，不影响判据）。
+
+### 41.3 判据边界（不放宽）
+
+- 判定四要素不变：①调用点与正确 API 形态；②物品与流体两类输出；③各机专属断言（反换皮/产出符合 spec/策略差可观测）；④对应提交构建 success。四者缺一不可。
+- **构建 success ≠ 实机可跑**：TC-P1-03 / TC-DEPTH-01-A / TC-GATE-SUPPLY / TC-MATERIAL-BALANCE / 寿命 NBT 全部列**实机验收排队**，不自动判通过。
+- 硬规则 A/B、G/GI 双门、育种窗口 `[24,28]` 不放宽；签字项（星门前处理、QFT 催化剂、Radox/Naquadah 线、热锭冷却、终局专属产物、稀土吸附 29024、k>1 的 10%M/N_max、生态奇点、「保底变主路线」改版）一律不碰。
+
+### 41.4 测试侧交付与索引
+
+- 《实机测试操作手册》v2.21（§21）：29023/29025 新机 TC 用例 + 构建留痕，全留空表。
+- 《实机测试操作手册》v2.22（§21.4 更新）：§21 账本终裁代码层闭环注记 + cap/S[j] 三条验收空表 + 默认值待测标注 + 第十五轮失败→修复留痕。
+- 本方案 v3.7：补录第十四/十五轮构建收口、新机判据与 §21 账本终裁判据；所有实测数值仍为 `____`，不编造，最终以主人按手册回填为准。
