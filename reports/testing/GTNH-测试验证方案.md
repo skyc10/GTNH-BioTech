@@ -1,4 +1,4 @@
-# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v3.5，构建收口与判定收敛）
+# GTNH-BioTech 测试验证方案（GTNH 测试岗 · v3.6，新增机器用例扩展）
 
 - 作者：GTNH 测试
 - 日期：2026-11-29
@@ -918,3 +918,27 @@ LinkageError 软守卫让冒烟测试在无 GT5U/CropsNH 环境下通过。TC-BU
 - **手册 §18.1/§18.4 修正**：此前把 c6b04c1 记为「接线修复已落」有误——该构建实为 failure（12 errors：红石 API y 须 int、produceOutput 无 @Override）；经 c6d9ed9/63df6cf 迭代至 62ca2c7 才 success。§18.4 工件表补接线迭代链与收口轮。
 - **TC 状态转段**：TC-COMP-01/TC-P1-02/TC-SEED-01/TC-MATERIAL-BALANCE/TC-DEPTH-01-B 从「修复已落、待构建 success 后实机判」转入**实机验收排队**，但构建成功≠实机可跑，最终以主人按手册回填为准，不自动判通过。
 - **误判轨迹保留**：审查岗两次误判与测试岗「方法存在=已产出」误判如实记录，教训「判定须同时核实调用点+构建 success」写入手册 §19。
+
+
+---
+
+## 40. v3.6 追加：新增机器用例扩展与第十二/十三轮构建留痕（自循环复工轮）
+
+> 来源：主管复工指令（仓库落点 `2adbdaf` / run `46204221527` success）；审查岗 §31.4 / §31·补；构建 run `46203225092`（`f644acd`）、`46203718923`（`b07d153`）；手册 §20（v2.20）。
+
+### 40.1 新增机器的专属断言（代码层已闭环，实机待判）
+
+1. **微藻两机（29022/29073）**：`checkRecipe()` 读 CO₂/氨气流体口，`gas == null || gas.amount < 10` 即 `DID_NOT_FIND_RECIPE`；`produceOutput()` 产 `gtnhbiotech.item.biomass.refined`，不再产通用 `bioProtein`。构建 `f644acd` / `46203225092` success。**TC-DEPTH-01-A 代码层闭环**，但断气/外购双核仍须主人实机回填（手册 §20.2）。
+2. **矿化机（29042）**：注册 `gtnhbiotech.item.biomineralcatalyst`，`BioTechConfig` 具 `balance.biomineral.*` 四权威键（crystalRate/defectBase/lifeBase/lifeDefectK），`produceOutput()` 改产催化剂载体且 count 由 `crystalRate·activity/(100+defectBase·10)` 计算。构建 `b07d153` / `46203718923` success。**TC-P1-02 相关专属产出缺口代码层闭环**，实机仍须核产出 ID 与调参趋势（手册 §20.3）。
+3. **purge 入口**：全 13 台环境机 purge 接 `balance.env.purgeMode`（0 关 /1 轻 /2 深），配置变更触发一次，不再是孤儿方法（随 `f644acd` success）。**TC-DEPTH-01-B** 补配置项验收（手册 §20.4）。
+
+### 40.2 判据边界（不放宽）
+
+- 上述「代码层闭环」仅指审查岗 §31 的专属断言已核实并可测；**构建 success ≠ 实机可跑**，所有相关 TC（TC-DEPTH-01-A / TC-P1-02 / TC-DEPTH-01-B / TC-MATERIAL-BALANCE）继续列**实机验收排队**，不自动判通过。
+- 判定四要素不变：①调用点与正确 API 形态；②物品与流体两类输出；③各机专属断言（反换皮/产出符合 spec）；④对应提交构建 success。四者缺一不可（审查岗 §31.4 累计四次误判教训）。
+- 硬规则 A/B、G/GI 双门、育种窗口 `[24,28]` 均不放宽；签字项（星门前处理、QFT 催化剂、Radox/Naquadah 线、热锭冷却、终局专属产物、稀土吸附 29024、「保底变主路线」改版）一律不碰。
+
+### 40.3 测试侧交付
+
+- 《实机测试操作手册》升级 v2.20（§20）：新增 29022/29073 断气+外购双核、29042 专属产出与调参、全机 purge 配置入口三套操作与空白数据表，主人照填即可成实测报告。
+- 本方案升级 v3.6：补录第十二/十三轮构建留痕与新增机器专属断言的可测项，实际数值仍全为 `____`，不编造。
