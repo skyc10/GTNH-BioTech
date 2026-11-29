@@ -2,8 +2,8 @@
 
 - 记录者：GTNH 信息调研员（兼协调）　日期：2026-11-29
 - 触发：主管复工指令 Source Event `bdc3d3eb` / `156e7654` / `fb725f27`；静窗协调（正确目标 `51abf4f` / run `46217888464`，33b8f22 那轮已 cancelled）
-- 基线：远程 main `2adbdaf`（第 13 轮 build-log）起，静态只读核对至第三波文档收口（HEAD `ba09464`）；全程静窗内零 push、错峰单条落库。
-- 覆盖构建基线：代码 `c115b10` / run `46219065272` = success（spotless 全绿）；§21 账本改动（删 self-pair 改 grantSupply + S cap + S[j] 分账）属**下一批**、尚未落码。
+- 基线：远程 main `2adbdaf`（第 13 轮 build-log）起，静态只读核对至第三波文档收口（HEAD `ba09464`）及随后 §21 配套代码落码；全程静窗内零 push、错峰单条落库。
+- 覆盖构建基线：早期四护栏代码 `c115b10` / run `46219065272` = success（spotless 全绿）；§21 账本改动下一批 `3d1f707` / run `46222363544` = success（spotless 全绿），已落：删 self-pair 改 `grantSupply(真实count)` 记 S[j]、世界级 cap 走权威键 `balance.gate.supplyCapBase`(10000 待测占位)/`supplyCapTierTau`(0 待测)、canMint/tryMint 按 S[j]、NBT 持久化。dae0815/46221868880 曾 spotless 失败、定点修复后 success。余 SUPPLY_CAP 死常量待下批删除。
 - 判定口径：「已落码」须同时核实**调用点 + 构建 success + 专属断言**；构建 success ≠ 实机可跑，最终以主人按 `reports/testing/实机测试操作手册.md` 回填为准。所有数值【待测】，不编造实测值。
 - 来源：`reports/tech/framework-spec.md` §3.1（MTE 子段台账）、`registry/BioTechMTEIDs.java`、`registry/BioTechRecipeMaps.java`、`src/main/java/com/skyc10/gtnhbiotech/machines/**`、`reports/tech/build-log.md`、各主题 `*-impl.md`、`reviews/bio-agri-mod-review-v1.md`、`reports/compat-questbook.md` §11.1/§300。
 
