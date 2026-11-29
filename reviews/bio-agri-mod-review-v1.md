@@ -1173,3 +1173,29 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 
 四核齐全，判定**通过（代码层 + 构建层）**，两条深度偏差如实留痕待补。构建 success ≠ 实机可跑：五机深度行为、activeEnzyme/charResidue/steam.low 专属产出与资源收支列 TC 实机验收排队，最终以主人按手册回填为准。数值仍【待测】，签字项全程未碰。
 
+
+---
+
+## 三十六·补 §36 两条深度偏差的闭合（补齐批 04a14d9 → 3ebf918）
+
+§36.2 标注的两条「深度偏差·待补」已由编译岗补齐并经四核复核**闭合**。为保留更正轨迹，§36 原文（含「待补」判定与补回条件）不改写，本补记其闭合证据。
+
+### 36补.1 补齐链与构建核
+
+- 补齐链：`04a14d9`（step17 Compile the mod **failure**：`BackpressureBuffer.java:144 TileEntity cannot be converted to ActiveFermentationTower`）→ `a6e9217`（编译修复，step17 success、step18 spotless failure）→ `3ebf918`（4 处纯格式修复，**completed / success**）。三批逻辑全程未变，最终 `3ebf918` / `46228608268` 独立核实 success、无失败步骤。第四核满足。
+- 反思留痕：补齐批首次失败是**编译错误而非 spotless**，暴露审查代码层三核此前未坐实「可编译性」——四核第①项「正确 API 形态」应覆盖跨 MTE 取法合法性（`findUpstream()` 对 `TileEntity` 做不可达 MTE `instanceof`）。此教训与 §31.4 同类，一并保留。
+
+### 36补.2 两机补回条件逐条核实
+
+1. **29072（已闭合）**：`runaway` 字段 + NBT(bioRunaway) 持久化；`decay()` 锁定期 `qIn=0` 让 heat 下降、`heat≥Tcrit` 置 RUNAWAY=1 进 `STATE_FAULT` + 产 charResidue + 真扣输入、`heat≤resetTemp` 迟滞解锁回 RUNNING；`checkRunaway()` 返回可断言 `fail("RUNAWAY_LOCK")` 且在 `checkRecipe()` 真门控拒产——**真落码可观测、非注释/计数器**，补回条件达成。
+2. **29074（已闭合）**：`bioFreshness[]` 逐格 NBT（`setIntArray`/`getIntArray`，purge 逐格清零）；`findUpstream()` 经 `upstreamSourceId`+`IGregTechTileEntity.getMetaTileEntity()` 按 `IBioMachine.getMachineId()`=="gtnhbiotech.machine.fermentationtower" 邻居查找、**真读上游 29070 的 `getActivity()/getContamination()`**（非本机代理、非硬编码坐标）；到期真 `decrStackSize(slot, cargo.stackSize)` 移除该格货物 + 写 `sludge.spoiled`，保留红石背压/purge/bioPriority——**逐格 + 跨机联动真发生**，补回条件达成。
+3. **权威键**：resetTemp/freshnessDecayA/freshnessDecayC/upstreamSourceId/freshnessLimit/standbyEu 全按数值岗 v2.4 §10.8 定名、标【待测占位】、无另造；签字项 29024/29044–29046 未碰。
+
+### 36补.3 软观察（非 blocker）
+
+`findUpstream()` 首行 `if (upstreamSourceId != 29070) return null;` 将可配置的上游 ID 用作开关——配其他值时跨机联动静默失效。当前 spec 上游本就是 29070、功能正确，故不判 blocker；建议后续若支持多上游，改为按 ID 动态匹配而非等值断言。
+
+### 36补.4 结论
+
+§36 两条深度偏差（29072/29074）由「待补」更新为**已闭合（代码层 + 构建层）**。机制岗 §12 只读核对亦判两机「完全符合、支持闭合」，与审查结论一致。构建 success ≠ 实机可跑：迟滞 runaway 锁定、逐格新鲜度与跨机联动的绝对值/行为仍列 TC 实机验收排队，最终以主人按手册回填为准。数值仍【待测】，签字项全程未碰。
+
