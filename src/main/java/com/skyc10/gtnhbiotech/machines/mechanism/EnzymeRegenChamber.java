@@ -180,7 +180,8 @@ public class EnzymeRegenChamber extends MTEBasicMachine implements IBioMachine, 
         getBaseMetaTileEntity().decrStackSize(getInputSlot(), 1);
         // Real consumed credit is recorded before minting the regenerated catalyst.
         data.consumeCatalyst(BioTechSaveData.ACTIVE_ENZYME, 1);
-        if (!data.tryMint(BioTechSaveData.ACTIVE_ENZYME, 1).isSuccess()) return DID_NOT_FIND_RECIPE;
+        if (!data.tryMint(BioTechSaveData.ACTIVE_ENZYME, 1)
+            .isSuccess()) return DID_NOT_FIND_RECIPE;
         System.arraycopy(output, 0, mOutputItems, 0, Math.min(output.length, mOutputItems.length));
         mEUt = 32;
         mProgresstime = 0;

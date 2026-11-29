@@ -185,8 +185,7 @@ public class ThermalBioreactor extends MTEBasicMachine implements IBioMachine, I
     protected ItemStack[] produceOutput() {
         if (BioTechItems.biomassRefined == null) return new ItemStack[0];
         int count = Math.max(1, activity / 50);
-        float eta = Math.max(0.0f, Math.min(1.0f,
-            com.skyc10.gtnhbiotech.core.BioTechConfig.recycleEta));
+        float eta = Math.max(0.0f, Math.min(1.0f, com.skyc10.gtnhbiotech.core.BioTechConfig.recycleEta));
         mOutputFluid = new FluidStack(BioTechFluids.lowSteam, Math.max(1, (int) (heat * eta)));
         return new ItemStack[] { new ItemStack(BioTechItems.biomassRefined, count) };
     }

@@ -105,9 +105,7 @@ public class ActiveFermentationTower extends MTEBasicMachine implements IBioMach
         activity = nbt.hasKey("bioActivity", 3) ? nbt.getInteger("bioActivity") : 100;
         contamination = nbt.hasKey("bioContamination", 3) ? nbt.getInteger("bioContamination") : 0;
         machineState = nbt.hasKey("bioState", 3) ? nbt.getInteger("bioState") : STATE_RUNNING;
-        targetActivity = nbt.hasKey("bioTargetActivity", 3)
-            ? nbt.getInteger("bioTargetActivity")
-            : 80;
+        targetActivity = nbt.hasKey("bioTargetActivity", 3) ? nbt.getInteger("bioTargetActivity") : 80;
     }
 
     @Override
@@ -131,9 +129,7 @@ public class ActiveFermentationTower extends MTEBasicMachine implements IBioMach
         } else {
             activity = Math.max(floor, Math.max(targetActivity, activity - rate));
         }
-        int gain = Math.max(
-            1,
-            com.skyc10.gtnhbiotech.core.BioTechConfig.contamGain * Math.max(1, activity) / 100);
+        int gain = Math.max(1, com.skyc10.gtnhbiotech.core.BioTechConfig.contamGain * Math.max(1, activity) / 100);
         contamination = Math.min(CONTAMINATION_HALT, contamination + gain);
         if (contamination >= CONTAMINATION_HALT) {
             spoiledBuffer++;

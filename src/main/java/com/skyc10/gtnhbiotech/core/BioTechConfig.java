@@ -75,13 +75,8 @@ public final class BioTechConfig {
         heatCap = config.getInt("heatCap", "balance.thermal", 10, 1, 10000, "[待测占位] heat capacity");
         heatLoss = config.getInt("heatLoss", "balance.thermal", 30, 0, 10000, "[待测占位] Q_out");
         thermalCrit = config.getInt("Tcrit", "balance.thermal", 90, 1, 10000, "[待测占位] runaway threshold");
-        recycleEta = config.getFloat(
-            "recycleEta",
-            "balance.thermal",
-            0.5f,
-            0.0f,
-            1.0f,
-            "[待测占位] waste-heat recovery eta <= 1");
+        recycleEta = config
+            .getFloat("recycleEta", "balance.thermal", 0.5f, 0.0f, 1.0f, "[待测占位] waste-heat recovery eta <= 1");
         if (config.hasChanged()) config.save();
     }
 }
