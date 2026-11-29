@@ -190,6 +190,19 @@
 | 内容 | 按机制岗 §12 精确对齐补五机深度缺口：29070 decay 的 C 随 A 变 + targetActivity 双向漂移；29074 新鲜度速率按 (100−A)/10+C/10 联动；29071 产带 tier NBT 的 `activeEnzyme` + 同阶/降阶校验 + catalystLedger 真扣账；29072 热方向改 heat+=(Q_in−Q_out)/heatCap、超温产 `charResidue`、正常产 `steam.low` 余热；29073 补 `bioLightPhase` 光周期影响产量。配套新物品/流体/权威键均取 §10.10 已声明名并标【待测占位】 |
 | 深度偏差 | 29072 `bioRunaway` 锁定 + `T_reset` 冷却解锁未落；29074 仍单 int freshness、A/C 取本机代理而非上游 29070 真实联动——已如实记录，待结构扩展与权威键定稿后补 |
 
+## 第十九轮构建（深度偏差补齐：runaway 迟滞 + 逐格上游联动）
+
+| 项 | 值 |
+|---|---|
+| 首次提交 | `04a14d9`（main） |
+| 首次 Run ID | `46228007686`（failure：step17 compile，`TileEntity` 不可 `instanceof` MTE） |
+| 中间提交 | `a6e9217`（main） |
+| 中间 Run ID | `46228292584`（failure：step18 spotless，编译已过） |
+| 最终提交 | `3ebf918`（main） |
+| 最终 Run ID | `46228608268`（completed / success） |
+| 内容 | 29072 真 `bioRunaway` 锁定 + `checkRunaway()`→`RUNAWAY_LOCK` 可断言、锁定期间停 Q_in 冷却至 `balance.thermal.resetTemp` 才解锁（Tcrit/resetTemp 迟滞）；29074 `bioFreshness[]` 逐格 NBT + 经 `IGregTechTileEntity.getMetaTileEntity()` 真读邻居上游 29070 A/C + 到期 `decrStackSize` 真移除货物转 `sludge.spoiled`；键按数值岗定名（resetTemp/freshnessDecayA/C/upstreamSourceId/freshnessLimit/standbyEu），值【待测占位】；签字项未碰 |
+| 修复轨迹 | compile 错：MTE 非 TileEntity，改走 MTE 桥接；spotless 4 处：配置折行、import 顺序、数组括号空格、if 条件并回一行——均为纯格式，无逻辑改动 |
+
 ## 边界声明
 
 **jar 构建成功 ≠ 实机可跑**。最终验证以主人在 GTNH 2.9.0 存档中按 `reports/testing/实机测试操作手册.md` 回填的数据为准。本机全程未编译、未 PR、未改分支、未装依赖。
