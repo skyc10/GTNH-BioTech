@@ -143,6 +143,16 @@
 | Run ID | `46203718923`（rerun 后 success） |
 | 内容 | 生物矿化矩阵 29042 改产 `gtnhbiotech.item.biomineralcatalyst`，结晶速率/缺陷走 `balance.biomineral.*` 权威键；微藻气体硬门控由上一轮覆盖 |
 
+## 第十四轮构建（中期缺口机 + 四护栏）
+
+| 项 | 值 |
+|---|---|
+| 首次提交 | `42e3e99`（main） |
+| 首次 Run ID | `46218706963`（failure：spotlessJavaCheck，仅 SeedCracker.java 行尾注释超长；编译步骤 success） |
+| 修复提交 | `c115b10`（main） |
+| 修复 Run ID | `46219065272`（completed / success，含 spotless 全绿） |
+| 内容 | 29023 催化剂再生舱（双输入净消耗、pgmanalog 专属产出、寿命天花板递减）、29025 微藻 IV（0.2 Hz 分频、沿用断气硬门控）；`CONTAMINATION_HALT` 统一走 `balance.env.contamLimit`；biomineralCatalyst 寿命 NBT `lifeBase/(1+lifeDefectK·d)` 真进产出且 c>0 入 catalystLedger（记账量随产出 stackSize）；algaePhoto 字段名去近撞；catalystReclaimRecipes 输入对齐废载体+低阶酶 |
+
 ## 边界声明
 
 **jar 构建成功 ≠ 实机可跑**。最终验证以主人在 GTNH 2.9.0 存档中按 `reports/testing/实机测试操作手册.md` 回填的数据为准。本机全程未编译、未 PR、未改分支、未装依赖。
