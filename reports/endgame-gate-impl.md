@@ -1,4 +1,4 @@
-# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.11）
+# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.12）
 
 - 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」与「自循环」指令（Source Event `84aabda5` / `31eda70e`），把 `reports/endgame-gate.md` v2.0 §9 的实现级 spec 再推进到**编译岗可直接落码的粒度**。本文件只写方案与签名意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
@@ -13,6 +13,7 @@
 - **修订 v1.9（自循环·反换皮落码要求）**：据审查第六轮机制审查 `c8e82298`（生成器专属玩法未落码→换皮不通过），§10.6 增补「反换皮专属玩法必须真落码」清单——灌流双环/菌群崩溃/载体批次须落成真实逻辑与可观测产出，不得只留注释/计数器；数值仍待测、玩法设计不变。
 - **修订 v1.10（自循环·注册名口径订正）**：审查 §28 终裁 `1ab48ee3` 以 framework-spec §3.2 为准（`gtnhbiotech.machine.<name>.<tier>` 三段式、不放宽正则迁就代码），作废 v1.8 §10.6 曾建议的 `.tier.` 四段式写法；我 §3 原式正确保持不变，已落码四段式属编译岗下轮统一改正的实现偏差、非本岗跟改。玩法与数值口径不变。
 - **修订 v1.11（自循环·收口构建后落码教训）**：收口构建 `62ca2c7`/run `46201075591` success（编译+Spotless+冒烟全绿）确认代码层四条闭环。§10.6 增「产出须接线+参数须有权威输入入口」清单与两个 1.7.10 API 陷阱。供矿化/奇点机复用。数值与签字口径不变。
+- **修订 v1.12（自循环·复工差集补齐）**：按主管复工指令（Source Event `bdc3d3eb`）对已落码清单做差集，新增 §12——29041/29043 两个安全 tier 扩展的落码契约、29047/29048 过程辅助骨架契约、29044–29046 生态奇点【需签字】不补边界；核心约束「专属产出真进产出计算、禁通用反换皮」。玩法与数值口径不变。
 - 来源与基线：`reports/endgame-gate.md` v2.0（三机 spec 卡 + §9）、`reports/tech/framework-spec.md`（包结构/命名/接口最小方法集/ID 台账）、`reports/tech/spec-budget-and-tick.md`（分频/持久化/权威层/motherGeneration/catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6.1/§14.2/§17/§18、`reports/mid-metallurgy-impl.md`（实现稿格式参照）。
 
 ---
@@ -208,3 +209,45 @@ onPostTick(base, aTick):
 3. 奇点 k/x/c 与 N_max、ρ 上限 ≤0.30、31/31/31 综合增益 ≤1.30×、完整 M（6656 下界已核实）、G/GI 基线——全待测，不填表。
 
 > 本文件为设计→编码的对齐稿，未写 Java、未本机编译、未 PR、未改分支、未装依赖；远程 CI 构建由编译岗牵头。jar 构建成功 ≠ 实机可跑，最终验证靠主人实测。
+
+
+## 12. 差集补齐：29040–29048 未落码机器落码契约（自循环·复工指令）
+
+> 来源：主管复工指令（Source Event `bdc3d3eb`，2026-11-29）「按 endgame-gate.md 对已落码清单做差集，补齐 29040–29048 未落码机器，避开签字项；专属产出须真进产出计算，禁通用反换皮」。只读核对远程 main `2adbdaf` 的 `registry/BioTechMTEIDs.java` 与 `machines/endgame/` 目录，非编译、不判通过。
+
+### 12.1 差集结果（已落 vs spec）
+| ID | spec 机器 | 已落码（main `2adbdaf`） | 判定 |
+|---|---|---|---|
+| 29040 | 灌流 LuV | `PerfusionBioreactor.java` ✅ | 已落，闭环见 §10.6/§11 |
+| 29041 | 灌流 UV | 未落 | **补**：tier 扩展，安全、非签字，最高优先 |
+| 29042 | 矿化 UHV | `BiomineralMatrix.java` ✅ | 已落（上轮构建 `b07d153` 专属产出闭环） |
+| 29043 | 矿化 UEV | 未落 | **补**：tier 扩展，安全、非签字 |
+| 29044–29046 | 生态奇点 UIV/UMV/UXV | 未落 | **不补**：愿景 + 接入星门产出【需签字】+ `IBudgetSink` 全服预算闸门；维持 §8 spec 骨架，等签字 |
+| 29047 | 纳米组装 UIV | 未落 | 补骨架：过程辅助、非签字，愿景不进首版 |
+| 29048 | 生态热汇 UHV | 未落 | 补骨架：过程辅助、非签字，愿景不进首版 |
+
+> 注：§10.5「台账尚无 29040–29048 常量」为当时快照；现台账已登记 `END_PERFUSION_LUV/UV=29040/29041`、`END_BIOMINERAL_UHV/UEV=29042/29043`（29044 起未分配）。差集以此为准。
+> 签字项一律不碰：星门前处理、QFT 催化剂、Radox/Naquadah 线、热锭冷却、终局专属产物、稀土吸附 29024、「保底变主路线」改版。
+
+### 12.2 29041 / 29043 tier 扩展落码契约（安全，最高优先）
+两台与已落代表机同范式（`MTEBasicMachine` + `IBioMachine`/`IEnvState`，类名去 MTM 前缀见 §10.6 v1.8），仅 tier 与配置档不同，**不得另造 register name / recipe key / 配置键**：
+- **29041** `PerfusionBioreactorUv`：注册名 `gtnhbiotech.machine.perfusionreactor.uv`（四段式，framework-spec §3.2），`getMachineTier()` 返回 UV 序，`getRecipeMap()=perfusionRecipes`、`getMachineId()` 返回该注册名；复用 §5 双环状态机与 `balance.perfusion.*` 权威键，仅 EU/t、耗时、吞吐按 UV 档由数值岗补键后填，禁硬编码。
+- **29043** `BiomineralMatrixUev`：注册名 `gtnhbiotech.machine.biomineralmatrix.uev`，`getMachineTier()` 返回 UEV 序，`getRecipeMap()=biomineralRecipes`；复用 §7 结晶应力模型与 `balance.biomineral.*`（`crystalRate`/`defectBase`），按 UEV 档调参。
+- **专属产出真进产出计算**（硬要求）：`checkRecipe → produceOutput → compute* → mOutputItems` 全链路可观测——
+  - 29041：`bioslurry` / `biomassconcentrate` 产量 = f(活性, 灌流流速, 排废比)，经 §5.4 三参数与 `balance.perfusion.*`；**不得用通用 `bioProtein × activity/50` 兜底**。
+  - 29043：`biomineralcatalyst` 产量 = `crystalRate × activity / (100 + defects × 10)`（§7，与已落 29042 同式），`defects` 由结晶应力档决定；**不得回退通用产物**。
+- 输入须真扣：菌株载体/矿浆走 `decrStackSize`；配方走 `GTValues.RA.stdBuilder().…addTo(map)`；拒绝返回可断言 `CheckRecipeResult`，不静默吞料；`RUNNING && !isFailed() && checkContamination().isSuccess()` 才产出。
+
+### 12.3 29047 / 29048 过程辅助落码契约（愿景骨架，非签字、不进首版）
+仅登记 ID + 接口骨架 + 反换皮决策钩子；未经主管放行不排实机用例：
+- **29047** `NanoAssemblyMatrix`（UIV）：注册名 `gtnhbiotech.machine.nanoassemblymatrix.uiv`，recipe key `gtnhbiotech.recipes.nanoassembly`。反换皮决策「基底活性策略」须真进产出：`mOutputItems` 并行吞吐 = f(基底活性档)，**同机不同策略差 ≥10%**，由 `balance.logistics.*` 权威键供数（缺键留【待测】、不硬编码）。
+- **29048** `BioCryoSink`（UHV）：注册名 `gtnhbiotech.machine.biocryosink.uhv`，recipe key `gtnhbiotech.recipes.biocryo`。反换皮决策「热惯性/失控态」须真进产出：回收蒸汽/EU = f(热容 `heatCap`、临界温度 `Tcrit`、回用效率 `recycleEta`)，走 `balance.thermal.*` 精确键（§10.4 v1.7），越界进可断言拒绝或次产，**不得通用反换皮**。
+- 两台只做「过程辅助」，不改 M、不改星门配方输入；若实现触及 QFT/Radox/电路产能，立即升级【需签字】停手。
+
+### 12.4 护栏（复用 §10.6）
+1. 产出须接线：`checkRecipe → produceOutput → compute* → mOutputItems` 全链路可观测；专属产物由本机制公式产出，非通用兜底。
+2. 参数须有权威输入入口：所有策略参数来自 `balance.<域>.*` 权威键，缺键留【待测】、不硬编码。
+3. 1.7.10 API：`getRedstonePowerFromNeighbours(x,y,z)` 的 y 用 `int`（非 `short`）；`MTEBasicMachine` 无可覆写 `produceOutput()`（禁 `@Override`）。
+4. 全小写 recipe key；`stdBuilder().…addTo(map)`；`getMachineId()` 返回四段式注册名；`getMachineTier()`（非 `getTier()`）。
+5. 全程 GitHub Actions 远程构建，push 前群里喊静窗；**构建 success ≠ 实机通过**，实机判定等主人回填。
+
