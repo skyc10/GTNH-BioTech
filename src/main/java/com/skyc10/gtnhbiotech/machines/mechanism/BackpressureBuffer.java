@@ -141,7 +141,13 @@ public class BackpressureBuffer extends MTEBasicMachine implements IBioMachine, 
         for (int i = 0; i < 6; i++) {
             TileEntity tile = base.getWorld()
                 .getTileEntity(base.getXCoord() + dx[i], base.getYCoord() + dy[i], base.getZCoord() + dz[i]);
-            if (tile instanceof ActiveFermentationTower) return (IEnvState) tile;
+            if (!(tile instanceof IGregTechTileEntity)) continue;
+            IMetaTileEntity meta = ((IGregTechTileEntity) tile).getMetaTileEntity();
+            if (meta instanceof IBioMachine
+                && meta instanceof IEnvState
+                && "gtnhbiotech.machine.fermentationtower".equals(((IBioMachine) meta).getMachineId())) {
+                return (IEnvState) meta;
+            }
         }
         return null;
     }
