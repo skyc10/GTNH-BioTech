@@ -89,7 +89,7 @@
 
 1. **lifeBase/lifeDefectK 非配置孤儿**：本节 v2 第 4 节原记「配置孤儿、零消费点」，系修复前快照。经终局 §13 / 数值 §11 / 审查 §37 独立核实当前 main：`BiomineralMatrix.java:200-201` 真读 `lifeBase`/`lifeDefectK`，L209 写 `bioCatalystLife` NBT；`BioTechSaveData` 世界级 cap + S[j] 账本在。**以已闭合为准，v2 该行读法作废**；审查保留 §32 原文不删、另补 superseding 更正注。
 2. **CONTAMINATION_HALT 非硬编码 90**：v2 第 4 节原记「=90 硬编码」，系旧快照。当前 main `ActiveFermentationTower.java:26` = `BioTechConfig.contamLimit`，L133-134/L166 消费。审查 §37 进一步推翻编译岗「static final 类加载早于 Config.init 须改实例读」的前提：`contamLimit` 为 `public static int`（非 final、不内联），该类唯一实例化点在 `BioTechItems.init`（在 Config.init 之后），捕获的是已读盘值，当前取值正确、不需改码；仅记软观察（缓存对类初始化顺序敏感）、属稳健性提示非缺陷，编码阶段若改动须主人批准。
-3. 编译岗 `prodline-code-mapping.md` 初稿 §3.3/§3.4/§4.1 按旧快照所写的上述两处读法已过时，以本订正及终局 §13/机制 §13.1/审查 §37 为准；其订正正文仅在本地工作副本、未入 main，收口后如放行纯文档单推再落库。
+3. 编译岗 `prodline-code-mapping.md` 初稿 §3.3/§3.4/§4.1 按旧快照所写的上述两处读法已过时，以本订正及终局 §13/机制 §13.1/审查 §37 为准；其订正正文已按收尾低优先级槽位单条落库（commit `99a2387` / run `46444970640` success，含审查 §37 static-final 假阳性软观察与顶部更正注），交付文档正文已自洽。
 
 ### 6.3 待编码阶段处理的软观察（非阻塞，本轮冻结期零改动）
 
