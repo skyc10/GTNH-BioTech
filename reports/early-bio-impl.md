@@ -290,3 +290,6 @@ IDLE → CHECKING → RUNNING → (YIELD | FAULT_CONTAMINATION | FAULT_ACTIVITY)
 | N5 | 菌株/配比取舍、`bioleachate` → mid EV 接口断言、禁区材料断言 | 【待测】 |
 
 > 按铁律：本节只文档，未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；签字边界未碰。
+
+
+> **CI 注记**：本轮 §11/§18 首次 push 的 run `46439494788` 因同窗并发 push 被 GitHub Actions 取消（非内容失败）；文档内容不变，以本次重跑 run 为验证结论。
