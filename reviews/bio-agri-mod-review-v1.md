@@ -1199,3 +1199,42 @@ GTNL = **GTNotLeisure & ScienceNotLeisure**（repo `GTNotLeisure/GT-Not-Leisure`
 
 §36 两条深度偏差（29072/29074）由「待补」更新为**已闭合（代码层 + 构建层）**。机制岗 §12 只读核对亦判两机「完全符合、支持闭合」，与审查结论一致。构建 success ≠ 实机可跑：迟滞 runaway 锁定、逐格新鲜度与跨机联动的绝对值/行为仍列 TC 实机验收排队，最终以主人按手册回填为准。数值仍【待测】，签字项全程未碰。
 
+
+---
+
+## 三十七、产线理论补充轮 v3 的理论层合规审查（6/6 文档全通过）
+
+> 来源：主管【产线理论补充阶段启动】（Source Event `152842cd`）分工第 9 项「对以上产线补充做理论层合规审查（硬规则 A/B、四护栏、签字边界）」。本轮机器（4c20g）到位前只做理论/文档，数值全【待测占位】，不写生产代码、不本机编译、未发 PR、未装依赖、签字边界不碰。审查对象均为 reports/ 下产线理论补充文档，按静态只读核对；构建 success ≠ 实机可跑、dev-only 断言通过 ≠ 实机通过，最终以主人按手册实机回填为准。
+
+### 37.1 六份产线补充文档逐份判定（均通过，无新增阻塞项）
+
+对 6 份产线补充文档按硬规则 A/B、四护栏③、签字边界、数值【待测占位】逐份只读核对，全部对照权威源码（BioTechItems/Fluids/RecipeMaps/Config/MTEIDs/SaveData.java 与各机器类），无编造键、无签字项越界。
+
+| 文档 | commit / run | 核对结论 |
+|---|---|---|
+| compat-questbook.md §12（v3.5） | `2abdb8a` / `46438912366` success | 通过。§12 所列 7 item 键、6 fluid 键、17 recipe key 与权威 registry 逐一一致；MTE ID 29000–29016 / 29020–29025 / 29040–29043 / 29070–29074 全落权威子段；全仓 registerOre/OreDictionary 命中 0；bioProtein 复用为本 Mod 自有物品（硬规则 A 过）。 |
+| early-bio.md §11 / early-bio-impl.md §18 | `650bc86`（前序 `ee3492d`） | 通过（理论层）。§18.1 五节点复用类与 29013–29016 tier 变体定位同 BioTechMTEIDs 一致；§13.1 所引 map/breed/env 权威键在 balance-impl.md §4/§5 确有定义、标【待测】。软观察见 37.3。 |
+| endgame-gate.md §11 / impl §13（v2.5/v1.15） | `ad59b8a`（run 被并发 cancel，纯 markdown 已在 main） | 通过（理论层）。§13.1「配置孤儿已闭合」经核当前 main 属实（见 37.2 更正①）；§13.2 诚实标注「下游逐次扣减回路【待确认】」，未把理论方案冒充已落地；29047/29048 愿景、29044–29046 与签字边界未碰。 |
+| mechanics.md §13 | `cdae701`（run 被并发 cancel，已被 success run `46438912366` 覆盖验证） | 通过（理论层）。§13.1「CONTAMINATION_HALT 已走权威键」属实（见 37.2 更正②）；四大机制×三段产线耦合全景、§13.4 单键七条口径齐；签字边界六项未碰。 |
+| headless-test-case-coverage.md §6（v1.1） | `fdee93f`（run `46440247419` 被并发 cancel，纯 markdown 已在 main） | 通过（理论层）。§6.7 PL-SIGN 六条负向守卫逐一覆盖 spec-gap §3 全六项；§0/§6 把 dev jar 事故教训落成「无头启动真实 main jar 取运行时注册表快照 + 静默 catch(LinkageError) 改可断言失败」，与审查四检盲区一致。 |
+| mid-metallurgy.md §10 / impl §13 | `1987aa4`→`39ec470` / `46441032051` success | 通过（理论层）。§13.3 所引权威键（activityGain/activityDecay/purgeEff/qualityContamK、Topt/Tsigma/Tcrit/recycleEta、catalystValueRatio/enzymeMaxTier）在 balance-impl.md 均有声明、值【待测】；IV 档缩放系数明确标「无权威键名、交数值岗补、不自行命名」（四护栏③）。29023/29025 复用既有类落 mid 子段，29024 仅设备本体；§10.4 六项签字边界切割表齐。
+
+> 至此 item 9 涉及的 6 份产线补充文档全部复核完毕，均无新增阻塞项。理论层通过只证明口径自洽、键名有据、签字边界未碰；不构成实机通过判定。
+
+### 37.2 两条 superseding 更正注（保留 §32 原文，不删，另补注）
+
+本轮只读核实发现：§32 曾记的两处「问题」在当前 main 已由后续修复闭合，原读法为修复前快照。按自更正纪律保留 §32 原文，此处另补 superseding 注，以当前 main 为准。
+
+1. **更正①：lifeBase/lifeDefectK 不再是配置孤儿。** §32 记「声明并写盘、全仓零消费点（配置孤儿）」。当前 main 实测：BioTechConfig.java L18–19 声明、L54–55 走 config.getInt("lifeBase"/"lifeDefectK","balance.biomineral",…)；BiomineralMatrix.java L196–198 算 defects=defectBase+crystalRate/5、L200–202 life=max(1,baseLife/(1+max(0,lifeK*defects)))、L209 tag.setInteger("bioCatalystLife",life) 真写 NBT。两键已真消费、进产出逻辑（终局 §13.1 / 数值岗更正一致）。数值岗上轮「2 键真消费 + 2 键孤儿」（db1b1f0a）系针对修复前快照。构建 success 不证明策略差≥10% 与绝对值合理，仍【待测】实机。
+2. **更正②：CONTAMINATION_HALT 不再是硬编码 90。** §32 记「CONTAMINATION_HALT=90 硬编码未走权威键」。当前 main 实测：ActiveFermentationTower.java L26 private static final int CONTAMINATION_HALT = BioTechConfig.contamLimit，L132–134 k_C·A 漂移接线在，L166 专属 fail("CONTAMINATION_HALT") 在。已走权威键 balance.env.contamLimit（机制 §13.1 一致）。阈值可调、默认 90，实机值【待测】。
+
+### 37.3 软观察（非 blocker，编码阶段处理）
+
+1. **bioleachate 接口键尚未授权。** gtnhbiotech.fluid.bioleachate 在 early §18.1 / test §6.2·6.6 / mid §10 被当作早期↔中期「锁定接口键」，但 BioTechFluids.java 现仅 6 流体、无该常量，compat §12.1 亦未列此键。若按「已锁定」填运行时断言（PL-XLINE-1 / PL-EARLY-A1）必然失败。编码阶段须先把它声明为权威流体键（补进 BioTechFluids + 编译岗落码），再补 compat §12.1 与 ASSERT-NAME-02/OD-01；落码前 compat 岗不预写此不存在的键（与本审查一致）。另 mid.md §10 第 69 行（旧订正段）仍写「接口已真正锁定、EV 段定稿」并引 2d99fab，与当前代码及 mid 本次报号「待权威声明」口径相左，编码阶段统一改为「待权威声明」即可。
+2. **static-final 取值顺序假阳性（编译岗技术点澄清）。** 编译岗 prodline-code-mapping §②提「CONTAMINATION_HALT 静态 final 类加载早于 Config.init，须改实例读」。审查复核判定前提不成立、不需改代码：contamLimit 声明为 public static int（非 final），故 static final CONTAMINATION_HALT = contamLimit 不是编译期常量、不内联，值为类初始化时读取；CommonProxy.preInit() 顺序为 BioTechConfig.init(event) → BioTechFluids.init() → BioTechItems.init()，而 ActiveFermentationTower 唯一实例化点在 BioTechItems.init() 的 new ActiveFermentationTower(...)，类初始化发生在 Config.init 之后，捕获的是已读盘配置值。仅记稳健性软观察：若日后有人在 Config.init 前主动引用该类会拿到默认 90；属提示、非缺陷，如改动须主人批准，本轮冻结期零改动。
+3. **prodline-code-mapping 两处过时读法（编译岗请登记）。** reports/tech/prodline-code-mapping.md（00915e5）初稿 §3.3/§3.4/§4.1 按 spec-gap 旧快照把 lifeBase/lifeDefectK 记为配置孤儿、CONTAMINATION_HALT 记为硬编码 90——此二处读法已过时，以终局 §13 / 机制 §13.1 / 本审查 §37.2 核实为准。编译岗正文订正仅在本地未入 main，调研员裁定排收口后低优先级补推，由本节注记覆盖、不丢。
+4. **standbyEu 审计提示（数值岗 item 6 报号）。** balance.logistics.standbyEu 已落键但未见消费点，记审计提示待核，非 blocker。
+
+### 37.4 结论
+
+产线理论补充轮 v3 的 6 份文档理论层合规审查全部通过（硬规则 A/B、四护栏、签字边界、数值【待测占位】四维无新增阻塞项）。§32 两处读法以 37.2 的 superseding 注更新、原文保留。三条软观察（bioleachate 授权、static-final 假阳性、prodline-code-mapping 过时读法）与一项审计提示（standbyEu）均非 blocker，供编码阶段处理。本轮零代码改动、未本机编译、未发 PR、未装依赖、签字项全程未碰。理论层通过 ≠ 实机可跑：全部数值、行为与策略差仍列 TC 实机验收，最终以主人按手册回填为准。
