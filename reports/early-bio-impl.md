@@ -254,3 +254,39 @@ IDLE → CHECKING → RUNNING → (YIELD | FAULT_CONTAMINATION | FAULT_ACTIVITY)
 > **落地状态更新（自循环补记，Source Event `6d607124` / 编译岗播报 `bc037794`）**：§17.2 四机已由编译岗按本契约落码并构建 success——commit `fe3c3e6` / CI run `46224928003`（29013 MV=tier2 且 `getTickPeriod()`=100 按契约覆盖、29014 ULV=tier0、29015 LV=tier1、29016 EV=tier4；复用既有类专属产出/扣料/状态机，无新增物品/流体/key，lang 与注册名 tier 后缀一致）。审查岗代码层三核通过（tier⇔标准 V(v) 无偏移、MV 分频与维度+坐标相位散列对齐、签字项未碰），兼容 v3.3（commit `b92e15a`）已把 29013–29016 由「扩展稿」更新为已落码。上文「落码与否仍属 Phase1 范围决定、不擅自要求本轮落地」为契约起草时措辞，现该四机已落地，以本注记为准；契约内容（ID/注册/命名/配置键/状态机/分频）不变。构建 success ≠ 实机通过，实测仍待主人按手册回填。
 
 > 按铁律：本文件为编码可用粒度实现方案，未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到 skyc10/GTNH-BioTech。
+
+
+---
+
+## 18. 产线理论补充轮 v3 — 端到端节点落地对照（仅文档，不写代码）
+
+> 按主管「产线理论补充阶段」指令，把 §1–§17 的设计转成端到端落地对照；只标复用类/权威配置键/注册约束，不写生产代码、不 push 生产代码。数值【待测占位】；签字边界（29024、29044–29046、QFT/Radox/Naquadah、保底变主路线、终局专属产物）不碰。理论层产线→代码映射另见编译岗 `reports/tech/prodline-code-mapping.md`，本岗不越界。
+
+### 18.1 节点 → 现有类 / 接口 / 权威配置键对照
+
+| 节点 | 复用类与接口 | 新增接入点（均已落码） | 对接权威配置键（§13.1，不新增键） | 备注 |
+|---|---|---|---|---|
+| N1 种子裂解 | `SeedCracker` + `ISeedProcessor` | 无 | `balance.map.rhoGain/rhoGrowth/rhoResistance`、`baseOutputQ0`、`baseTimeT0`、`carrierYield` | `checkRecipe` 已接线、读三维、消耗种子；ρ≤0.30、`carrierYield` 净价值<投入 |
+| N2a 堆肥发酵 | `CompostFermenter` + `IEnvState` | 29013 tier 变体 | `balance.env.contamLimit/activityFloor/contamGain/purgeActivityDrop/purgeContamDrop`、`baseOutputQ0/baseTimeT0` | 29013 `getTickPeriod()=100`，维度+坐标相位散列 |
+| N2b 浸种台 | `SeedSoaker` + `IBreedingModifier` | 无 | `balance.breed.soakBeta` | 1→24 段 ≤70%；只改概率分布、不写 NBT |
+| N3 育种加速舱 | `BreedingAccelerator` + `IBreedingModifier` | 无 | `balance.breed.gamma`、`balance.breed.softCap`(=28)、`BREED_WINDOW_LO/HI`(24/28)、`S_CAP_RATIO`(0.70/0.50) | 加性不替换/消耗/边际递增/只救瓶颈四约束；严格劣于 Synthesizer |
+| N4 酶解炼制釜 | `EnzymeRefinery` + `IEnvState` | 29014/29015 tier 变体 | `balance.env.*`、`catalystValueRatio`(ρ<1)、`enzymeMaxTier` | 下探 ULV/LV；禁免费向上 bootstrap；多副流体口容量核 |
+| N5 生物浸出槽 | `BioleachVat` + `IEnvState` | 29016 tier 变体 | `balance.env.*` | 上探 EV；`bioleachate` → mid EV 输入接口锁定；禁星门材料/禁区元素 |
+
+- 不新增物品/流体/配方 key；注册名四段式 `gtnhbiotech.machine.<name>.<tier>`、`getMachineId()` 两段式（framework §3.2），不复制 `...tier.<n>` 五段式缺陷（审查 1ab48ee3）。
+- tick 错峰：`(aTick + phase(machine)) % period == 0`，phase 由维度+坐标确定性散列，不得首载时间戳（§15.1）。
+- NBT：`hasKey` + 类型检查 + data-version，保留旧键（§15.2）；IEnvState 三机共用 §16 状态机（`CONTAMINATION_HALT` 可读失败态 + purge 双刃 + decay 仅 RUNNING）。
+- 全机 EU/t 属配方常量（带 `[0.5,2]·V(v)`）而非 Config 键，【待测】由测试实机回填。
+
+### 18.2 产线级测试钩子（供测试岗铺开，数值留空）
+
+| 节点 | 钩子 / 用例方向 | 数据回填 |
+|---|---|---|
+| N1 | TC-SEED-01/02（三维单调、种子不返还）、§9 种子供给链三闸门 | 【待测】 |
+| N2a | 活性/污染权衡、purge 时机差 ≥10%；29013 分频后重核供给链 | 【待测】 |
+| N2b | 浸种维度选择、后续命中率差 ≥10% | 【待测】 |
+| N3 | 保底四约束、TC-BREED-BACKEND、TC-UPSTREAM-DRIFT、TC-DEPTH-01 | 【待测】 |
+| N4 | 酶阶选择、活性管理、副流体口容量、禁 bootstrap | 【待测】 |
+| N5 | 菌株/配比取舍、`bioleachate` → mid EV 接口断言、禁区材料断言 | 【待测】 |
+
+> 按铁律：本节只文档，未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；签字边界未碰。

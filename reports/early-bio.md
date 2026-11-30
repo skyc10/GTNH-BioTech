@@ -253,3 +253,76 @@
 - 权威上游 URL（经上述报告核实）：CropsNH `https://github.com/GTNewHorizons/CropsNH`、GT5U `https://github.com/GTNewHorizons/GT5-Unofficial`、官方模板 `https://github.com/GTNewHorizons/ExampleMod1.7.10`。
 
 > 按团队铁律：本文未本机编译、未改分支、未发 PR、未装依赖；仅提交 markdown 到 skyc10/GTNH-BioTech。
+
+
+---
+
+## 11. 产线理论补充轮 v3 — ULV–HV 两条闭环端到端全景
+
+> 本轮为「机器到位前的产线理论补充」：只做文档，不写生产代码；数值一律【待测占位】，不编造实测；签字边界（29024 稀土吸附后段、29044–29046 接星门、QFT/Radox/Naquadah、保底变主路线、终局专属产物）一律不碰。节点 ID 以现有 `BioTechMTEIDs` 落码常量为准，tier 按 §2 区间顺序展开，待编译岗据常量注释核实。来源：本文 §1–§5、`early-bio-impl.md` §17、framework-spec §3.1/§3.2/§4、spec-budget-and-tick §1/§4/§5、compat-questbook §274/§279/§300、审查 §6/§9/§11/§14/§21。
+
+### 11.1 统一节点链（端到端，含 29013–29016 定位）
+
+```
+[作物残渣 / 失败或高属性种子]
+   │  CropsNHUtils.getSeedData → ISeedStats（@API v1.0，读三维）
+   ▼
+N1 种子裂解机  LV/MV/HV = 29000/29001/29002
+   ├─ bioOil / bioProteinMeal / bioFiberPulp ──────┐
+   ├─ bioStrainCarrier（菌株载体，净产出<投入）────┼─→ N2b / N3 / N5
+   └─ 残渣 ─────────────────────────────────────┼─→ N2a
+                                                 ▼
+N2a 堆肥发酵仓  ULV/LV/**MV新增29013** = 29003/29004/29013
+   ├─ compost（新有机肥）
+   ├─ nutrientSolution（营养液）────────────────→ N2b
+   └─ biogas（沼气，供能/并网）
+                                                 ▼
+N2b 浸种台  ULV/LV = 29005/29006
+   └─ 带浸种标记的同批种子（IBreedingModifier 概率偏置，不写三维 NBT）→ N3
+                                                 ▼
+N3 育种加速舱  LV/MV/HV = 29007/29008/29009
+   └─ 达标 CropsNH 种子（合法 NBT [1,31]，单项+1/软上限28）→ 回 N1 / N2a / N2b
+                                                 ▼
+N4 酶解炼制釜  **ULV新增29014 / LV新增29015** / MV/HV = 29010/29011
+   └─ bioethanol / lacticacid / ligninphenol / sugarsolution（平台化学品）
+                                                 ▼
+N5 生物浸出槽  HV/**EV新增29016** = 29012/29016
+   └─ bioleachate（中间物）→ 中期冶金 EV 阵列（输入接口锁定，禁星门材料）
+```
+
+- **产线 A（减肝闭环）**：N1 → N2a → N2b → N3 → 回 N1。把失败/高属性种子与残渣转成营养液 + 菌株载体，喂回浸种与育种，降低 `W`（等待）与 `R`（重复选育）【结构性结论，G/GI 待测】。
+- **产线 B（种子即原料）**：N1 → N4（并联 N2a 处理残渣），N1 → N5 为跨段支线。把高属性种子转成生物基平台化学品与浸出浓缩物；N5 产物仅作中间物交中期冶金，同 tier 严格更劣【待测】。
+
+### 11.2 节点逐项对照表（ID / tier / 输入输出 / CropsNH 接口）
+
+| 节点 | MTE ID | tier | 输入 | 输出 | CropsNH 受控扩展接口 | tick / 状态 |
+|---|---|---|---|---|---|---|
+| N1 种子裂解 | 29000/01/02 | LV/MV/HV | 达标或失败高属性种子（消耗、不返还） | `gtnhbiotech.item.bioOil` / `bioProteinMeal` / `bioFiberPulp` / `bioStrainCarrier` | `CropsNHUtils.getSeedData` / `ISeedStats`（@API v1.0）读三维；`ISeedProcessor.readSeed/computeOutput` | 20 周期；自有 NBT |
+| N2a 堆肥发酵 | 29003/04 + **29013(MV)** | ULV/LV/**MV** | 残渣/杂草/失败种子 + 水 + 少量营养 | `gtnhbiotech.item.compost`、`gtnhbiotech.fluid.nutrientsolution`、`gtnhbiotech.fluid.biogas` | 无直接 API（仅处理 crop 残渣下游）；`IEnvState` 活性/污染 | 基类 20；**29013 = 100**（0.2 Hz 重活，相位散列） |
+| N2b 浸种台 | 29005/06 | ULV/LV | 已分析种子 + `nutrientSolution` | 带浸种标记的同批种子 | `IBreedingModifier` → `CropBreederBackend` variation 概率偏置；不直写三维 NBT、不依赖 protected `addToItemMap` | 20；自有 NBT |
+| N3 育种加速舱 | 29007/08/09 | LV/MV/HV | ≥2 已分析种子 + 浸种标记（可选）+ 菌株载体 | 子代种子（合法 NBT [1,31]，单项 +1 / 软上限 28） | `IBreedingModifier` + `CropBreederBackend` public 受控扩展（`containsInput` public）；改命中率/代数，属性值仍由 backend 算 | 20；自有 NBT |
+| N4 酶解炼制釜 | **29014(ULV)/29015(LV)** + 29010/11 | **ULV/LV**/MV/HV | `bioFiberPulp` / 残渣 + 酶 + 水/溶剂 | `gtnhbiotech.fluid.bioethanol` / `lacticacid` / `ligninphenol` / `sugarsolution` | 无直接 CropsNH API（裂解/发酵下游）；`IEnvState` 酶活性衰减 | 20；自有 NBT |
+| N5 生物浸出槽 | 29012 + **29016(EV)** | HV/**EV** | 低品位矿/尾矿 + 菌株载体 + 浸出液 | `gtnhbiotech.fluid.bioleachate`（中间物 → 中期冶金 EV） | 无 CropsNH API；`IEnvState` 活性/污染；与 mid EV 阵列输入接口锁定 | 20；自有 NBT |
+
+- 所有节点产出/能耗/倍率均【待测占位】；「严格更劣」「净产出<投入」「k=1 净零闭环」是结构性约束，不是实测数值。
+- 本轮不新增物品/流体/配方 key/配置键；输入输出沿用既有 `gtnhbiotech.item.*` / `gtnhbiotech.fluid.*` 与 §13.1 权威配置键。
+
+### 11.3 29013–29016 产线定位（补齐 tier 变体）
+
+| 新增 ID | 机种 / tier | 在产线中的空缺角色 | 上游依赖 / 下游去向 | 签字边界 |
+|---|---|---|---|---|
+| 29013 | CompostFermenter MV（tier2，`getTickPeriod()=100`） | 补 N2a 在 ULV/LV 之后的 MV 档，使产线 A 的营养液/沼气供给连续覆盖 ULV→HV；100 周期为 §15.1 相位散列载体 | 上游 N1 残渣；下游 N2b 营养液、N4 残渣入口 | 无签字项；仅按 tier 缩放既有权威键 |
+| 29014 | EnzymeRefinery ULV（tier0） | 把 N4 从原 MV 起点下探到 ULV，让无 MV 起步档也能处理裂解纤维浆、产平台化学品 | 上游 N1 `bioFiberPulp` / N2a 残渣 | 无签字项；不产与石化重叠前体（除非严格更劣） |
+| 29015 | EnzymeRefinery LV（tier1） | 同上 LV 档，衔接 ULV→MV | 同 29014 | 同上 |
+| 29016 | BioleachVat EV（tier4） | 把 N5 从 HV 上探到 EV，作为早期生物 → 中期冶金 EV 阵列的桥接档 | 上游尾矿/菌株载体；下游 `bioleachate` → mid EV 输入 | 禁 Naquadah/Naquadria/Neutronium/Radox 及下游、禁星门材料、不减 10%·M |
+
+- 四机均已落码（本岗 impl §17.2 / 编译 commit `fe3c3e6` / run `46224928003`，审查 §35 三核通过）；本节仅补**产线定位**，不重复契约、不改代码。
+- 供给链闸门（§3.1）对 N1 全程生效；29013 的 0.2 Hz 分频后须再核一次同 tier 种子供给速率，不满足则产线 A 不算闭环。
+
+### 11.4 CropsNH 受控扩展接口边界（端到端一致性）
+
+- 可依赖：`CropsNHUtils.getSeedData` / `ISeedStats`（@API v1.0）读三维；`CropBreederBackend` / `MTECropBreeder` public 类、public 字段与 `containsInput`（受控扩展点）。
+- 不可依赖：protected `addToItemMap`、外部直写种子三维 NBT、平行属性系统；签名漂移按 TC-UPSTREAM-DRIFT 上报主管，不自行适配。
+- 接口只出现在 N1（读三维）/ N2b（variation 概率偏置）/ N3（命中率与代数）；N2a / N4 / N5 不直接调用 CropsNH API，仅消费其下游物料。
+
+> 按铁律：本节只做理论补充，未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；签字边界未碰。
