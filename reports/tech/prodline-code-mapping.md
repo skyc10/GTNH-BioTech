@@ -6,6 +6,7 @@
 > 性质：**纯理论 / 文档**。不写生产代码、不 push 生产代码、不发 PR、不装依赖、不本机编译。
 > 数值一律【待测占位】，不编造实测；spec-gap §3 签字边界一律不碰。
 > 定位：本文是「机器到位→进入写代码阶段」前的**代码落位地图**，供各岗 v3 产线文档与后续编码对齐，**不是实施清单**。
+> 更正（2026-11-30 14:40）：初稿 §3.3/§3.4/§4.1 按 spec-gap §4/§32 快照把 `lifeBase/lifeDefectK` 记为配置孤儿、`CONTAMINATION_HALT` 记为硬编码 90；经终局岗 §13、机制岗 §13.1、审查 §37 只读核实**当前 main 两项均已接线闭合**，本稿已同步订正，以订正后正文为准。
 
 ---
 
@@ -74,8 +75,8 @@
 
 **§7「催化寿命半边」理论接线方案（终局岗分工第 4 项，编译岗预研，不实施）**
 
-- 现状：`BioTechConfig` 声明 `balance.biomineral.lifeBase` / `lifeDefectK`，`BiomineralMatrix` 产出只用 `crystalRate` / `defectBase`，两键**零消费点（配置孤儿）**；台账 §4 已记此偏差。
-- 理论接法（**复用现有类，不新增类**）：
+- 现状（**终局岗 §13 / 审查 §37 核实，取代 spec-gap §4 修复前快照**）：当前 main 的 `BiomineralMatrix.java` L199–209 已真消费 `lifeBase`/`lifeDefectK` 进 `L=lifeBase/(1+lifeDefectK·d)`、写 `bioCatalystLife` NBT；`BioTechSaveData` 世界级 cap + `S[j]` 分账亦在。**「配置孤儿」为过时读法，本项已闭合**，理论接法仅作结构说明、非待补缺口。
+- 理论接法（**复用现有类，不新增类**；当前代码已具备前 3 条，第 4 条仍需实机验证）：
   1. 产出 `biomineralCatalyst` 时写 NBT 寿命 `L = lifeBase / (1 + lifeDefectK · d)`，`d` 由 `crystalRate` / `defectBase` 推出的结晶缺陷度决定；快沉淀→`d` 高→寿命短吞吐高，慢生长→`d` 低→寿命长吞吐低，同机策略差 ≥10% 须可观测（禁注释/计数器）。
   2. 寿命随使用 `c>0` 递减，经 `consumeCatalyst(BIOMINERAL_CATALYST, …)` 入 `catalystLedger`；账本保持 `Σminted ≤ Σconsumed + S[j]`（复用 `BioTechSaveData` 现有方法），禁净正铸造。
   3. 只取已声明权威键 `balance.biomineral.lifeBase` / `lifeDefectK`，**禁另造键名**；只改本 Mod 自有物品属性，不碰星门/QFT/Radox/终局专属产物。
@@ -92,7 +93,7 @@
 | `AlgaePhotoReactor` | 29073 | 光周期影响产量（`bioLightPhase`） | **复用** |
 | `BackpressureBuffer` | 29074 | 幸福工厂防堵：`bioFreshness[]` 逐格 NBT + 上游 29070 A/C 真读 + 到期转 `spoiledSludge` | **复用**；上游 ID 走 `upstreamSourceId` |
 
-- `CONTAMINATION_HALT=90` 硬编码（多机 `private static final`）理论接线：改为运行期读 `BioTechConfig.contamLimit`（权威键 `balance.env.contamLimit`，已声明未消费），在 `checkRecipe` 门控处取值；注意 `static final` 在类加载期初始化，可能早于 `BioTechConfig.init`，故应改成**实例访问器/方法内读取**而非静态常量。此项属代码改动，冻结期只登记、待批准。
+- `CONTAMINATION_HALT`（**机制岗 §13.1 / 审查 §37 核实，取代 spec-gap §32 修复前快照**）：当前 main 的 `ActiveFermentationTower.java` L26 已是 `BioTechConfig.contamLimit`，不再硬编码 90；`k_C·A` 与 A 漂移亦已接线。权威键口径为单键 `balance.env.contamLimit`、C≥阈值触发、`purge` 恢复，跨产线传播走既有状态链。**「硬编码 90」为过时读法，本项代码层已闭合**，实机阈值仍待主人回填；冻结期不改动。（审查 §37 软观察：`contamLimit` 非 final，`CONTAMINATION_HALT` 非编译期常量，且 `ActiveFermentationTower` 唯一实例化点在 `BioTechItems.init`，晚于 `BioTechConfig.init`，故当前顺序取值正确；仅对类初始化顺序敏感，日后若在 Config.init 前引用该类会拿到默认 90——属稳健性提示、非缺陷。）
 
 ## 4. 配置键与注册框架预留
 
@@ -100,8 +101,8 @@
 
 | 层级 | 代表键 | 状态 |
 |---|---|---|
-| 已落 `BioTechConfig` 且有消费点 | `balance.perfusion.flowRate/wasteRatio`、`balance.biomineral.crystalRate/defectBase`、`balance.env.contamLimit`、`balance.thermal.*`、`balance.logistics.*`、`balance.gate.supplyCapBase/TierTau` | 可编译、值待测 |
-| 已落 `BioTechConfig` 但零消费点 | `balance.biomineral.lifeBase/lifeDefectK`（见 §3.3） | 配置孤儿，待接线或标 reserved |
+| 已落 `BioTechConfig` 且有消费点 | `balance.perfusion.flowRate/wasteRatio`、`balance.biomineral.crystalRate/defectBase/lifeBase/lifeDefectK`、`balance.env.contamLimit`、`balance.thermal.*`、`balance.logistics.*`、`balance.gate.supplyCapBase/TierTau` | 可编译、值待测；寿命两键已由终局岗 §13 核实真消费，原「配置孤儿」读法过时 |
+| 已落 `BioTechConfig` 但零消费点 | 暂无（原 `lifeBase/lifeDefectK` 一项已闭合） | — |
 | 权威键已声明但 `BioTechConfig` 未落 | `balance.breed.softCap/gamma/soakBeta`、`balance.map.rhoMax/rhoGain/rhoGrowth/rhoResistance/enzymeMaxTier`、`balance.tick.heavy/light`、`balance.gate.fraction`、`balance.perfusion.nutrientIn`、`balance.env.activityGain/activityDecay/purgeEff/purgeActivityDrop/purgeContamDrop/qualityContamK/strategyDiffMin`、`balance.thermal.Topt/Tsigma` | 机器到位后按 `balance-impl §2.2` 权威名一次落齐，**禁另造键名** |
 
 > 纪律：数值岗对键名有权威；编译岗只按权威名落 `getInt/getFloat`，不自行命名、不填实测值。
@@ -123,7 +124,7 @@
 | 态 | 对象 | 说明 |
 |---|---|---|
 | **复用** | 16 个既有机器类覆盖全部**非签字**机器；所有 tier 变体（29013–29016、29025、29041、29043 等）均为同一类不同 `(id, tier)` 实例 | **不需要新类文件**；tier 只按标准 `V(v)` 与权威键缩放，不改配方 key、不注入原版 map |
-| **扩展** | `BiomineralMatrix` 寿命半边（§3.3）；各机 `CONTAMINATION_HALT` → `contamLimit`（§3.4）；7 个未出栈 tier（F1）；dev-only 断言与资源层（F2/§4.2） | 改入口/接线/注册，不改玩法；需主人解冻批准 |
+| **扩展** | 寿命半边（§3.3）与 `CONTAMINATION_HALT`→`contamLimit`（§3.4）**代码层已闭合，仅待实机回填**；真正待办的扩展 = 7 个未出栈 tier（F1）、dev-only 断言与资源层（F2/§4.2） | 均需主人解冻批准；不改玩法 |
 | **新增** | `NanoAssemblyMatrix` 29047、`BioCryoSink` 29048（愿景骨架，不进首版）；`CropBreederHook` 受控扩展注入点（若走 v3 产线需要） | 机器到位后按 v3 定稿申请 ID 再建类 |
 | **冻结** | 29024 稀土吸附柱后段、29044–29046 生态奇点接星门、QFT/Radox/Naquadah/热锭、终局专属产物、「保底变主路线」 | 签字边界，**不编码、不注册、不建类别**，维持 spec 骨架 |
 
