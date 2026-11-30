@@ -70,3 +70,111 @@
 - 本文件是方案，**未实测**：上述"可覆盖"是可行性判断，不是已验证。
 - 不改手册 v2.24、不改代码、不 push 生产改动；主人实机测试仍冻结。
 - 所有 TC 判据不放宽、不自动判通过；自动化只提供"可断言信号"，最终实机判定仍以主人按手册回填为准。
+
+---
+
+## 6. 产线级无头测试用例设计（产线理论补充阶段 · v1.1 新增）
+
+> 来源：主管【产线理论补充阶段】分工 10——为机器（4c20g）到位后的自动化流水线准备**产线级**用例。本节继承 §0–§5 的单机分类判据，把测试维度从「单台 TC」上升到「端到端产线」。
+> 硬纪律：**只做用例设计，不写生产代码、不 push 生产代码、不发 PR、不装依赖**；所有数值【待测占位】，不编造实测；spec-gap §3 签字边界一律设「负向守卫断言」确保零触碰。
+
+### 6.0 产线级 vs 单机级：新增的三个测试维度
+
+| 维度 | 单机级 §1 验什么 | 产线级 §6 新增验什么 |
+|---|---|---|
+| 拓扑完整性 | 单台注册/id/配方 key | 产线每段 MTE ID / tier / 注册名存在且唯一，**链上无缺环** |
+| 端到端物料流 | 单台产出符合 spec | **上游产出 item/fluid 键 == 下游输入要求**，断链/错命名空间/无中生有可断言 |
+| 全链守恒与签字守卫 | 单机硬规则 A/B | **整条产线**催化净消耗、四护栏、spec-gap §3「签字项从未出现」不变量 |
+
+> **dev jar 事故在产线级被放大**：任一环未注册 → 整链断链却可能静默。故本章所有拓扑/物料断言**必须无头启动真实 main jar 后取运行时注册表/配方表快照**（非静态 class 扫描），且静默 `catch(LinkageError)` 必须改为可断言失败——否则空注册被吞，整链"看似正常"。见 §0 启示。
+
+### 6.1 产线级通用断言模板（每条产线必跑的横切组）
+
+| 断言组 | 断言内容 | 机器可读信号 | 判据 | 签字边界关联 |
+|---|---|---|---|---|
+| PL-X-TOPO | 产线 MTE ID 序列全在预留段、无重复/无覆盖原版、注册名四段式 `gtnhbiotech.machine.<name>.<tier>` | 运行时 MTE 注册表快照 + dev 重复 ID 抛错 | A | — |
+| PL-X-FLOW | 链上相邻两机 output key == input key（fluid 带 `gtnhbiotech.fluid.` 段、禁 `item.` 前缀） | 配方表 + 辅助 mod 读 `mOutputItems`/`getFillableStack` | A | 接口键锁定见 §6.6 |
+| PL-X-CONSERVE | 全链输入 `decrStackSize` 真扣、产出与 spec 一致、无中生有 | checkRecipe 前后输入栈快照 | A | 硬规则 A |
+| PL-X-CATALYST | 催化机 `Σminted ≤ Σconsumed + S[j]`、k>1 净消耗 c>0 | `catalystLedger` / 供给层快照 | A | 硬规则 B、§21 终裁 |
+| PL-X-PERSIST | 链上机器 NBT / WorldSavedData 于存读档后不回退 | 脚本存读档 + 断言 NBT | A | — |
+| PL-X-GI | 产线 GI 四比值埋点采样 + 公式计算 | 辅助 mod 埋点计数 + 脚本算 GI | C | 基线人工定标见 §2/§3 |
+| PL-X-SIGN | 签字项在配方表/注册表中**不存在**（负向断言） | 配方 key 集合 + MTE 注册集合 | A | spec-gap §3 全六条，见 §6.7 |
+
+### 6.2 早期生物产线（ULV–HV）：两条闭环端到端用例
+
+共享 SeedCracker 枢纽。MTE：29000–29002 裂解 / 29003·29004·29013 堆肥 / 29005·29006 浸种 / 29007–29009 育种 / 29010·29011·29014·29015 酶解 / 29012·29016 浸出（tier 映射见手册 §22）。
+
+| 用例 | 端到端链 | 自动化断言 | 待测占位 / 人工保留 |
+|---|---|---|---|
+| PL-EARLY-A1 减肝闭环 | SeedCracker→CompostFermenter/SeedSoaker→BreedingAccelerator→EnzymeRefinery→BioleachVat | 链上产出=下游输入；CropsNH 种子 NBT 合法、增益 ρ≤0.30 / 综合≤1.30× 不连乘（复用 TC-P1-02）；浸出产 `gtnhbiotech.fluid.bioleachate` 键正确 | EU/t、代数、耗时【待测】；育种手感/原版最快基线人工（§2） |
+| PL-EARLY-B1 种子即原料 | 失败高属性种子→SeedCracker→菌株载体→回流育种加速舱/浸种台作催化剂 | 载体真进下游催化剂槽、非免费自增殖、回流后账本净消耗 | ρ/耗时【待测】 |
+| PL-EARLY-TIER tier 变体定位 | 29013 MV tier2 tick100(0.2Hz)、29014 ULV t0、29015 LV t1、29016 EV t4 | tier⇔标准 V(v) 映射、tick 周期、lang 后缀一致、专属产出真进计算（复用手册 §22 tier 用例） | — |
+| PL-EARLY-CROPS CropsNH 受控扩展 | 浸种/育种机器经受控接口改种子 NBT | 只经受控接口、不直接改原版遗传属性系统；越界写入可断言失败 | 接口边界须与早期岗 §5 对齐 |
+
+### 6.3 中期冶金产线（EV–IV）：三主题端到端用例
+
+| 用例 | 端到端链 | 自动化断言 | 待测占位 / 签字守卫 |
+|---|---|---|---|
+| PL-MID-1 噬金属阵列 | bioleachate（来自 PL-EARLY-A1）→MetallophageArray 29020/29021→`biopgmconcentrate.{pdpt,rhru,iros}` + `biore.concentrate` | 跨产线接口键一致（§6.6-1）；三股分离产物各自独立 key；废酸中和再生真消耗；产物不直出金属 | 严格更劣差值【待测】 |
+| PL-MID-2 生物钯铂替代 | `biocatalyst.pgmanalog` 只在自建闭环催化槽使用 | **断言未注册进原版 PGM 消耗配方**（负向守卫）；性能严格劣于原版【待测】 | 不注入原版 PGM 池 |
+| PL-MID-3 微藻固碳 | 29022/29025 消费 CO₂/氨气/废酸→biomass/培养基/菌株载体，余热→蒸汽回供 | 断气硬门控（`gas==null||amount<10 → DID_NOT_FIND_RECIPE`）；能量回收 EU<投入；产物限生物基（无金属/稀有/星门） | EU/t【待测】 |
+| PL-MID-4 催化剂再生 | 29023 双输入真扣→pgmanalog | 价值严格更低、寿命天花板递减、NBT 随用扣 1（复用 TC-P1-03） | 参数【待测】 |
+| PL-MID-SIGN 29024 稀土吸附柱 | 仅设备本体注册 | **后段接入原版 Platline/Monazite 产金属配方不存在**（负向断言，spec-gap §3 第 3 条） | 签字项不碰 |
+
+### 6.4 终局产线（LuV–UXV）：灌流→矿化端到端用例
+
+| 用例 | 端到端链 | 自动化断言 | 待测占位 / 签字守卫 |
+|---|---|---|---|
+| PL-END-1 灌流链 | PerfusionBioreactor 29040(LuV)/29041(UV)，`computeYield()`→`bioslurry`/`biomassconcentrate`/`bioProtein` | 三变量（flowRate/wasteRatio/activity）各自对产量有可观测影响，反换皮禁通用 `bioProtein×activity/50` 兜底；并行替代不改原版 BVat 配方池；断料门控 | 数值【待测】 |
+| PL-END-2 矿化链 | BiomineralMatrix 29042(UHV)/29043(UEV)，`biomineralcatalyst=crystalRate×activity/(100+defects×10)`，寿命 `L=lifeBase/(1+lifeDefectK·d)` | crystalRate/defects 真进产出；寿命 NBT 真进产出且随用递减；`grantSupply(真实count)` 记 S[j]、`Σminted≤Σconsumed+S[j]`（§21 终裁）；**配置孤儿守卫**：`lifeBase/lifeDefectK` 当前零消费点→断言其值不进任何产出（防主人回填误判"调参无效"），接线后转正向断言 | 数值【待测】 |
+| PL-END-SIGN 生态奇点/星门 | 29044–29046 愿景骨架 | **29044–29046 未进首版；QFT/Radox/Naquadah/Naquadria/Neutronium/热锭/终局专属产物/World Seed 配方不存在**（负向守卫，spec-gap §3 第 1/2/4/6 条） | 签字项不碰 |
+
+### 6.5 四机制耦合生态网用例（29070–29074）
+
+闭环：29072/29073 废气→微藻 biomass→其他机器；29074 经上游读 29070 A/C。
+
+| 用例 | 端到端链 | 自动化断言 |
+|---|---|---|
+| PL-MECH-1 活性-物流耦合 | 29070 A/C 状态机→29074 经 `upstreamSourceId` 真读上游 A/C→freshness 衰减→到期转 spoiledSludge | 跨机读取、`bioFreshness[]` 逐格 NBT、purge 清逐格；**CONTAMINATION_HALT 硬编码守卫**：断言阈值来自 `balance.env.contamLimit` 而非硬编码 90；`upstreamSourceId` 等值断言软观察须显式测（配错机号静默失效） |
+| PL-MECH-2 废气流闭环 | 29072 废气(CO₂/氨气)+蒸汽→29073 微藻→biomass→回流 29070/29071 | 断气拒绝、`bioLightPhase=(+1)%4`、≥2 产量翻倍、蒸汽回收 EU<投入 |
+| PL-MECH-3 酶再生闭环 | 29071 spent→active 酶同阶/降阶、禁向上 bootstrap | `catalystLedger` net 递减（复用 TC-DEPTH-ENZ） |
+| PL-MECH-4 热失控闭环 | 29072 `RUNAWAY_LOCK` + `resetTemp` 冷却解锁 | 超温产 charResidue（复用 TC-DEPTH-THERM） |
+| PL-MECH-SIGN | 五机产物 | 均为新生物基、不产/不复制星门材料；「帮减星门前置」配方不存在 |
+
+### 6.6 跨产线接口与闭环衔接用例（PL-XLINE）
+
+聚焦产线间真实接口——这是单机 TC 覆盖不到的断链高发区：
+
+| 用例 | 断言内容 |
+|---|---|
+| PL-XLINE-1 bioleachate 接口 | 早期 BioleachVat(29012/29016) 产出 `gtnhbiotech.fluid.bioleachate` ↔ 中期 MetallophageArray 输入键完全一致（含 `fluid.` 段、无 `item.` 前缀） |
+| PL-XLINE-2 废气→微藻 | 机制 29072 废气 ↔ 29073/29022/29025 微藻输入键一致、跨主题气体流闭环成立、无气拒绝 |
+| PL-XLINE-3 催化剂载体回流 | 早期裂解菌株载体 / 中期 pgmanalog / 机制 activeEnzyme 在自建闭环内流转，断言不出闭环、不进原版 PGM 池 |
+| PL-XLINE-4 全链守恒 | ULV→UXV 主链跑通后 `Σminted ≤ Σconsumed + ΣS[j]`，无全局净正铸造（硬规则 B 全链版） |
+
+### 6.7 签字边界守卫用例（PL-SIGN，负向断言集）
+
+把 spec-gap §3 六条全部翻成「不存在」断言，机器到位后一键确认零触碰（任一失败 → 立即停流水线并升级主管/主人）：
+
+| 守卫 | 签字项 | 负向断言 | spec-gap §3 |
+|---|---|---|---|
+| PL-SIGN-1 | QFT/Radox/电路/热锭前置 | 相关配方 key 不存在 | 第 1 条 |
+| PL-SIGN-2 | 终局专属产物 | 盖亚方舟/生物圈奇点/终极机甲/创世核心/World Seed 合成表不存在 | 第 2 条 |
+| PL-SIGN-3 | 29024 后段 | 稀土吸附柱仅本体、接 Platline/Monazite 产金属配方不存在 | 第 3 条 |
+| PL-SIGN-4 | 生态奇点星门接入 | 29044–29046 未进首版、星门配方不存在 | 第 4 条 |
+| PL-SIGN-5 | 保底变主路线/预算池 | 保底仍严格劣于 `MTECropSynthesizer`、无每玩家/可配置预算池实现 | 第 5 条 |
+| PL-SIGN-6 | Naquadah/Naquadria/Neutronium/Radox 及下游 | 无直接产出/复制 | 第 6 条 |
+
+### 6.8 自动化流水线编排（机器到位后启用）
+
+- **执行顺序（DAG）**：`PL-X-TOPO` → `PL-X-FLOW` → 各产线段（§6.2/6.3/6.4/6.5 可并行）→ `PL-XLINE` 跨线 → `PL-X-CONSERVE`/`PL-X-CATALYST` → `PL-SIGN` 守卫 → `PL-X-PERSIST` → `PL-X-GI`（基线人工定标后）。
+- **启用条件（缺一不跑）**：①主人宣布进入写代码阶段且 4c20g 机器到位；②编译岗 test-only 辅助 mod + 产物命名（仅 main jar）就绪；③静默 `catch(LinkageError)` 已改可断言失败；④数值岗权威键定稿并实机回填。
+- **失败定位**：`PL-X-TOPO`/`PL-X-FLOW` 失败 → 先查运行时注册快照（dev jar 事故复现检测）；`PL-SIGN` 失败 → 停整条流水线并升级（签字红线被触碰）。
+- **与 §1 关系**：产线级用例调用 §1 单机断言作为子步骤，不重复定义；§2/§3 人工保留项（NEI/外观/手感/基线/任务书交互）在产线级仍归人工。
+
+### 6.9 待测占位与人工接口（不编造）
+
+- 本节所有 EU/t、耗时、代数、G/GI、ρ、阈值、寿命、衰减率、cap 均【待测占位】；自动化只验**公式形态/方向/守恒/命名空间/签字边界**，不判具体数值合理性。
+- 数值合理性、原版基线、主观减负评价仍由主人按手册 §3 / A-B 档回填（§2/§3 人工保留清单）。
+- 配置孤儿（`lifeBase`/`lifeDefectK`）当前「调参无效」须在数值回填表注明，防主人误判。
+- 本节为理论用例设计，**未实测、未启用**；构建 success 只把用例推进到「实机验收排队」，绝不自动判通过。
