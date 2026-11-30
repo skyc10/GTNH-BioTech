@@ -248,3 +248,59 @@ onPostTick(base, aTick):
 
 ## 12. 本轮未做
 - 未写业务代码、未本机编译、未 PR、未改分支、未装依赖；星门前置与所有签字项不碰；所有数值标待测。实现以本 spec 为意图说明，最终以编译岗落地代码与主人实机验证为准（jar 构建成功≠实机可跑）。
+
+---
+
+## 13. 产线理论补充轮 v3：29023 / 29025 产线接入与配置键·注册框架预留（2026-11-30）
+
+> 来源：主管指派 Source Event `152842cd-2b17-4a5c-a2f2-f47fb1711e08`（产线理论补充阶段，机器到位前只理论/文档）。本轮**不写生产代码、不编译、不 push 生产代码、不发 PR、不装依赖**；签字边界按 spec-gap §3 一律不碰（29024 后段、29044–29046 接星门、QFT/Radox/Naquadah、保底变主路线、终局专属产物）；数值全为 **【待测占位】**。本节把 §9.1（29023）/§9.3（29025）的 code-ready 设计补齐「接入 EV–IV 答辩线全景」的接线方案与配置键/注册框架预留，产线端到端全景见 `mid-metallurgy.md` §10。
+> 29024 稀土吸附柱：本轮**仅保留设备本体**（§9.2），后段接入原版 Monazite 稀土链属签字项，配方/断言/Phase1 一概不写。
+
+### 13.1 29023 催化剂再生舱 — 产线接入接线
+
+- **在闭环中的位置**（对应 `mid-metallurgy.md` §10.1/§10.2）：主题二「生物钯铂替代」的回收节点。上游＝噬金属阵列（29020/29021）与早期酶解线产出的废菌株载体 + 低阶酶；下游＝`biocatalyst.pgmanalog` 回供噬金属阵列催化剂槽与早期酶解线，构成「阵列耗催化剂 → 废载体 → 再生 → 回供」的 EV–IV 内部闭环，减少从原版 Platline 购 PGM 催化剂的人工步骤（`S`/`R`，G/GI 目标待测）。
+- **接线点（理论，待机器到位落码）**：
+  - 输入 bus：废菌株载体（`straincarrier.*`）+ 低阶酶（复用 `bioConcentrate`/`bioProtein` 或新增 `straincarrier.*`，新增须 `gtnhbiotech.item.` 前缀 + ASSERT-OD-01/02）；
+  - 输出 bus：`gtnhbiotech.item.biocatalyst.pgmanalog`；
+  - 配方类别：`BioTechRecipeMaps.catalystReclaimRecipes`（key `gtnhbiotech.recipes.catalystreclaim`，§9.1 已定）；
+  - 与阵列连接不受「新机器直接产金属」红线约束：pgmanalog 是催化槽耗材、非 PGM 金属本体，不注入原版 PGM 消耗配方（硬规则 A）。
+- **账本接线（§21 终裁口径）**：pgmanalog 属铸造物、`S=0`，须 `Σminted ≤ Σconsumed + S`；`ρ<1` 与净消耗双约束保证不等式；`checkRecipe` 按输入数断言，不足返回 `DID_NOT_FIND_RECIPE`（不用 require 抛异常）。本轮只给接线口径，不落码。
+- **反换皮三决策接线**：再生层级（ρ 与寿命，写 config 槽 `catalystValueRatio`）、废载体纯度取舍（输入 bus 分股）、purge 时机（`purge(byte)` 双刃）——均为配置/状态钩子，非数值。
+
+### 13.2 29025 微藻固碳光反应器 IV — 产线接入接线
+
+- **在闭环中的位置**：主题三「微藻固碳」的 IV 档扩容节点，复用已落码 `MicroalgaePhotobioreactor` 类、新增 tier 实例（ID 29025、tier 5），**无需新 class 文件**（§9.3）。上游＝噬金属阵列废酸 + 早期酶解 CO₂/氨气副产 + 营养液 + 藻种；下游＝`biomass.refined`/`algaeoil`/`culturemedium`/`straincarrier`，其中培养基与菌株载体反哺主题一（菌株载体）与主题二（废载体再生源），余热→蒸汽回供本机 EU，构成「废气—微藻—培养基/菌株—阵列/再生」闭环。
+- **接线点（理论）**：注册名 4 段 `gtnhbiotech.machine.microalgae.5`、`newMetaEntity` 复制构造沿用同 class；`getRecipeMap()=photobioreactorRecipes`、`getTickPeriod()=100`（0.2 Hz）；产出沿用 `biomass.refined`，不新增通用 `bioProtein`（反换皮，§7/commit 656cb52）。
+- **硬门控接线（TC-DEPTH-01-A，IV 档不可放宽）**：`checkRecipe` 读 CO₂/氨气流体输入并置 `bioGasFed`，断气 ⇒ `DID_NOT_FIND_RECIPE`、产出零；外购 CO₂ 直通高产分支配方层禁用。本轮只给接线口径，落码由编译岗按 §9.3/§7 执行。
+- **tier 缩放接线**：并行槽位、热惯性 `balance.thermal.*`、光周期随 tier 5 缩放（系数【待测】）；余热回供 η=`balance.thermal.recycleEta`≤1；门控/状态机沿用 EV 一套，不另写。
+
+### 13.3 配置键与注册框架预留（本轮只预留，不落码）
+
+> 键名一律取 `balance-impl.md` §2.2/§4 权威值，编译岗按此落码、不另造；默认值取方案目标【待测】，实测由数值岗/测试岗回填。下表为 29023/29025 接入全景所需的键位与预留说明。
+
+| 配置键（权威） | 域 | 接入机器/接线点 | 用途 | 状态 |
+|---|---|---|---|---|
+| `balance.map.catalystValueRatio` (ρ<1) | map | 29023 再生产出 | V_out=ρ·V_in，催化价值严格降级，护 §21 账本不等式 | 键已定名，值【待测】 |
+| `balance.map.enzymeMaxTier` | map | 29023 废载体/低阶酶输入 | 酶阶 ≤ 机器 tier，禁向上 bootstrap | 键已定名，值【待测】 |
+| `balance.env.activityGain/activityDecay/contamGain/purgeEff/qualityContamK` | env | 29023、29025（活性/杂菌） | 活性↑速度、杂菌↑品质↓、purge 效率 | 键已定名，值【待测】 |
+| `balance.env.contamLimit/activityFloor/purgeActivityDrop/purgeContamDrop` | env | 29023、29025（故障态/purge 双刃） | 污染停机阈值、活性下限（非死锁）、purge ΔA/ΔC | 键已定名，值【待测】 |
+| `balance.thermal.heatIn/heatLoss/heatCap/Topt/Tsigma/Tcrit/recycleEta` | thermal | 29025 IV（tier 缩放） | 热惯性、超温停机、余热真回供 η≤1 | 键已定名，值【待测】 |
+| 29025 IV tier 缩放系数（并行槽/热惯性/光周期） | thermal/map | 29025 IV | tier 5 相对 EV 的缩放 | **待测留槽**：无权威键名，交数值岗补，本轮不自行命名 |
+
+- **注册框架预留**（编译岗机器到位后落码，本轮不动 `src/`）：
+  - `BioTechMTEIDs`：`MID_CATALYST_RECLAIMER_EV=29023`、`MID_MICROALGAE_IV=29025` 已登记权威台账（§9）；IV 档若再加 tier 须另申请号，不借 29024。
+  - `BioTechRecipeMaps`：`catalystReclaimRecipes` 为 29023 新增；29025 复用 `photobioreactorRecipes`，不新增类别。
+  - `BioTechItems`：`biocatalystPgmanalog`、`microalgaeIv=getStackForm(1L)` 按 §9.1/§9.3 预留；纯 Item 须同时配 `setTextureName` 与 `lang` 键（对应实机「丢贴图」诊断，属编译岗修复范围、本轮不碰）。
+  - `BioTechConfig`：上表键位在 `CATEGORY_BALANCE` 下挂接，默认方案目标、范围按 balance-impl 定义。
+
+### 13.4 落码顺序建议（机器到位后，本轮不执行）
+
+1. 编译岗按 §9.1 落 29023：MTE ID + RecipeMap + 条目 + checkRecipe 真扣料 + §21 账本断言 + FAULT_LIFE；按 §9.3 复用 `MicroalgaePhotobioreactor` 新增 29025 tier 实例。
+2. 挂 §10.5 逐机 dev-only ASSERT（29023/29025 全量；29024 仅设备本体 NAME/ID 断言，后段断言一律不挂）。
+3. 远程 CI 构建留痕（commit + run），产物交主人实机回填数值；本岗只核对 spec 一致性，不本机编译。
+4. 签字项（29024 后段、星门/QFT/Radox/Naquadah、保底变主路线、终局专属产物）在任何阶段均由主管/主人裁定，本岗不自行接入。
+
+### 13.5 本轮未做与边界
+
+- 未写生产代码、未本机编译、未 push 生产代码、未发 PR、未装依赖；只追加 `mid-metallurgy.md` §10 与本文件 §13 的理论接线/预留。
+- 29024 后段签字不碰；所有数值【待测占位】，最终以主人按手册实机回填为准（jar 构建成功≠实机可跑）。
