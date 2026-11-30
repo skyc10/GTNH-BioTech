@@ -1,4 +1,4 @@
-# 数值平衡实现 spec v1.3（编码可用粒度 · 复工轮键落位差集 + S cap + 29072/29074 补齐键）
+# 数值平衡实现 spec v1.4（产线理论补充轮 · 实机回填字段总表）
 
 - 作者：GTNH 数值平衡　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」指令，把 `reports/balance.md` v2.1 的曲线族推进到**编译岗可直接落代码的数值粒度**：给出常量名 / 类型 / 默认值 / 单位 / 约束断言 / 实测回填入口。本文件只写方案与字段意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
@@ -338,4 +338,94 @@ M 由测试 TC-GATE-M-CALC 递归求值、不手填、不用演示值 1000、多
 | `balance.logistics.upstreamSourceId` | logistics | 待测占位 | C | 29074 上游 29070 MTE ID 引用 |
 
 `bioRunaway` 锁定、`bioFreshness[]` 逐格为 NBT 结构变更（mechanics §12 schema），非数值键。非 blocker、签字项不碰、构建 success ≠ 实机通过。
+
+---
+
+## 14. 产线理论补充轮 · 实机回填字段总表（编译岗回填契约）
+
+> 主管【产线理论补充阶段启动】item 6；与 `balance.md` v2.5 §11 一一对应。本节是**字段级回填契约**：只列字段路径 / 类型 / 当前占位 / 回填入口 / 约束断言，**不填实测、不改逻辑、不碰生产代码**。所有"当前占位"列为【待测占位】或已落的方案默认值（均非实测）。编译岗仅在主人实测回填后改 config / 常量，不改逻辑（§10 步 5）。
+
+### 14.0 回填前必读：main `fdee93ff` 键落位快照
+
+> 只读核实 main，消除「未落 / 配置孤儿」过期表述。**下表 14.2/14.3 中凡写【待测】的键，若在本快照中已落，则其当前值为 config 占位默认（非实测），回填即覆盖该默认值；键名一律沿用，不另造。**
+
+| 域 | 已落键（占位默认，非实测） | 真实消费点 | 备注 |
+|---|---|---|---|
+| env | `contamLimit`=90、`purgeMode`=0、`contamGain`=1、`activityRecoverRate`=1、`activityFloor`=0 | `SeedCracker:28` 等 9 机 `CONTAMINATION_HALT`；`ActiveFermentationTower:83,132,125,126` | contamLimit 已非硬编码占位 |
+| map | `catalystValueRatio`=0.8、`catalystLifeDecay`=2 | `CatalystReclaimer:207,201` | ρ<1 成立 |
+| biomineral | `crystalRate`=2、`defectBase`=1、`lifeBase`=100、`lifeDefectK`=2 | `BiomineralMatrix:196–209`、`CatalystReclaimer:187–189` | **寿命半边已真落码**，§10.5 原「配置孤儿」已过时 |
+| thermal | `heatIn`=60、`heatLoss`=30、`heatCap`=10、`thermalCrit(Tcrit)`=90、`recycleEta`=0.5、`resetTemp`=40 | `ThermalBioreactor:129–133,140,204` | 迟滞 40<90 占位成立 |
+| logistics | `freshnessLimit`=100、`freshnessDecayA`=1、`freshnessDecayC`=1、`upstreamSourceId`=29070、`standbyEu`=1 | `BackpressureBuffer:165,162,163,136`；`standbyEu` 仅声明写盘未见消费 | 29074 补齐批已生效 |
+| gate | `supplyCapBase`=10000、`supplyCapTierTau`=0.0 | `BioTechSaveData:68–70,75–86,88+` | 全局 cap + `supplyByType` 分账已落；tau=0 等价 `S_cap=C0` |
+| perfusion | `flowRate`=10、`wasteRatio`=10 | `BioTechConfig:48–49` | 占位默认 |
+
+> 唯一待核：`standbyEu` 消费点（配置已落、代码未见使用），审计提示、非 blocker。本轮不写生产代码，仅记录供编译岗核对。
+
+### 14.1 回填操作契约（五步）
+
+1. 主人按 `reports/testing/实机测试操作手册.md` 跑下表所列 TC，得到实测值；
+2. 实测值只写入下表"当前占位"对应的 config 键 / 配方常量 / WorldSavedData 字段；**不改判断逻辑、不改函数族**；
+3. 重跑 dev-only 断言（§8）与对应 TC 复验，确认约束不被破坏；
+4. 审查岗复核标尺口径（G/GI / 硬规则 B / 签字边界）；数值岗按 `balance.md` §11 复算 G/GI 与 §5.3 网络账本；
+5. 签字边界字段保持 `reserved` +【待测占位】，**不回填、不启用**，即使实测可达也不得解锁。
+
+### 14.2 权威 config 键回填字段表（全【待测占位】）
+
+| 域 | 字段路径 | 类型 / 单位 | 当前占位 | 产线段 / 出处 | 待主人回填字段 | 回填 TC / 手册 | 约束断言 |
+|---|---|---|---|---|---|---|---|
+| map | `balance.map.rhoGain` / `rhoGrowth` / `rhoResistance` | float / — | 【待测】 | A 早期 · §6.1/§4.3 | ρQ、ρt、ρL | TC-SEED-01/02 | ρ≤0.30 且三维综合≤1.30×（A） |
+| map | `balance.map.Q0` / `t0` / `carrierYield` | float / 件·s | 【待测】 | A 早期 · §6.1 | Q0、t0、carrierYield | TC-SEED-01/02 | 载体净产出价值 < 投入等效价值 |
+| map | `balance.map.soakBeta` | float / [0,1] | 【待测】 | A 早期 · §6.5 | β、δ | TC-BREED-SEEDBED | 1→24 段≤原版 70%；不改保底窗口 |
+| map | `balance.map.catalystValueRatio` | float / ρ<1 | 【已落占位默认 0.8，非实测】 | A/C/D · §6.4/§14.0 | ρ（酶再生/催化递减）、κ_bio | TC-GATE-SUPPLY / TC-COMP-01 | ρ<1，禁向上 bootstrap |
+| env | `balance.env.purgeMode` | int / — | 0（已落默认值，非实测） | A/D · §4.1.1 | 模式实测 | TC-COMP-02 | 配置触发入口已落 |
+| env | `balance.env.contamLimit` | float / — | 【已落占位默认 90，已消费】 | A 早期 · §10.2/§14.0 | 污染阈值核验 | TC-COMP / TC-DEPTH | 禁散落魔法数 |
+| env | `balance.env.activityFloor` / `activityGain` / `activityDecay` | float / — | 【待测】 | A/B/C/D · §4.1 | a_crit、λa、μa | TC-COMP-02 / TC-DEPTH-01-B | a<a_crit 停机且可读 CheckRecipeResult |
+| env | `balance.env.purgeActivityDrop` / `purgeContamDrop` / `purgeEff` | float / — | 【待测】 | A/B/C/D · §4.1 | purge 双刃系数、T_purge | TC-COMP-02 | purge 策略差≥10% |
+| env | `balance.env.contamGain` / `activityRecoverRate` / `qualityContamK` | float / — | 【待测】 | A/B/C/D · §4.1 | λm、μm、κ、m_crit | TC-DEPTH-01-B | m>m_crit 停机且可读 |
+| env | `balance.env.strategyDiffMin` | float / — | 【待测】（下限 0.10 为 A） | 全场 · §4.1 | 同机策略差实测 | TC-DEPTH-01 系列 | ≥10% 硬下限 |
+| breed | `balance.breed.gamma` | double / UUM 当量 | 【待测】 | A 早期 · §5 | γ、τ | TC-BREED-INFERIOR | cost∝2^s，严格劣于 Synthesizer |
+| breed | `balance.breed.softCap` | int / 维 | 28（A 定值） | A 早期 · §5.1 | —（定值不回填） | TC-BREED-INFERIOR | 软上限 28 |
+| breed | 窗口 [24,28] | — | A 定值 | A 早期 · §5.1 | —（定值不回填） | TC-BREED-SEEDBED/INFERIOR | 24→28<50%、1→24≤70% |
+| tick | `balance.tick.heavy` / `tickLight` | int / tick | 20 / 100（A 定值） | 全场 · §3 | —（定值不回填） | TPS | 1 Hz=aTick%20；0.2 Hz=aTick%100 |
+| thermal | `balance.thermal.heatIn` / `heatLoss` / `heatCap` | float / EU·t·K | 【待测】 | B/C/D · §4.2 | Q_in、Q_out、C_th、k_loss | TC-COMP-02 | 余热回供 EU<投入；真回供非负 |
+| thermal | `balance.thermal.Topt` / `Tsigma` / `Tcrit` | float / K | 【待测】 | B/C/D · §4.2 | Topt、Tsigma、Tcrit | TC-COMP-02 | T>Tcrit 停机 |
+| thermal | `balance.thermal.recycleEta` | float / ≤1 | 【待测】 | B/C/D · §4.2 | η | TC-COMP-02 | E_recyc=η·Q_recyc，η≤1 |
+| thermal | `balance.thermal.resetTemp` | float / K | 【已落占位默认 40，非实测】 | D 29072 · §10.8/§13.2/§14.0 | T_reset | TC-COMP-02 / TC-DEPTH-01 | T_reset<Tcrit（迟滞防抖） |
+| logistics | `balance.logistics.freshnessLimit` / `standbyEu` | float / —·EU/t | 【待测】 | D 29074 · §4.1.2 | 到期阈值、待机 EU | TC-DEPTH-01-B / TPS | 到期真转淤泥并联动活性 |
+| logistics | `balance.logistics.freshnessDecayA` / `freshnessDecayC` | float / — | 【已落占位默认 1 / 1，非实测】 | D 29074 · §10.8/§13.2/§14.0 | decayA、decayC | TC-DEPTH-01-B | f(A,C) 真跨机联动，非本机代理 |
+| logistics | `balance.logistics.upstreamSourceId` | int / MTE | 【已落占位默认 29070，非实测】 | D 29074 · §10.8/§13.2/§14.0 | 上游 MTE ID | TC-DEPTH-01-B / TC-PERSIST | 可解析，禁散落硬编码 |
+| perfusion | `balance.perfusion.flowRate` / `wasteRatio` | float / — | 10 / 10（已落默认值，非实测） | C 终局 · §5.3.1 | f、排废比实测 | TC-COMP-02 / TC-DEPTH-01 | 双环策略差≥10% |
+| perfusion | `balance.perfusion.nutrientIn` | float / — | 【待测】 | C 终局 · §5.3.1 | n（营养浓度） | TC-COMP-02 | n↑→生物量↑，超上限转渗透胁迫 |
+| biomineral | `balance.biomineral.crystalRate` / `defectBase` | float / — | 2 / 1（已落·真消费，非实测） | C 终局 · §5.3.1 | r、d0 | TC-COMP / TC-P1-02 | d=d0·r，进 produceOutput() 计数 |
+| biomineral | `balance.biomineral.lifeBase` / `lifeDefectK` | int / float | 100 / 2（**已落占位默认且真消费**：`BiomineralMatrix:200–209` 写 NBT、`CatalystReclaimer:187–189` 扣减；§10.5/§14.0 更正） | C 终局 · §10.5 | L0、κd | TC-COMP / TC-DEPTH-01 | 真接进自有物品寿命 NBT；净消耗；只接已声明键；不碰星门【签字】 |
+| gate | `balance.gate.fraction` | double / — | 0.10（A 定值） | 全场 · §3 | —（定值不回填） | TC-GATE-B | 硬规则 B 闸门系数 |
+| gate | `balance.gate.supplyCapBase` (C0_j) | long / 件 | 【已落占位默认 10000，非实测】 | C/全局 · §13.1/§14.0 | C0_j | TC-GATE-SUPPLY | 与 S_cap 公式联动 |
+| gate | `balance.gate.supplyCapTierTau` (τ) | double / — | 【已落占位默认 0.0，非实测】（B 建议回填 0.10–0.25） | C/全局 · §13.1/§14.0 | τ | TC-GATE-SUPPLY | 线性不指数 |
+| gate | `supplyGranted[j]` (S[j]) | Map\<String,Long\> | 0 | 全局 · §13.1 | S[j] 累计 | TC-GATE-SUPPLY / TC-PERSIST | 按类型分账，与 catalystLedger 同键，原子累加、重启不回退 |
+| gate | `supplyCap[j]` (S_cap[j]) | Map\<String,Long\> | 【待测】 | 全局 · §13.1 | S_cap[j] 绝对值 | TC-GATE-SUPPLY | 有限（禁 Long.MAX_VALUE）；`S[j]+amount≤S_cap[j]` 方可 grant |
+
+### 14.3 无 config 键的实测派生量回填表
+
+| 字段 / 量 | 当前占位 | 产线段 / 出处 | 待主人回填字段 | 回填 TC / 手册 | 约束断言 |
+|---|---|---|---|---|---|
+| 各机 EU/t、t、q、α | 【待测】（方案带 `[0.5,2]·V(v)` 非实测） | A/B/C/D · §3/§7 | EU/t、t、q、α | TC-COMP-01 / TPS | 落带且「严格劣于原版」优先 |
+| G / GI 基线 S0/W0/R0/A0 | 【待测】 | 全局 · §1 | S0、W0、R0、A0、各机 S/W/R/A | TC-G-01′/02 / GI-PATCH | G≤25 且 GI≤0.6 且两项降≥30% |
+| 完整 M | 【下界 6656 + ≥48 nanite A；完整待测】 | 全局 · §1 | 完整 M | TC-GATE-M-CALC | 禁演示值 M=1000 |
+| 催化剂网络账本 | 【结构 A，数据待测】 | 全局 · §5.3 | Σminted_j、Σconsumed_j、告警阈值 | TC-GATE-SUPPLY（网络级） | `Σminted_j≤Σconsumed_j+S[j]`；c=0 复用否决 |
+| 三维 ρ / 活性 / 热惯性 / 催化族参数 | 【待测】 | A/B/C/D · §6 | 见 §14.2 对应域键 | TC-COMP-02 / TC-DEPTH | 各族单调性与停机态 |
+| 灌流 n/f/P0、双环参数 | 【待测】 | C · §6.2/§5.3.1 | n、f、P0、X(f) | TC-COMP-02 / TC-DEPTH-01 | 双环策略差≥10%；不改 BW 50% |
+| 矿化 r/d0/L0/κd、真实 count | 【待测】 | C · §5.3.1/§10.5 | r、d0、L0、κd、count | TC-COMP / TC-P1-02 | 快生长短寿命高吞吐 vs 慢生长长寿命低吞吐可观测 |
+
+### 14.4 签字边界 reserved 字段（明确不回填、不启用）
+
+| 字段 / 对象 | 归属 | 本表处理 |
+|---|---|---|
+| 生态奇点 k / x / c / motherGeneration / 完整 M 用于 R2 | C 终局 29044–29046 | `reserved` +【待测占位】，不回填 |
+| 29024 稀土吸附后段 | B 中期 | 只保留设备本体，后段数值槽不开放 |
+| 29047/29048 终局专属产物与过程辅助 | C 终局愿景 | `reserved`，不回填 |
+| QFT / Radox / Naquadah / Naquadria / Neutronium 配方与产物 | 全局禁产 | 不设回填字段，保持「禁产」约束 |
+| 保底变主路线 | 玩法方向 | 窗口 [24,28] 终裁②不变，不借回填改玩法 |
+| k>1 的 10%M / N_max 分支 | 生态奇点 | 本表只给 k=1 源头 cap 口径，k>1 分支不碰 |
+
+> 本轮未编译、未改分支、未发 PR、未装依赖；字段全【待测占位】，不编造实测；签字项不碰；构建 success ≠ 实机通过。
 
