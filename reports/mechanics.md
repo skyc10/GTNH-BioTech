@@ -474,3 +474,107 @@
   - 调研岗台账「机制 29071/29072 类级已落、专属 depth 未落」与本稿 §12.1 判定一致。
 
 > 本轮不碰签字项（星门前处理/QFT/Radox/Naquadah/热锭冷却/终局专属产物/稀土吸附 29024/保底变主路线）；不改分支、不发 PR、不本机编译。数值仍待测，`jar` 构建成功≠实机可跑，最终以主人按手册回填为准。
+
+---
+
+## 13. 产线理论补充轮：四大机制 × ULV→UXV 产线耦合全景 + `CONTAMINATION_HALT` 权威键产线口径（2026-11-30）
+
+> 来源：主管指派 Source Event `152842cd-2b17-4a5c-a2f2-f47fb1711e08`（产线理论补充阶段启动，机器到位前只理论/文档）。本轮不写 Java、不编译、不 push 生产代码、不发 PR、不装依赖；签字边界按 [spec-gap-and-signature-ledger.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/spec-gap-and-signature-ledger.md) §3 六项一律不碰；所有数值为【待测占位】/方案目标，非实测。本轮只读复核对象为 `main` 树 `src/main/java/com/skyc10/gtnhbiotech/`（本轮 raw 拉取时点），行号以该时点为准。
+> 本稿只给机制侧产线接口与口径，early-bio / mid-metallurgy / endgame-gate / balance / compat / 审查 / 测试各岗产线正文由各岗自写，本节不代写、不改他岗 spec。
+
+### 13.1 代码态复核：§12 两处历史缺口在代码层已闭合（实机仍待测）
+
+§12.1 记录的两处落码缺口，本轮只读复核发现当前 `main` 已补齐，故 §12 判定保留为**历史快照**，状态更新如下（均非实测结论）：
+
+| §12 历史缺口 | 当前代码证据 | 现状态 |
+|---|---|---|
+| 29070 污染增量固定 `+1`、不随 A 变 | `ActiveFermentationTower.java:132` `gain = max(1, contamGain · max(1, activity)/100)`，`:133` `contamination=min(CONTAMINATION_HALT, contamination+gain)` | 代码层闭合，取值随 `balance.env.contamGain`【待测】与实时 A 变；高活性高污染张力成立 |
+| `bioTargetActivity` 漂移未落 | `ActiveFermentationTower.java:125–128` `activity` 按 `activityRecoverRate` 向阈值/目标漂移并受 `activityFloor` 限 | 代码层闭合，速率/下限键【待测】 |
+| `CONTAMINATION_HALT=90` 硬编码 | `ActiveFermentationTower.java:26` `CONTAMINATION_HALT = BioTechConfig.contamLimit`；`BioTechConfig.java:15/50–51` 默认 90【待测占位】、范围 1–100 | 代码层已迁权威键；产线口径见 §13.4，实机阈值待测 |
+
+> 注：`CONTAMINATION_HALT` 使用机内 `static final` 常量**缓存**权威键值，键在 `config` 重载后是否同步刷新属运行期细节，实机回填时由测试岗以 TC-PERSIST 断言；机制口径按"单一权威键、缓存只读"描述，不在此轮改代码。
+
+### 13.2 四大跨游戏机制 × ULV→UXV 产线耦合全景
+
+**总览（数据流方向 →，方括号为产线段落，非签字机号才列全）：**
+
+```
+[ULV–HV 早期生物]  种子裂解 → 堆肥/浸种 → 育种 → 酶解 → 浸出
+   29070 发酵塔(A/C源) ──A/C──> 29074 背压缓冲仓(货权/新鲜度) ──> 酶解/浸出供料
+   Gleba活性闭环 ═══════════════╝        ╘══ 幸福工厂防堵 ═══╝
+                      spent酶 ──> 29071 酶再生舱(29070 同族)
+[EV–IV 中期冶金]  噬金属阵列 / 生物钯铂替代 / 微藻固碳
+   29072 热惯性反应器(温控) + 29073 微藻光反应器(CO₂/氨气硬门)
+   29071 active酶 ──> 催化再生/替代线    29023/29025 供料 ←── 29074 改道
+   戴森球增产剂(净消耗账本) ══════╝      缺氧温控 ═══════╝
+[LuV–UXV 终局星门]  灌流 → 矿化 → 生态奇点(29044–46 签字骨架，不碰)
+   29040/41 灌流(IEnvState: 同 A/C 语义) → 29042/43 矿化 → 29044–46(IBudgetSink)
+   lifeBase/lifeDefectK 催化寿命半边由终局岗接线；我方只提供净消耗口径
+```
+
+四机制与产线的接口契约（输入/输出/约束/现有流程接口）：
+
+**① Gleba 活性闭环 — 活的产线，不是倍率产线**
+- 承载：29070 发酵塔（ULV–HV 段 A/C 源）、29071 酶再生舱（EV–IV 催化剂再生）、29074 背压缓冲仓（物流尾端，消费 A/C）。
+- 输入→输出：基质/培养基/冷却水 → `gtnhbiotech.fluid.ferment.live`（品质 = A−C，【待测】）；A 漂移、C 按 `k_C·A` 累积；FAULT 态批次**真扣料**转 `sludge.spoiled`（非凭空产淤泥）。
+- 约束：`C ≥ contamLimit` 停机；`activityFloor` 只令增益归零、不死锁；purge 双刃（降 C 同时降 A，好状态也受损）。
+- 与现有流程接口：早期种子/堆肥/酶解链提供基质与 spent 酶；中期催化剂再生接 29071 同阶 active 酶；终局灌流 29040/41 同为 `IEnvState`，沿用 A/C 语义但不共享数值（各段【待测】）。
+- 生物专属决策（反换皮）：设定 `bioTargetActivity`（生物状态，非倍率）；高活性高污染 vs purge 降活性的节奏取舍；同机策略差 ≥ `balance.env.strategyDiffMin`（默认 0.10【待测】）。
+- 不坐牢：purge 是玩家主动可逆操作，FAULT 有可读 HUD/红石原因，清空后能复产，不是一次性报废。
+
+**② 戴森球增产剂 — 只做净消耗，不做永动机**
+- 承载：29071 酶再生舱（EV–IV 段，spent→active 同阶）、中期 29023 催化剂再生舱、终局寿命半边 `lifeBase/lifeDefectK`（终局岗接线，签字项不碰）。
+- 输入→输出：`enzyme.spent.<tier>` + `biomass.refined` → `enzyme.active.<tier>`；异阶输入 `fail("ENZYME_TIER_MISMATCH")` 且不吞料；`catalystLedger[酶]` 原子记账 consumed/minted；挂 `IBudgetSink` 时 `tryConsume(c)` 不足即拒。
+- 约束：硬规则 B — `N < 0.1·M / ((k−1)·x − c)`，N 全服累计、M = 单资源 6656 ingot + ≥48 nanite；ρ<1 禁 N→N+1 bootstrap；k=1 净零合规；闸门倍率禁作用于星门材料。
+- 与现有流程接口：早期酶解产 spent 酶 → 29071 → 中期生物钯铂替代/噬金属阵列耗 active 酶 → 终局灌流/矿化的催化寿命衰减沿用同一账本口径；**生态奇点 29044–46 接星门产出属签字项，本轮不碰**。
+- 生物专属决策（反换皮）：同阶 spent 复用 vs 换料策略的净催化剂消耗差 ≥10%【待测】；"酶是活体、会疲劳"不是金属催化倍率换皮。
+
+**③ 缺氧温控 — 温度是状态，不是倍率**
+- 承载：29072 热惯性反应器（EV–IV 段，微藻固碳/噬金属热管理）、29048 热汇（愿景骨架）、29042/43 矿化热接口（终局岗）。
+- 输入→输出：热负荷 → 温敏产物 + `steam.low` 余热；`heat += (Q_in − Q_out)/heatCap`（Q_in∝EU/t，Q_out=被动散热+主动冷却）；`heat ≥ T_fail` 转 runaway 并锁 `bioRunaway=1`、批次报废出 `residue.char`，冷却至 `T_reset` 以下按迟滞解锁。
+- 约束：余热回收 η<1（`recycleEta`），真回供非负数倍率；键取 `balance.thermal.heatIn/heatCap/thermalCrit/recycleEta/resetTemp`（均【待测】）；禁止"heat==0 即失控"这类方向倒置。
+- 与现有流程接口：29073 微藻光反应器的 CO₂/氨气硬门控供碳源；早期浸出/中期生物材料对温区敏感；终局矿化结晶寿命 `d=d₀·r`、`L=L₀/(1+κd·d)` 与温控同属"状态换吞吐"族。
+- 生物专属决策（反换皮）：升温抢速 vs 焦渣报废、余热回收 vs 冷却能耗；同机策略差 ≥10%【待测】；热惯性是真状态非乘积修正。
+
+**④ 幸福工厂防堵 — 活体货会坏，堵线要能自己疏导**
+- 承载：29074 背压缓冲仓（ULV–HV 浸出尾段 → EV–IV 中期供料 → LuV–UXV 灌流物流的跨段物流节点）。
+- 输入→输出：上游 29070 的生物货物 → 下游产线；逐格 `bioFreshness[]` 按 `f(A,C of 上游)`（`freshnessDecayA`/`freshnessDecayC`【待测】）衰减，到期**真移除该格物品**并写 `sludge.spoiled`；占用 ≥ 阈值发红石节流上游，出口堵塞按 `bioPriority` 改道次路，`bufferpurge` 清淤恢复。
+- 约束：腐败速率由上游生物学决定，不是固定倒计时；非配方机（`getRecipeMap()` 返回 null）；`upstreamSourceId` 指定上游 29070，改机 ID 须同步改权威键（equality assertion，软瑕疵非 blocker，见 §12.4）。
+- 与现有流程接口：早期堆肥/浸种产出怕堵怕腐，缓冲仓在 29070 与中期噬金属阵列/微藻线之间做流量阀；终局灌流排废比与物流背压同口径，但数值各段【待测】。
+- 生物专属决策（反换皮）：调上游活性换保鲜 vs 提高吞吐；高活性上游 vs 低活性上游的腐败速率/产出差 ≥10%【待测】；真物品→流体转换 + 红石 + 改道三决策同时存在。
+
+### 13.3 产线级决策点 / 反换皮断言映射（§8.3 硬 floor：≥3 决策 + ≥1 生物专属 + 同机策略差 ≥10%）
+
+| 机 / 产线位 | ≥3 决策点 | 生物专属决策 | 策略差采样口径 | 关联 TC |
+|---|---|---|---|---|
+| 29070 / 早期 ULV–HV | `bioTargetActivity` 设定、purge 轻/深、FAULT 后复产时机 | 活性设定点 + 双刃 purge | 高 A vs 低 A 的 `ferment.live` 品质/单位 EU 产出 | TC-DEPTH / TC-COMP |
+| 29071 / EV–IV | 同阶 spent 复用、换料、挂闸门预算 | 酶寿命天花板随 tier 递减 | 复用 vs 换料的净催化剂消耗 | TC-GATE-SUPPLY |
+| 29072 / EV–IV | 升温抢速、主动冷却、余热回供 | 焦渣不可逆报废 | 热惯性路径 vs 恒温路径的产出/能耗 | TC-COMP-02 |
+| 29073 / EV–IV | CO₂/氨气供给、光周期、供气切换 | 光周期×供气共同决定产出 | 有气 vs 断气（断气零产，硬断言已过） | TC-DEPTH-01-A |
+| 29074 / 跨段物流 | 上游 A/C、背压阈值、改道优先级、purge | 腐败速率由活体上游决定 | 高活性上游 vs 低活性上游的腐败/产出差 | TC-DEPTH-01-B |
+
+> 全部策略差阈值取 `balance.env.strategyDiffMin`（默认 0.10【待测占位】）；本表只给采样口径，不给实测值。任一机不满足三条即按 §8.3 判深度不达标，不以"待测"放行结构性缺口。
+
+### 13.4 `CONTAMINATION_HALT` 硬编码改走权威键：产线口径方案
+
+**现状（代码层已迁，本轮补产线口径而非再改代码）**：当前 `main` 的 `ActiveFermentationTower.java:26` 已用 `BioTechConfig.contamLimit`，`:160/166` 读该常量做 `isFailed()`/`fail("CONTAMINATION_HALT")`；`BioTechConfig.java:15/50–51` 为 `balance.env.contamLimit` 默认 90【待测占位】、范围 1–100。§12.4 的历史审计项在代码层已关闭；以下七条是供数值/测试/相容/审查四方统一引用的**产线口径**：
+
+1. **单一权威键，不另造产线键**：全 `IEnvState` 机（29070–29074 及早期/中期/终局实现者）统一读 `balance.env.contamLimit`；禁止在产线配方、任务书、测试夹具里写死 90 或设 per-line/per-machine 阈值。产线差异只体现在**到达阈值的速度**（`k_C·A`、上游 A/C 联动），不在阈值本身。数值岗若决定改 float/int 类型或加逐机倍率，属新决定，先过主管。
+2. **触发口径固定为 `C ≥ contamLimit`**：命中即 `FAULT_CONTAMINATION`、停主产、HUD/红石可读原因、返回可断言 `fail("CONTAMINATION_HALT")`；FAULT 态批次**真扣料**转 `sludge.spoiled`（非降速、非计数器）。`C < contamLimit` 不触发。注意 [balance-impl.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/balance-impl.md) §4.1.1 文字作 `m>m_crit`，与代码 `≥` 有边界值措辞差；机制侧按代码 `≥` 描述，交数值岗统一措辞，本轮不改他岗文档。
+3. **恢复口径**：purge 后须 `C < contamLimit` 才离开 FAULT；purge 双刃同步降 A（好状态），避免"清零再来"式坐牢；触发入口以 `balance.env.purgeMode`（全局配置触发）为准，是否恢复逐机 purge 配方由主管裁定（§12.4 同类项）。
+4. **跨产线传播口径**：C 在 29070 按 `k_C·A` 累积；29074 经 `freshnessDecayC` + `upstreamSourceId` 读上游 C，使"同一阈值、不同产线路径成立"；`upstreamSourceId` 为等值断言，换上游机 ID 必须同步改键，否则联动静默失效（软瑕疵，记录在案）。终局灌流 29040/41 同语义不同数值，不共用实例。
+5. **与硬规则 A/B 的边界**：改权威键只动停机阈值，不改变产品身份与催化剂净消耗口径；`N`/`M`/`k/x/c` 仍按 §21/硬规则 B，闸门倍率禁作用于星门材料；不得借阈值调整变相绕过保底变主路线（签字项）。
+6. **dev-only 断言与测试**：相容岗可加 `ASSERT-ENV-CONTAM-01` 扫描源码无 `CONTAMINATION_HALT = <字面量>` 且五机同读 `BioTechConfig.contamLimit`；测试岗在 TC-DEPTH-01-B / TC-COMP 断言"置 C 越阈→FAIL+可断言拒绝+真扣料→purge 回 C 阈下复产"。静态断言过 ≠ 实机可跑，阈值实测由主人回填。
+7. **回填表字段**（交数值岗）：`balance.env.contamLimit`【待测，默认 90 为占位】、各机实测 C 轨迹与 purge 后 C/A【待测】、`strategyDiffMin`【待测】；测试手册回填位见 `reports/testing/实机测试操作手册.md`。
+
+**边界声明**：本节只覆盖机制子段（29070–29074）与 `IEnvState` 机的 A/C 语义；spec-gap §3 六项签字边界（QFT/Radox/热锭冷却、终局专属产物、稀土吸附 29024 后段、29044–29046 接星门、保底变主路线、Naquadah 系直出）一律不碰；机器到位进入写代码阶段后，若主管裁定变更口径，以主管裁定为准再更新本节。
+
+### 13.5 本轮来源索引
+
+- 主管指派：Source Event `152842cd-2b17-4a5c-a2f2-f47fb1711e08`（产线理论补充阶段启动）；节奏由调研岗统一协调、错峰单条 push。
+- 签字边界：[spec-gap-and-signature-ledger.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/spec-gap-and-signature-ledger.md) §3（六项，一律不碰）。
+- 权威键：[balance-impl.md](https://github.com/skyc10/GTNH-BioTech/blob/main/reports/balance-impl.md) §4.1/§4.1.1（`balance.env.*`）、§4.1.2（`balance.logistics.*`）、§4.2（`balance.thermal.*`）、§4.4/§5.3.1（催化寿命 `lifeBase/lifeDefectK`），全【待测】。
+- 代码证据（本轮 raw 只读）：`src/main/java/com/skyc10/gtnhbiotech/machines/mechanism/ActiveFermentationTower.java` L26/L125–134/L160/L166；`src/main/java/com/skyc10/gtnhbiotech/core/BioTechConfig.java` L15/L50–51/L78–80。
+- 机制侧既有契约：本稿 §2/§8.3/§10.3/§10.10/§12（深度 floor、状态机、权威键映射、复工轮差集）。
+- 产线正文（各岗自写，本节不代写）：`reports/early-bio.md`、`reports/mid-metallurgy.md`、`reports/endgame-gate.md` 及各自 `-impl.md`。
+- 本轮落库 commit / CI run：见群汇报（单条 push 后补报，不在正文预填）。
