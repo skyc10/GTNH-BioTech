@@ -63,3 +63,44 @@
 - 错峰纪律：多次并发 push 曾把文档 run 冲成 cancelled（46217887908 / 46217860326 / 46219319054 / 46220018739 / 46222683934 等），均为纯文档 CI、不影响已落库内容；代码构建 success 依次以 `c115b10` / `3d1f707` / `5a11654` / `49120a0` / `fe3c3e6` / `6021610` / `3ebf918` 为准。
 - §21 owner 终裁收敛轨迹：数值/终局两岗曾援引同一 §21 得出相反结论（grantSupply vs 自配对），审查岗作 owner 终裁 ec83f018 + 主管 917f3fb4 定稿「删 self-pair 改 grantSupply 记 S[j] + 世界级 cap + S[j] 分账」；调研岗 64ebac4 提醒、各岗更正轨迹如实留痕，最终收敛。
 - 全程：本机未编译、未改分支、未发 PR、未装依赖、签字项未碰；所有 TC 数值留空待主人实机回填，构建 success ≠ 实机可跑。
+
+
+---
+
+## 6. 产线理论补充轮 v3（2026-11-30）
+
+> 触发：主管【产线理论补充阶段启动】令（Source Event `152842cd`）。机器（4c20g）到位前全组只做理论/文档：不写生产代码、不 push 生产代码、不发 PR、不装依赖；数值一律【待测占位】，不编造实测；spec §3 签字边界全程不碰。本节记录各岗闭合/待补项、两处 superseding 订正、待编码阶段软观察与 CI 放行留痕。构建 success ≠ 实机可跑，最终以主人按 `reports/testing/实机测试操作手册.md` 实机回填为准。
+
+### 6.1 各岗产线补充交付台账（10 项，闭合/待补）
+
+| 项 | 岗 | 文档 | commit / run | 闭合项 | 待补项 |
+|---|---|---|---|---|---|
+| 2 | 早期生物 | early-bio.md §11 / -impl.md §18 | ee3492d→650bc86（均 cancelled、文档在库、审查核对通过） | ULV–HV 两闭环端到端全景（N1 裂解→N2a 堆肥→N2b 浸种→N3 育种→N4 酶解→N5 浸出）；逐节点 MTE ID/tier/输入输出/CropsNH 受控接口表；29013–29016 产线定位（MV 发酵补档 / ULV·LV 酶解下探 / EV 浸出桥接）；权威键对照 + 产线级测试钩子 | 全数值【待测】；29013 0.2Hz 分频后须重核 N1 种子供给链闸门 |
+| 3 | 中期冶金 | mid-metallurgy.md §10 / -impl.md §13 | 1987aa4→39ec470 / run 46441032051 success | EV–IV 三主题（噬金属阵列/生物钯铂替代/微藻固碳）端到端全景 + 逐段 I/O·MTE ID·tier 接入表 + 三主题闭环关系 + 29023/29025 产线接线 + 配置键/注册预留 + 六项签字切割表 + 待测清单 | 全数值【待测】；bioleachate 接口键待权威声明（见 6.3） |
+| 4 | 终局星门 | endgame-gate.md §11 / -impl.md §13 | ad59b8a（两度 cancelled、文档在库、经后续 success 覆盖） | LuV–UXV「灌流→矿化→生态奇点」端到端全景；§7 催化寿命理论接线（权威键→缺陷 d→L=lifeBase/(1+lifeDefectK·d)→NBT→扣减→账本）与四护栏对照；§12.4 第7条落地核实（世界级 cap + S[j] 分账） | 全数值【待测】；§13.2 诚实标「下游逐次扣减回路【待确认】」；29047/29048 维持愿景骨架 |
+| 5 | 机制策划 | mechanics.md §13 | cdae7017（被撞 cancelled、经 46438912366 success 覆盖） | §13.1 代码态复核（CONTAMINATION_HALT 已走 BioTechConfig.contamLimit）；§13.2 四大机制（Gleba 活性闭环/戴森球增产剂/缺氧温控/幸福工厂防堵）× 三段产线耦合全景；§13.3 产线决策点与反换皮映射；§13.4 权威键七条产线口径 | 全数值【待测】 |
+| 6 | 数值平衡 | balance.md §11 / -impl.md §14 | a7f845e / run 46441863997 success | ULV→UXV 五段（早期/中期/终局/跨机制五机/全局基线）逐段数值曲线+权威键+待测项回填表；待主人回填字段清单（P0/P1/P2）；字段级回填契约（config 键表/无键派生量表/reserved 清单）；按 main fdee93ff 补键落位快照 | 全数值【待测】；standbyEu 已落键未见消费点（审计提示待核）；IV 档缩放系数「无权威键名、交数值岗补、不自行命名」（编码阶段按 balance.<域>.<字段> 定名） |
+| 7 | 兼容任务书 | compat-questbook.md §12 | 2abdb8a / run 46438912366 success | 四段产线（ULV–HV 早期/EV–IV 中期/LuV–UXV 终局/四大机制）NEI 分类+内部物隐藏、OreDict 受保护条目、任务书抢触发/软锁挂接映射；dev-only 断言实例（ASSERT-NAME/ID/RECIPE/OD/QUEST/NEI，取自已落码权威键、代码基线 3ebf918） | 全数值【待测】；TC 实机回填；NEI 隐藏清单待各岗上报；bioleachate 落码前不预写（见 6.3） |
+| 8 | 源码编译 | prodline-code-mapping.md | 00915e5 / run 46439533454 success（重跑 2m20s） | 16 机器类/31 MTE ID 盘点（仅 24 出 ItemStack）；ULV→UXV 四段产线→代码四态映射（全复用既有类）；配置键与注册框架预留；签字边界冻结声明 | 全数值【待测】；机器到位后按各岗 v3 定稿做一次 diff；两处订正仅在本地未入 main（见 6.2 末条） |
+| 9 | 审查 | reviews/bio-agri-mod-review-v1.md §37 | 53ba1b2 / run 46442951203 success | item9 对 6 份产线文档（compat/early/endgame/mechanics/test/mid）理论层核对 6/6 全部通过、无新增阻塞项（硬规则 A/B、四护栏、签字边界、数值待测逐项）；两条 superseding 更正注 + bioleachate 软观察 + static-final 假阳性说明 + prodline-code-mapping 过时读法注记 | 待主人实机回填后复核；dev-only 断言/理论接线 ≠ 实机 |
+| 10 | 测试 | headless-test-case-coverage.md §6 | fdee93f（cancelled、PUT 确认 §6+§1 在库） | 产线级三维度（拓扑完整/端到端物料流/全链守恒+签字守卫）；横切断言模板 7 组（PL-X-*）；四段端到端用例；跨产线接口 4 条（含 bioleachate 键锁定）；§3 六条负向守卫 PL-SIGN；流水线 DAG+启用条件+失败定位；dev jar 事故教训纳入（无头启真实 main jar 取运行时快照、静默 catch(LinkageError) 改可断言失败） | 全数值【待测】；流水线启用需机器到位+辅助 mod+权威键定稿；NEI/手感/基线仍人工 |
+
+### 6.2 两处 superseding 订正（旧快照读法已过时，勿在编码阶段误用）
+
+1. **lifeBase/lifeDefectK 非配置孤儿**：本节 v2 第 4 节原记「配置孤儿、零消费点」，系修复前快照。经终局 §13 / 数值 §11 / 审查 §37 独立核实当前 main：`BiomineralMatrix.java:200-201` 真读 `lifeBase`/`lifeDefectK`，L209 写 `bioCatalystLife` NBT；`BioTechSaveData` 世界级 cap + S[j] 账本在。**以已闭合为准，v2 该行读法作废**；审查保留 §32 原文不删、另补 superseding 更正注。
+2. **CONTAMINATION_HALT 非硬编码 90**：v2 第 4 节原记「=90 硬编码」，系旧快照。当前 main `ActiveFermentationTower.java:26` = `BioTechConfig.contamLimit`，L133-134/L166 消费。审查 §37 进一步推翻编译岗「static final 类加载早于 Config.init 须改实例读」的前提：`contamLimit` 为 `public static int`（非 final、不内联），该类唯一实例化点在 `BioTechItems.init`（在 Config.init 之后），捕获的是已读盘值，当前取值正确、不需改码；仅记软观察（缓存对类初始化顺序敏感）、属稳健性提示非缺陷，编码阶段若改动须主人批准。
+3. 编译岗 `prodline-code-mapping.md` 初稿 §3.3/§3.4/§4.1 按旧快照所写的上述两处读法已过时，以本订正及终局 §13/机制 §13.1/审查 §37 为准；其订正正文仅在本地工作副本、未入 main，收口后如放行纯文档单推再落库。
+
+### 6.3 待编码阶段处理的软观察（非阻塞，本轮冻结期零改动）
+
+- **bioleachate 接口键**：early §18.1 / test §6.2·6.6 / mid §10 把 `gtnhbiotech.fluid.bioleachate` 当早期↔中期锁定接口键，但 `BioTechFluids` 现仅 6 流体、无该常量，compat §12.1 未列。编码阶段须先把它声明为权威流体键（补 BioTechFluids + 编译落码），再把 compat §12.1 早期行流体映射 / ASSERT-NAME-02（含 .fluid. 段）/ ASSERT-OD-01 期望值补齐；落码前不预写不存在的权威键。mid.md §10 第 69 行旧订正段仍写「接口已真正锁定」并引 2d99fab，与当前口径相左，编码阶段统一改为「待权威声明」（并入 §37 观察）。
+- **早期批权威键前向契约**：rhoGain/soakBeta/softCap/catalystValueRatio 等在 balance-impl §4/§5 有定义标【待测】，但尚未写入 `BioTechConfig.java`（现仅 21 键），属前向契约，编译岗后续落码补齐。
+- **tier 实例只登记未注册**：31 个机器 MTE ID 中仅 24 个出 ItemStack，7 个 tier 实例（29000/29001/29003/29005/29008/29009/29011）只登记未注册——早期岗「差集为空」指构造器已落，与玩家可获得是两维度；复用类 + 一行注册即可，待审查确认是否有意子集。
+- **资源层欠账只登记不修**：零 png、7 个纯 Item 无 setTextureName、机器 lang 键与 GT5U `gt.blockmachines.*` 不符——与主人当前实机现象同面，按冻结纪律等批准。
+- **standbyEu**：数值 §11 记「已落键未见消费点」，审计提示待核。
+
+### 6.4 CI 放行留痕（本轮）
+
+- 本轮多次并发 push 触发 cancel-in-progress 互撞，早期/终局/机制/测试/兼容/中期等文档 run 多度 cancelled；均为纯 markdown CI、文档已入库、内容未丢，经后续 success run 覆盖验证。
+- 调研岗统一串行纪律：报备 → 前一 run success → 放下一个。收尾三次 push：①数值 a7f845e/46441863997 success → ②审查 53ba1b2/46442951203 success → ③本 v3（兼作统一补绿 success run）。
+- 全程：本机未编译、未改分支、未发 PR、未装依赖、签字项未碰；所有数值留空待主人实机回填，构建 success ≠ 实机可跑。
