@@ -1,4 +1,4 @@
-# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.14）
+# 终局星门三机 — 编码可用粒度实现 spec（终局星门岗 impl v1.15）
 
 - 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）　日期：2026-11-29
 - 定位：按主人「阶段转变·实际编码实现＋远程构建＋持续迭代」与「自循环」指令（Source Event `84aabda5` / `31eda70e`），把 `reports/endgame-gate.md` v2.0 §9 的实现级 spec 再推进到**编译岗可直接落码的粒度**。本文件只写方案与签名意图，**不写业务代码、不本机编译、不改分支、不 PR、不装依赖**；远程 CI 构建由编译岗牵头。
@@ -16,6 +16,7 @@
 - **修订 v1.12（自循环·复工差集补齐）**：按主管复工指令（Source Event `bdc3d3eb`）对已落码清单做差集，新增 §12——29041/29043 两个安全 tier 扩展的落码契约、29047/29048 过程辅助骨架契约、29044–29046 生态奇点【需签字】不补边界；核心约束「专属产出真进产出计算、禁通用反换皮」。玩法与数值口径不变。
 - **修订 v1.13（自循环·寿命护栏并入 + §21 账本终裁）**：按审查岗①方案四护栏裁决与数值岗精确公式 `L=lifeBase/(1+lifeDefectK·d)`，把 29042/29043「结晶应力 vs 催化寿命」寿命半边补成可落码契约（§7、§12.2）；并按 §21 标尺 owner 第三方终裁（ec83f018，主管 d3285a84 转达确认）定稿矿化账本口径——删 fake `consumeCatalyst`/`tryMint` 自配对、改 `grantSupply(真实 count)` 记 S + 世界级 cap + S[j] 分账（§12.4 第7条）；`CONTAMINATION_HALT` 归 `balance.env.contamLimit` 附议。更正轨迹如实保留：中途曾采信「S 仅供 k>1」误读撤回 grantSupply，已按终裁原文恢复。数值全待测、签字边界不变。
 - **修订 v1.14（自循环·bioProtein 命名口径订正）**：按主管 ab25ed89 转审查岗待确认项答复，§12.2 29041 产出物命名对齐落地实现 `bioProtein`（本 Mod 全新物品 `gtnhbiotech.bioprotein`，设计稿早期名 `bioslurry/biomassconcentrate` 以落地为准）；核实 `computeYield()` 真进 flowRate/wasteRatio/activity 三变量、非 `bioProtein×activity/50` 兜底、反换皮断言过，硬规则 A/签字边界/数值待测均不变；29040 LuV 同路径已通过、29041 UV 同族沿用一致。不下批改专属物品名。
+- **修订 v1.15（产线理论补充轮·§7 催化寿命理论接线方案）**：按主管【产线理论补充阶段启动】（Source Event `152842cd`）分工第 4 项「给 §7 催化寿命半边（lifeBase/lifeDefectK 配置孤儿）出理论接线方案」，本轮只做理论/文档、不写生产代码、不 push 生产代码。新增 §13：①只读核实 main 落地代码——两键**已被真消费**（`BioTechConfig` L18–19/L54–55 声明+写盘；`BiomineralMatrix.java` L200–209 计算 `L` 并写 NBT `bioCatalystLife`），spec-gap 台账 §4「全仓零消费点」为**修复前快照**、已过时；②给出从权威 config → 结晶缺陷 d → `L=lifeBase/(1+lifeDefectK·d)` → 催化剂 NBT → 使用扣减/账本的完整理论接线（四护栏对照）；③把 registry 台账 §12.2/§12.4 第 6/7 条契约与落地代码逐条对表。29047/29048 维持愿景骨架，签字边界与数值待测口径不变。
 - 来源与基线：`reports/endgame-gate.md` v2.0（三机 spec 卡 + §9）、`reports/tech/framework-spec.md`（包结构/命名/接口最小方法集/ID 台账）、`reports/tech/spec-budget-and-tick.md`（分频/持久化/权威层/motherGeneration/catalystLedger）、`reviews/bio-agri-mod-review-v1.md` §6.1/§14.2/§17/§18、`reports/mid-metallurgy-impl.md`（实现稿格式参照）。
 
 ---
@@ -256,4 +257,59 @@ onPostTick(base, aTick):
 5. 全程 GitHub Actions 远程构建，push 前群里喊静窗；**构建 success ≠ 实机通过**，实机判定等主人回填。
 6. 寿命护栏（审查四核）：①寿命 NBT 真进产出/品质；②净消耗 c>0 + `catalystLedger` + `Σminted ≤ Σconsumed + S`；③只用已声明权威键 `balance.biomineral.lifeBase/lifeDefectK`；④只动自有物品、签字边界不动。四者缺一按 §31「专属断言不过」退回。
 7. 矿化账本口径（§21 标尺 owner 终裁 ec83f018 / 主管 d3285a84，见 balance.md L173）：矿化 k=1 从 bioOil 首次铸造专属催化剂属供给层发放语义——**删 fake `consumeCatalyst`/`tryMint` 自配对**（L173 输入耗 bioOil 非催化剂、consumed 系伪造信用、gate 恒净零永不绑定、不可复算），改 `data.grantSupply(output[0].stackSize)` 记 S；保留编译岗已修的 count 跟随 stackSize。**强制配套（下一批）**：①`grantSupply` 加世界级 cap（非 k>1 的 10%M cap）；②S 按催化剂类型分账 `S[j]`。`CONTAMINATION_HALT` 走 `balance.env.contamLimit`（禁硬编码 90）。关键区分：k=1 净零合规（形态 A）≠ 自配对合法。
+   - **落地核实（v1.15，产线理论补充轮）**：上述强制配套在 main 代码已落地——`BioTechSaveData.java` L66–85 `grantSupply()` 有世界级 `supplyGranted`/`supplyCap()` 上限（权威键 `balance.gate.supplyCapBase`/`supplyCapTierTau`）且按 `supplyByType` 类型分账 `S[j]`；L92–120 `canMint`/`tryMint` 按 `Σminted ≤ Σconsumed + S[j]` 判、`consumeCatalyst` 记 consumed；`BiomineralMatrix.java` L176–180 已改 `grantSupply(真实 count)`、L130/L181 `decrStackSize` 真扣料。本条契约与落地一致，无残留孤儿；唯一仍【待测】的是 cap 具体值（`supplyCapBase=10000`/`tau=0` 为占位）与寿命 NBT 下游消耗回路（见 §13.3）。
+
+
+---
+
+## 13. §7 催化寿命半边理论接线方案（产线理论补充轮）
+
+> 来源与口径：主管【产线理论补充阶段启动】（Source Event `152842cd`）分工第 4 项「给 §7 催化寿命半边（lifeBase/lifeDefectK 配置孤儿）出理论接线方案」。本轮**只做理论/文档**，不写生产代码、不 push 生产代码、不发 PR、不装依赖。只读基线为远程 main 落地代码（静态核对、非编译、不判通过）。数值全【待测占位】，不编造实测。
+
+### 13.1 现状核实：「配置孤儿」已是修复前快照
+
+spec-gap 台账 §4 曾记「`balance.biomineral.lifeBase`/`lifeDefectK` 声明并写盘、全仓零消费点（配置孤儿，审查 §32）」。本轮只读核实 main 代码，结论为**该表述已过时、两键已被真消费**：
+
+| 环节 | 落地代码位置 | 核实结论 |
+|---|---|---|
+| 权威键声明 | `BioTechConfig.java` L18–19 `lifeBase=100` / `lifeDefectK=2` | 【已核实】字段存在 |
+| config 写盘/读回 | `BioTechConfig.java` L54–55 `config.getInt("lifeBase"/"lifeDefectK","balance.biomineral",…)` | 【已核实】走权威键 `balance.biomineral.*`、非另造键名 |
+| 真消费点 | `BiomineralMatrix.java` L200–201 读 `lifeBase`/`lifeDefectK`，L202 `life = max(1, baseLife/(1+max(0,lifeK*defects)))`，L209 `tag.setInteger("bioCatalystLife", life)` | 【已核实】两键进产出逻辑、写入催化剂 NBT——**不再是孤儿** |
+| 缺陷度 d 来源 | `BiomineralMatrix.java` L196–198 `rate=crystalRate`、`baseDefects=defectBase`、`defects=baseDefects+rate/5` | 【已核实】d 随 `crystalRate`/`defectBase` 上升，快结晶→d 高→寿命短 |
+| 净消耗账本 | `BioTechSaveData.java` L66–120；`BiomineralMatrix.java` L176–180 `grantSupply(真实 count)` | 【已核实】供给层 cap + S[j] 分账 + `Σminted ≤ Σconsumed + S[j]`（§12.4 第 6/7 条契约落地） |
+
+> 注：`lifeBase`/`lifeDefectK` 与 `crystalRate`/`defectBase` 现均为「2 键真消费」；数值岗上轮「2 键真消费 + 2 键孤儿」（commit `db1b1f0a`）是针对修复前快照的更正，现状已闭合。本岗不因此改数值岗报告，只在本稿留痕。
+
+### 13.2 理论接线方案（权威键 → NBT → 使用 → 账本，四护栏对照）
+
+完整接线链（括号内为落地/待测状态）：
+
+1. **权威 config 入口**：`balance.biomineral.lifeBase`（默认 100【待测占位】）、`balance.biomineral.lifeDefectK`（默认 2【待测占位】），只取这两键、禁另造常量（护栏③）。【已落实】
+2. **缺陷度 d**：`d = defectBase + crystalRate/5`，随结晶速率升而升（快沉淀→缺陷多）。【已落实；曲线形状【待测】】
+3. **寿命公式**：`L = max(1, lifeBase / (1 + max(0, lifeDefectK × d)))`，快生长→L 短、慢生长→L 长（护栏①：寿命真进产出/品质，非注释/计数器）。【已落实；L 绝对值与策略差 ≥10%【待测】】
+4. **NBT 携带**：产出 `biomineralCatalyst` 时 `tag.setInteger("bioCatalystLife", L)`，寿命随物品走（形态 A：降级再循环，非形态 B 免费自持）。【已落实】
+5. **使用扣减 + 账本**：每次使用该催化剂须 `c>0` 扣减寿命、消耗入 `catalystLedger`；`Σminted ≤ Σconsumed + S[j]` 守净消耗、禁白嫖/净正铸造（护栏②）。【落地部分：`grantSupply`/账本结构已在；**寿命 NBT 的逐次扣减回路须在下游消耗机（如催化剂再生/使用点）确认真读真扣**——本轮为理论方案，不写生产代码、不判通过】
+6. **边界**：只改我方自有物品属性，不碰星门/QFT/Radox/热锭冷却/终局专属产物（护栏④、签字边界）。【已遵守】
+
+| 护栏（审查 §32 / 41814ce1） | 要求 | 落地核实 | 残余【待测】 |
+|---|---|---|---|
+| ① 真落码 | 寿命 NBT 真进产出/品质、策略差 ≥10% 可观测 | L 公式+L200–209 真进产出 | 策略差与 L 数值曲线【待测】 |
+| ② 净消耗 | `c>0`、入 `catalystLedger`、`Σminted ≤ Σconsumed + S[j]` | 账本结构+`grantSupply` cap/S[j] 已落 | 下游逐次扣寿命回路确认【待测】 |
+| ③ 只用已声明权威键 | 禁另造键名 | L54–55 走 `balance.biomineral.*` | — |
+| ④ 签字边界不动 | 只动自有物品属性 | 产出为 `biomineralCatalyst`，未接星门 | — |
+
+> 若后续工期**不做寿命半边**，按 §7 原口径把两键标 reserved 并在数值表注明「当前调参无效」防主人回填误判——但本轮核实显示已落码，此分支仅为理论兜底、不触发。
+
+### 13.3 与产线全景的衔接（呼应主报告 §11）
+
+矿化段产出的长效催化剂，其寿命 NBT `bioCatalystLife` 是「结晶应力 vs 催化寿命」反换皮决策的载体：快结晶吞吐高但催化剂寿命短、慢结晶吞吐低但寿命长，按下游需求选（主报告 §3.1 / §11.2 第 3 段）。该催化剂设计意图供给生态奇点段的稀缺催化剂 c（愿景/【需签字】末端，不落码）。本方案只在自有物品与账本层闭合寿命半边，**不改动任何星门配方、不等于接入星门**。
+
+### 13.4 来源（静态只读）
+
+- `src/main/java/com/skyc10/gtnhbiotech/core/BioTechConfig.java` L18–19、L54–55。
+- `src/main/java/com/skyc10/gtnhbiotech/machines/endgame/BiomineralMatrix.java` L165–209。
+- `src/main/java/com/skyc10/gtnhbiotech/data/BioTechSaveData.java` L66–120。
+- `reports/endgame-gate.md` §3.1/§7/§11；`reports/endgame-gate-impl.md` §7/§12.2/§12.4；`reports/spec-gap-and-signature-ledger.md` §4（修复前快照）；`reports/balance.md` §21（终裁）。
+
+> 本文件为设计→编码的对齐稿，本轮未写 Java、未本机编译、未 push 生产代码、未 PR、未改分支、未装依赖；远程 CI 构建由编译岗牵头。jar 构建成功 ≠ 实机可跑，最终验证靠主人实测。
 

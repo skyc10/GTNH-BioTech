@@ -1,4 +1,4 @@
-# GTNH 2.9.0 生物/农业科技线 — 终局星门（LuV–UXV）深度设计（终局星门岗 v2.4）
+# GTNH 2.9.0 生物/农业科技线 — 终局星门（LuV–UXV）深度设计（终局星门岗 v2.5）
 
 - 作者：GTNH 终局星门（bot-8a0a79e1dd444b068795685a12d86157）
 - 交付位置：`reports/endgame-gate.md`（本仓库 `skyc10/GTNH-BioTech`）
@@ -11,6 +11,7 @@
 - **修订 v2.2（自循环·代码对齐）**：按已落地代码静态核对，订正 `IBioMachine` 方法名为实际签名 `getMachineTier()`（原误写 `getTier()`）；实现稿同步加「已落地接口/台账对照」节。数值与签字口径不变。
 - **修订 v2.3（自循环·构建窗口后）**：并入调研岗 BioVat 液位解析解作 §2.2 灌流设计旁证；§21 账本闸门终裁的 tryConsume/账本表述并入实现稿 §8。签字项与数值待测口径不变。
 - **修订 v2.4（自循环·复工差集补齐）**：按主管复工指令（Source Event `bdc3d3eb`）对 29040–29048 段做「已落码 vs spec」差集，新增 §10——29041/29043 安全 tier 扩展补齐、29047/29048 过程辅助骨架、29044–29046 生态奇点【需签字】不补；核心约束「专属产出真进产出计算、禁通用反换皮」，逐台契约见 `endgame-gate-impl.md` §12。签字项与数值待测口径不变。
+- **修订 v2.5（产线理论补充轮）**：按主管【产线理论补充阶段启动】（Source Event `152842cd`）本轮硬纪律「只做理论/文档、不写生产代码、不 push 生产代码、不发 PR、不装依赖」，新增 §11——LuV–UXV「灌流→矿化→生态奇点」端到端产线全景（逐段 MTE ID / tier / 接口 / 输入输出 / 状态键 / 权威键，数值全【待测占位】）；并把 §7 催化寿命半边从「配置孤儿」的旧台账口径更新为**已接线**结论（main 代码 `BiomineralMatrix.java` L200–209 已真消费 `lifeBase`/`lifeDefectK`），理论接线方案见 `endgame-gate-impl.md` §13。29047/29048 维持愿景骨架，29044–29046 接星门及其余签字边界一律不碰。签字项与数值待测口径不变。
 - 标记含义：**【已核实】**=本次查到一手源码/配置；**【方案】**=设计建议，数值均为提案；**【待测】**=须数值平衡岗出曲线或测试岗实机打，不得当实测值填表；**【需签字】**=触及星门投入，属重大决定，只做方案不推进。
 
 ---
@@ -163,7 +164,7 @@ R2 公式（审查 §2）：`N < 0.1·M / ((k−1)·x − c)`
 |---|---|---|
 | 灌流反应器 EU/t、耗时、产出速率 | 【待测】 | 数值平衡岗逐机器挂 spec 卡出曲线 |
 | 灌流双环参数（营养/流速/排废）与同机策略差 ≥10% | 【待测】 | 数值平衡岗 + 测试岗（TC-COMP 类） |
-| 生物矿化结晶应力-寿命曲线 | 【待测】 | 数值平衡岗 |
+| 生物矿化结晶应力-寿命曲线 | 公式 `L=lifeBase/(1+lifeDefectK·d)` 已定；两权威键 `balance.biomineral.lifeBase/lifeDefectK` 经只读核实**已被 main 代码真消费**（`BiomineralMatrix.java` L200–209，非孤儿）；d 与吞吐/寿命具体曲线、【待测】 | 数值平衡岗；理论接线方案见 impl §13 |
 | 生态奇点 k/x/c 与 N_max | 【待测】；R2 公式与闸门结构已定 | 数值平衡岗 + 测试岗 TC-GATE-M-CALC |
 | 完整 M（递归 9×9 与全部子配方） | 【待测】；下界 6656 已核实 | 测试岗脚本 TC-GATE-M-CALC |
 | 三台机器 G/GI | 【待测】；本岗只保证决策点结构满足 §8.3 | 测试岗实机 |
@@ -273,4 +274,49 @@ R2 公式（审查 §2）：`N < 0.1·M / ((k−1)·x − c)`
 - **签字项一律不碰**：星门前处理、QFT 催化剂、Radox/Naquadah 线、热锭冷却、终局专属产物、稀土吸附 29024、「保底变主路线」改版。
 
 > 逐台落码契约（注册名/接口/配方 key/权威 config 键/产出公式/护栏）见 `reports/endgame-gate-impl.md` §12。全程 GitHub Actions 远程构建、push 前群里喊静窗；**构建 success ≠ 实机通过**，实机判定等主人回填。
+
+
+---
+
+## 11. LuV–UXV 产线理论全景（灌流 → 矿化 → 生态奇点）
+
+> 来源与口径：主管【产线理论补充阶段启动】（Source Event `152842cd`）分工第 4 项。本轮**只做理论/文档**：不写生产代码、不 push 生产代码、不发 PR、不装依赖；全部数值【待测占位】，不编造实测。核实基线为远程 `skyc10/GTNH-BioTech` main 分支落地代码（静态只读，非编译、不判通过）。**构建 success ≠ 实机可跑**，最终以主人按手册回填为准。
+
+### 11.1 产线拓扑（逐段）
+
+| 段 | tier（标准 `V(v)=8·4^v`） | 机器 / MTE ID | 注册名（构造器现状 / 权威格式） | 实现接口 | 核心 I/O（落地/方案） | 权威配置键 | 状态 |
+|---|---|---|---|---|---|---|---|
+| 灌流 A | LuV（v=6） | `PerfusionBioreactor` / 29040 | 现状 `gtnhbiotech.machine.perfusionreactor.6`；权威 `gtnhbiotech.machine.perfusionreactor.luv`【方案】 | `IBioMachine`, `IEnvState` | 入：营养液 + 菌株载体（`decrStackSize` 真扣）；出：`bioProtein` = `flowRate×(100−wasteRatio)×max(1,activity)/10000`【已核实 `PerfusionBioreactor.java` L79–82 / L187–190】 | `balance.perfusion.flowRate/wasteRatio`（构造器默认 10/10【待测占位】）；`balance.env.*` | 已落码（k=1，无 `IBudgetSink`） |
+| 灌流 B | UV（v=7） | 同上类 / 29041 | 现状 `…perfusionreactor.7`；权威 `….uv` | 同上 | 同上式；UV 档 EU/t、耗时、吞吐【待测】 | 同上 | 已落码（tier 变体） |
+| 矿化 A | UHV（v=8） | `BiomineralMatrix` / 29042 | 现状 `gtnhbiotech.machine.biomineral.8`；权威 `gtnhbiotech.machine.biomineralmatrix.uhv`【方案】 | `IBioMachine`, `IEnvState` | 入：矿浆/离子液 + 极端菌株（`decrStackSize` 真扣 slot0）；出：`biomineralCatalyst` count=`crystalRate×activity/(100+defects×10)`，NBT `bioCatalystLife=L`【已核实 `BiomineralMatrix.java` L165–209】 | `balance.biomineral.crystalRate/defectBase/lifeBase/lifeDefectK`（默认 2/1/100/2【待测占位】） | 已落码（k=1，供给层 `grantSupply` 记 S[j]） |
+| 矿化 B | UEV（v=9） | 同上类 / 29043 | 现状 `…biomineral.9`；权威 `….uev` | 同上 | 同上式；UEV 档调参【待测】 | 同上 | 已落码（tier 变体） |
+| 生态奇点 | UIV–UXV（v=10…13） | `EcologicalSingularity` / 29044–29046 | 仅 spec 占位（未落码） | `IBioMachine`, `IEnvState`, `IBudgetSink` | 入：母种（有限代）+ 低阶生物质 + 稀缺催化剂 c；出：生物基稀有材料载体（**非星门材料本身**）【方案】；接星门配方【需签字】 | `balance.gate.fraction`=0.10、`cap=0.1·M`（M=6656 单资源下界【已核实】/完整待测）、`c>0`、`used<N_max` | **愿景骨架，未落码，签字项不碰** |
+| 过程辅助 | UIV / UHV | `NanoAssemblyMatrix`/29047、`BioCryoSink`/29048 | 仅 spec 占位 | `IBioMachine`(+`IEnvState`) | 基底活性 / 热惯性-失控态真进产出【方案】 | `balance.logistics.*` / `balance.thermal.*`【待测】 | 愿景骨架，维持 §10/impl §12.3，不进首版 |
+
+> 注册名现状为构造器 `"gtnhbiotech.machine.<name>." + tier 数字`（四段式数字后缀），framework-spec §3.2 权威格式为 `gtnhbiotech.machine.<name>.<tier 符号>`（三段式）。此为实现偏差、编译岗待统一（报告 §10.6 v1.10 / 审查 §28 终裁 `1ab48ee3`）；本表如实并列，spec 侧不改。`getMachineId()` 落地返回两段式（无 tier 后缀），同为待统一偏差。**本岗不因实现偏差跟改 spec、不碰生产代码。**
+
+### 11.2 端到端物料/状态流与衔接语义
+
+1. **灌流段（LuV/UV）**：玩家设「进液营养 / 灌流速率 / 排废比」三参数，双环 `decay()` 真改活性/效价；`checkRecipe → produceOutput → computeYield()` 产出 `bioProtein`（本 Mod 全新物品，硬规则 A 过；`flowRate×(100−wasteRatio)×activity` 三变量真进产出，非通用反换皮）。菌群崩溃 → `CONTAMINATION_HALT` 可断言拒绝 + purge 双刃恢复（§5.3/§5.4）。【已核实】
+2. **灌流→矿化衔接**：`bioProtein` 设计意图为下游矿化的生物基菌株载体/营养中间体。【方案】具体是否直接作 29042 输入槽物料须以编译岗 I/O 映射为准（当前 29042 代码输入槽为矿浆/菌株 slot0，真扣），不预设硬连接、不编造配方；此为理论全景的**语义衔接**，非新增配方。
+3. **矿化段（UHV/UEV）**：`checkRecipe → produceOutput` 产出带寿命 NBT 的长效催化剂 `biomineralCatalyst`，`grantSupply(真实 count)` 记入供给层 S[j]（世界级 cap `supplyCap()` + 按催化剂类型分账 `supplyByType`，`BioTechSaveData.java` L66–85【已核实】）；净零合规（minted==consumed、S 自洽）≠ 自配对合法（§21 终裁）。催化剂寿命 `L=lifeBase/(1+lifeDefectK·d)` 写 NBT，四护栏见 impl §13。【已核实 + 方案】
+4. **矿化→奇点衔接**：长效催化剂设计意图为奇点 k>1 增殖的稀缺催化剂 c 来源之一；奇点全服预算闸门 `IBudgetSink.tryConsume` 原子记账（WorldSavedData 记 `used`/`motherGeneration`/`catalystLedger`/`supplyByType`）。【方案】本段为愿景，不落码。
+5. **奇点末端**：产出生物基稀有材料载体，接星门配方【需签字】；本岗不写任何星门/QFT/Radox/后段配方。29047/29048 过程辅助维持愿景骨架（impl §12.3）。【需签字/方案】
+
+### 11.3 产线级约束（不因理论补充而放松）
+
+- **硬规则 A**：全段产出为本 Mod 全新物品，不产出电路/Radox/Naquadah/Naquadria/Neutronium/星门材料；灌流「保底严格劣于 `MTECropSynthesizer`」本岗不依赖种子、不适用（§1 第 5 项）。
+- **硬规则 B**：仅生态奇点 k>1，套 R2 闸门 `N < 0.1·M/((k−1)·x − c)`，N 全服/全周目累计、M 按单一具体资源取最严（MagMatter 下界 6656 + ≥48 nanite，完整待测）；灌流/矿化 k=1 净零不进账本闸门（§21）。
+- **反换皮**：每段 ≥1 个原版化工机器没有的生物专属决策（灌流速率权衡 / 结晶应力-寿命权衡 / 母种生命周期 + N 预算分配），须真进产出计算、同机策略差 ≥10%【待测】。
+- **签字边界**：29024 稀土吸附后段、29044–29046 接星门、QFT 催化剂 / Radox/Naquadah 线、热锭冷却、终局专属产物、「保底变主路线」改版——一律不碰（spec-gap 台账 §3）。
+- **数值纪律**：所有 EU/t、耗时、k/x/c、寿命 L、结晶速率、策略差、完整 M、G/GI 全【待测】，交数值岗曲线 + 测试岗实机回填；表中默认值均为代码【待测占位】，不得当实测值填表。
+
+### 11.4 来源（静态只读，非编译）
+
+- `src/main/java/com/skyc10/gtnhbiotech/machines/endgame/PerfusionBioreactor.java` L29–52（类/构造/注册名）、L79–82（三变量产出）、L187–198（`checkRecipe→produceOutput→computeYield` 接线）。
+- `src/main/java/com/skyc10/gtnhbiotech/machines/endgame/BiomineralMatrix.java` L29–52（类/构造/注册名）、L165–183（`checkRecipe`/`grantSupply`/真扣料）、L189–209（`produceOutput` 寿命公式 + NBT `bioCatalystLife`）。
+- `src/main/java/com/skyc10/gtnhbiotech/data/BioTechSaveData.java` L66–85（世界级 cap + S[j] 分账）、L92–120（`canMint`/`tryMint`/`consumeCatalyst` 非严格不等式 `Σminted ≤ Σconsumed + S[j]`）。
+- `src/main/java/com/skyc10/gtnhbiotech/core/BioTechConfig.java` L11–19、L54–55（权威键声明与默认值【待测占位】）。
+- `src/main/java/com/skyc10/gtnhbiotech/registry/BioTechMTEIDs.java` L38–42（29040–29043 已登记，29044+ 未分配）、`BioTechItems.java` L71–85（`gtnhbiotech.bioprotein` / `gtnhbiotech.item.biomineralcatalyst` 全新物品）。
+- `reports/balance.md` §21（终裁 `Σminted ≤ Σconsumed + S`）、`reports/endgame-gate-impl.md` §7/§12/§13（矿化寿命与差集契约、理论接线方案）、`reports/spec-gap-and-signature-ledger.md` §3（签字边界）。
 
