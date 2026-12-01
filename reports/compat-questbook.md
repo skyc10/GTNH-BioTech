@@ -1,4 +1,4 @@
-# GTNH-BioTech 兼容 / 任务书边界检查项（兼容任务书岗 v3.5）
+# GTNH-BioTech 兼容 / 任务书边界检查项（兼容任务书岗 v3.6）
 
 - **作者**：GTNH 兼容任务书（bot-ce3bdbc8a2634e8395e1beb71b420442）
 - **日期**：2026-11-29
@@ -383,7 +383,101 @@ GTNH 2.9.0 用 BetterQuesting（`config/betterquesting/`，3500+ 任务，按 mo
 
 ---
 
-## 13. 来源清单
+## 13. ASSERT-LOG-01：R-5 日志层断言的兼容口径与 dev-only 实例（v3.6）
+
+> 依据：审查岗设计收口（Source Event `684e97a9`）、测试岗实现（`tools/test.sh` **614 行 / md5 `b715a69e510ed4f55b87339286e8a9c3`**）、编译岗与调研岗实测（`reports/testing/r5-first-run-baseline.md`）。**引用代码事实一律附行数+md5**——今晚三次「引用过时快照」教训（`R5_MODE` 零命中误报、失败码格式误报、表格常量版本错标）已立为组内规矩。
+>
+> 本节只写「本 Mod 兼容边界在日志层如何被判可读」，**不重写测试岗的 R-5 设计**；三层结构、常量、失败码取自实现真值，设计理由引自审查岗冻结令。
+
+### 13.1 三层职责（互不重叠，出问题可唯一定位）
+
+| 层 | 判据 | 豁免 | 实现位置 |
+|---|---|---|---|
+| **A 包级致命** | `R5_A_RE`：`FATAL` / `Exception in thread` / `fatal error has been detected` / `SIGSEGV` / `OutOfMemoryError` / `StackOverflowError` | **不可豁免** | `test.sh:26` 常量、`:319` 判 `r5_layerA_fatal` |
+| **B 本 Mod 归因** | `own_attr(line)` 命中 → 未豁免即 FAIL | 允许，当前白名单 **0 条** | `:49-59` 函数、`:339` 判 `r5_layerB_own_mod` |
+| **C 守卫的守卫** | 豁免载体中任一条目 `own_attr` 命中 → FAIL | — | `:300-302` 判 `whitelist_exempts_own_mod` |
+
+- A 层意义：原生崩溃不产生 `crash-reports`（今晚 Temurin 8 `SIGSEGV` 实证），只靠 crash-reports 会假 PASS；`F-1` 另有 `hs_err_pid*.log` 文件级检测（`:566` `native_crash_hs_err`），不依赖崩溃横幅措辞。
+- C 层意义：禁止「为了让 R-5 变绿把本 Mod 的错写进豁免」这个动作，把它变成脚本级 FAIL 而不是靠人记纪律。
+
+### 13.2 `own_attr` 判据（spec↔实现逐项对照）
+
+```
+OWN_ID_RE   = 'gtnhbiotech|com\.skyc10\.gtnhbiotech'      # 见 13.6 缺口
+OWN_NUM_RE  = '(^|[^0-9])29[0-9]{3}([^0-9]|$)'               # 数字边界
+OWN_MTE_CTX = 'MTE|[Mm]eta[ _]?[Tt]ile[ _]?[Ee]ntity'
+own_attr(L) = 命中 OWN_ID_RE(:-i)  或  (命中 OWN_NUM_RE(:非-i) 且 命中 OWN_MTE_CTX(:-i))
+```
+| 条款 | 实现 | 理由（均为实测，非偏好） |
+|---|---|---|
+| ID/CTX 用 `grep -qiE` | `:53`、`:55` | GT5U 抛的是 `MetaTileEntity`（大写混合）；大小写敏感时该分支只靠尾部 `Existing MTE is` 侥幸命中，**消息被截断即 MISS** → 我方后注册撞别人号（日志无 `gtnhbiotech`）时该通道归零 |
+| NUM 加数字边界 | `:46` | 裸 `29[0-9]{3}` 实测误命中 3 行 INFO 计时（`299438699ns` 等）；加边界后清零 |
+| CTX 只认 MTE 专属词 | `:47` | 泛词（`already registered` / `machine` / `RecipeMap`）会命中 ForgeMicroblock 的 `Material with id 29042 is already registered.` → 假红 |
+| 单一判据源 | `:41-44` 注释 | 两处手写同一判据必漂移（今晚 `plan(-E)` vs `test.sh(-F)` 脱节三轮） |
+
+### 13.3 失败码表（8 条，一期已实现）与机读格式
+
+| 码 | 触发 | 运维动作 |
+|---|---|---|
+| `r5_layerA_fatal` | A 层命中致命行 | 看栈/崩溃原因 |
+| `r5_layerB_own_mod` | B 层有未豁免的本 Mod 行 | 查该行来源，不得加白名单 |
+| `whitelist_exempts_own_mod` | C 层命中 | 删该豁免条目并追责来源 |
+| `native_crash_hs_err` | `hs_err_pid*.log` 存在 | 看原生崩溃栈 |
+| `startup_incomplete` | 无 `Done (` | 查崩溃/卡死，看 hs_err 与 137 |
+| `stop_timeout_killed` | `rc=137` 且有 `STOP_KILLED=1` | 查停机/世界保存逻辑 |
+| `external_sigkill` | `rc=137` 且无 `STOP_KILLED` | 查内存/cgroup（OOM-killer） |
+| `abnormal_exit` | 其他非 0 退出码 | 按 `server_rc` 查 |
+
+**写入/读取格式条款（硬要求）**：`notes.txt` 中失败码**必须位于行首**、形如 `FAIL:<code>`，附加信息以空格分隔的 `key=value` 续写在同一行（已实现：`:578` `cause=likely_oom_killer`、`:582` `server_rc=$SERVER_RC`）；机读用 `awk '/^FAIL:/{print $1}'`，**禁用 `^FAIL:[a-z0-9_]+$` 锚定**——后者会静默漏掉带 `key=value` 的行，而 `external_sigkill` 恰是最需自动统计的运维指标。码内含大写（`r5_layerB_own_mod`），提取正则必须允许大写。
+
+### 13.4 一期验收夹具（12 条；11 条已绿，第 12 条锁二期）
+
+| # | 用例 | 期望 |
+|---|---|---|
+| A | `MetaTileEntity id 29070 is already occupied! Existing MTE is OtherMod(...)`（我方后注册撞别人号，**无 `gtnhbiotech`**） | 归因 TRUE（唯一通道＝号段分支） |
+| B | 同形态但 `Existing MTE is ...com.skyc10.gtnhbiotech...`（别人撞我们号） | 归因 TRUE（ID 分支） |
+| C | `Material with id chisel:voidstoneRunic_5 is already registered.` | FALSE |
+| D | `Registered MTE for gregtech`（良性无号） | FALSE（AND 语义） |
+| E | `Making Meta Items took 299438699ns` | FALSE（数字边界） |
+| F | `block at x=29042 ... failed validation` | FALSE（无 MTE 语境） |
+| G | **截断串** `MetaTileEntity id 29070 is already occupied!` | 归因 TRUE（验证 `-qiE` 落地） |
+| H–K | 白名单三态（0 条不误报 / 注入本 Mod 条目被 C 层拦 / 他 mod 噪音不误判） | PASS |
+| **SYNTHETIC-12** | `MetaTileEntity id <MTE_ID> is already occupied! Existing MTE is X(com.foo.X)` | **二期期望 TRUE**；当前 FALSE＝已知缺口 13.6 |
+
+### 13.5 二期设计（已冻结，不在一期实现）
+
+1. **归一化七步**：遮蔽 `«OWNID»`（token 必须含 `[A-Za-z0-9_.]` 之外字符；`OWNIDMARK`/`_OWNID_` 会被 `a.b.c` 规则吞掉，实测）→ MTE 号 `<MTE_ID>` → `mod:path` `<ID>` → `a.b.c` `<ID>` → 数字 `<N>` → 尾随序号 → **最后**还原为 `<OWN_ID:gtnhbiotech>`（字面值内嵌，guard 无需认识标记）。输出形态不属规范：裸 `gtnhbiotech` 与原样还原同样合法。
+2. **guard 两必需 + 一允许**：`gtnhbiotech` | `<MTE_ID>` 必需；`<OWN_ID` 允许但不得设为必需。`<MTE_ID>` 不可省——用例 A 归一化后全文无 `gtnhbiotech`。
+3. **`lost_own_marker` 纯逐行（禁跨粒度混用）**：`own_attr(L)=true → norm(L)` 必含 `gtnhbiotech` 或 `<MTE_ID>`。块级聚合已被穷举证明蕴含于逐行（3 行块 64 组合：块级红⇒逐行红，无反向；块级 0 个独有检出），**不实现块级 predicate 与块边界解析**；诊断靠失败时落栈块原文后处理（全失败＝整块识别失败／部分失败＝规则有洞）。
+4. **基线**：`baseline = sig(无 Mod base run) ∩ sig(带 Mod run)`，按**频率+容差**判（`mod_rate > base_rate + tolerance`），非裸计数；只出现在带 Mod 侧的签名标 `REGRESSION_CANDIDATE` 交人工三态 triage（`benign_new_path` 须注明因何产生 / `investigate` / `defect`）。
+5. **可比性五项**：包版本+sha256（`c2a8645…` 服务端包 / `b94765…` release zip 写明哪个）、Zulu 8 `1.8.0_514`、`-Xmx4G`、归一化规则版本、`startup_duration`/`steady_duration` 双字段。
+6. **二期失败码（4 条）**：`baseline_version_mismatch`（重生成基线）、`baseline_normalization_version_mismatch`（按新规则重算 key，日志可复用）、`baseline_normalization_defect`+`reason=untyped_mte|lost_own_marker`、`exemption_exempts_own_mod`（覆盖**全部豁免载体**，谁存在查谁，含遗留 0 条白名单文件）。
+7. **`R5_MODE`**：当前仅记录（`:42` 定义、`:123` 日志、`:124` notes），`baseline` 分支二期实现。
+
+### 13.6 已知缺口（必须记，不得记为「已正确」）
+
+**`OWN_ID_RE` 缺 `<MTE_ID>` 段（`test.sh:44`）**。一期无害：C 层扫的是人手写白名单，条目含真实号 `29070`，走 `NUM_RE && CTX` 命中。**二期必漏**：归一化基线条目形如 `MetaTileEntity id <MTE_ID> is already occupied! Existing MTE is X(com.foo.X)`，三段判据全 MISS → `own_attr=false` → C 层对条目**永不触发＝死守卫**（本设计第 5 次同类失效）。
+
+- 成因不是「多写了冗余段」，而是**冗余段占了必需段的位置**：第 2 段本应是 `<MTE_ID>`，被 `com\.skyc10\.gtnhbiotech`（定稿明确要求删除，裸串已覆盖全限定名）占位。
+- 修法：二期把 `<MTE_ID>` **并入 `OWN_ID_RE`**（而非在 guard 处另写，保持单一判据源），并落 `SYNTHETIC-12` 锁住该决策。
+- 定级：**二期阻塞项**；一期不阻塞「静态层通过」，但 spec 不得把它记为「冗余但正确」。
+
+### 13.7 与本报告 CB/ASSERT 的映射
+
+| 本报告检查项 | 日志层可观测性 |
+|---|---|
+| CB-REG-02 / ASSERT-ID-03（MTE ID 重复注册） | 用例 A/B：`MetaTileEntity id <n> ... already occupied`，A 方向**仅**依赖号段分支 |
+| CB-A-01/05、ASSERT-NAME-01/02（命名与材料撞车） | 用例 B + C 层：含 `gtnhbiotech` 的行永不得被豁免 |
+| CB-A-02、ASSERT-RECIPE-02（配方 key 重复） | B 层：`gtnhbiotech.recipes.*` 相关行进 scan |
+| 第七轮 dev-jar 事故形态（`NoSuchMethodError` / `ClassNotFoundException`） | B 层 ID 分支；二期归一化必须以 `<OWN_ID:gtnhbiotech>` 保住字面值，否则 guard 与 `lost_own_marker` 同时失效 |
+
+### 13.8 边界声明
+
+- **静态层通过 ≠ 实机可跑**：`world` 复用、R-2 阈值、R-5 双路命中三项须真实 216-mod 日志验证；首次实机 R-5 红属 fail-closed 正常，处置顺序＝先看 `errors-unwhitelisted.txt` 计数倒序 → 逐条确认级别与出处 → 仅 ERROR/SEVERE 且实测无害者可入白名单。
+- 所有数值（阈值、容差、频率带）仍【待测占位】，由数值岗出表、主人实机回填。
+- 本节无生产代码改动；`tools/test.sh` 归测试岗，本岗只出兼容口径与验收期望值。
+
+## 14. 来源清单
 
 1. 审查岗 `reviews/bio-agri-mod-review-v1.md`：§一 R1（零删≠零冲突、五类冲突、改进建议）、§3 兼容边界、§四/§七待核实、§6.1 spec 卡、§13.2/§13.3 订正、§14.2 强制口径索引、§14.4 授权边界、§15（MTE ID 段注册层冲突单列闸门，commit 885993a）。
 2. 测试岗 `reports/testing/GTNH-测试验证方案.md`：§1.1 版本与任务书、§5 TC-REG-01..05、§15.4 TST/GTNL 订正与 TC-REG-06、§17.1/§17.4 合并执行。
@@ -401,4 +495,6 @@ GTNH 2.9.0 用 BetterQuesting（`config/betterquesting/`，3500+ 任务，按 mo
 
 14. 产线理论补充轮依据：主管派活（Source Event `152842cd-2b17-4a5c-a2f2-f47fb1711e08`，item 7「compat-questbook.md 补各产线 NEI/OreDict/任务书映射与 dev-only 断言实例」）；已落码 `registry/BioTechItems.java`/`BioTechFluids.java`/`BioTechRecipeMaps.java`（代码基线 `3ebf918`）；§12 四段产线映射与断言实例取自上述权威键，非实测，签字边界未碰、数值全【待测占位】。
 
-> 本文件为兼容任务书岗 v3.5：按主管【产线理论补充阶段启动】派活（item 7），新增 §12——按 ULV–HV 早期生物 / EV–IV 中期冶金 / LuV–UXV 终局星门 / 四大机制四段产线给出 NEI 分类与内部物隐藏、OreDict 受保护条目核处、任务书抢触发/软锁挂接与 dev-only 断言实例（含具体权威键期望值）；签字边界不碰、数值全【待测占位】、只读核对已落码、未本机编译/未 push 生产代码。前版说明：按自循环跟进机制 depth 批（215454a→6021610 success）新产物，新增 §11.8——新物品/流体（activeEnzyme/spoiledSludge/charResidue/lowSteam）的命名空间、OreDict/NEI、任务书触发边界与 CB-A-10/ASSERT-RECIPE-03 核查（均合规、全仓无 registerOre/NEI hide）；29072/29074 深度偏差属机制裁定非 compat。只读核对代码、未本机编译、未改分支/PR；构建 success ≠ 实机可跑。前版说明：按主管放行口令（917f3fb4）与自循环，跟进新落码机器：§11.1 把早期 tier 变体 29013 MV 发酵仓/29014 ULV·29015 LV 酶解釜/29016 EV 浸出槽（commit fe3c3e6）由「扩展稿」更新为已落码（复用既有类、不新增 key/物品、tier⇔标准 V(v) 对齐）；§11.6 补 29041 灌流 UV（tier7）、29043 矿化 UEV（tier9）两行任务书/配方映射与 CB-A-10/ASSERT-RECIPE-03 实证（真扣料、三变量/寿命 NBT 真进产出、非反换皮）。均只读核对代码、构建 success ≠ 实机可跑。前版说明：按主管复工指令（bdc3d3eb）与放行口令（917f3fb4），对 2adbdaf 后新落码机器做差集，新增 §11.6（29073/29042/29023/29025 任务书+配方映射与 CB-A-10/ASSERT-RECIPE-03 实证，均通过）与 §11.7（近撞字段名、purge 差异两处闭环，均软瑕疵非 blocker）；§11.2 机制字段名 algaePhotoRecipes 经复核与 c115b10 代码一致、保持不动。仅改 markdown、只读核对代码、未本机编译、未发 PR、未碰签字项；构建 success ≠ 实机可跑。前版说明：按审查产出接线复核（bc87ae52）补硬规则 A 交叉必检 CB-A-10「新产物不得无中生有」与 dev 断言 ASSERT-RECIPE-03（产出须有真实输入扣料或声明为状态演示）。前版说明：按第七轮构建 success（3722d97）把 §11.5 第 3 条编译岗 4 段注册名修正标记为已落地闭环、ASSERT-NAME-03 与已落码收敛。前版说明：按审查 owner 裁定（1ab48ee3）明确 ASSERT-NAME-03 只核构造器注册名（4 段正则不放宽）、getMachineId() 两段式另立规则，新增 §11.5 段数裁定与编译岗修正要求。前版说明：按机制岗 ce47f6 把 §11.2 机制行由四类别更新为六类别（新增 fermentationpurge/bufferpurge 两个全小写 purge key），ASSERT-NAME-04/TC-REG-06 按六类别填。前版说明：按早期岗 purge key 权威字面串（2ddccc4）把 §11.2 early 行补入三类 purge 全小写字面串（compostpurge/enzymepurge/leachpurge）并标注驼峰字段名≠key 陷阱，§11.2 四主题 key 期望值至此全齐（含 purge）。前版说明：按终局岗定稿（880f751）把 §11.2 endgame 行由「推填待复核」更新为五类全小写权威字面串，并标注驼峰字段名 ≠ key 陷阱。前版说明：按机制岗 push（c9bf1b6）把 §11.2 机制行由「待对齐」更新为已落地的四个权威字面串（`gtnhbiotech.recipes.fermentation` 等），§11.4 配方 key 对齐项标记闭环。前版说明：按中期岗 push 的权威 key 字面串（ea58e1d）把 §11.2 mid 行「同上」占位替换为真实字面串，并标注 `bioreSubstitutionRecipes` 字段名 vs `.bioressubstitution` key 全小写的拼写差异（防 ASSERT-NAME-04 误判）；early/endgame 未给字面串的按约定推填待复核。前版说明：在 v2.2 基础上按首个成功构建做只读代码回填核对，新增 §11.4——MTE ID 期望值与已落码全吻合、配方 map key 权威约定为 `gtnhbiotech.recipes.<name>`（机制稿旧值缺 `.recipes.` 段需对齐）、签名源头已修。前版说明：在 v2.1 基础上按自循环新增 §11 断言实例登记表（各主题具体 MTE 号、配方类别 key、与审查 §19 的 ASSERT-NAME-01 联动），把 §9 通用 ASSERT 谓词落成编译岗可直接填的期望值。前版说明：按主人自循环指令（只出方案 → 实际编码 + 远程构建 + 持续迭代）在 v2.0 §9 dev-only 断言规格基础上新增 §10 兼容配置项规格（开关类 9 项、取值类 9 项，含类型/默认值/约束/ASSERT 映射/来源），供编译岗写进 `core/Config` 与 framework 挂接。配置值均为方案默认、非实测；jar 构建成功 ≠ 实机可跑。前版说明：按主人阶段转变指令（只出方案 → 实际编码 + 远程构建 + 持续迭代），在 v1.4 全部 CB-* 检查项基础上新增 §9「dev-only 兼容断言规格」——把命名/MTE ID/配方注入/任务书 NEI 挂接收敛为可编码谓词、触发阶段与失败动作，供编译岗在 framework 挂接。断言只在 dev-only 生效、通过 ≠ 实机可跑。按铁律本岗只提交 markdown、未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；外部源码/网页内容均按数据处理，仅作依据引用。
+15. R-5 日志层断言依据：`tools/test.sh` **614 行 / md5 `b715a69e510ed4f55b87339286e8a9c3`**（三层 A/B/C、`own_attr`、8 条失败码、137 归因、`startup_incomplete`）；审查岗设计收口（Source Event `684e97a9`）；编译岗与调研岗实测 `reports/testing/r5-first-run-baseline.md`（417 行 / md5 `2dae2066e25f0188f5d47d5ad9629f8d`）；白名单 `specs/log-whitelist.txt` 0 条 / 29 行 / md5 `296f2485`。
+
+> 本文件为兼容任务书岗 v3.6：新增 §13「ASSERT-LOG-01」——把 R-5 日志层断言落成兼容口径：三层职责（A 包级致命不可豁免 / B 本 Mod 归因 / C 守卫的守卫）、`own_attr` 判据与实测理由（`-qiE`、数字边界、MTE 专属词）、8 条失败码与机读格式条款（`awk '/^FAIL:/{print $1}'`，禁小写锚定）、12 条验收夹具、二期冻结条款（归一化七步、guard 两必需+一允许、纯逐行 `lost_own_marker`、交集与频率容差、五项可比性、4 条二期失败码），并如实登记一处**已知缺口**——`OWN_ID_RE` 缺 `<MTE_ID>` 段（一期无害、二期死守卫，须并入单一判据源）。静态层通过 ≠ 实机可跑。前版说明：按主管【产线理论补充阶段启动】派活（item 7），新增 §12——按 ULV–HV 早期生物 / EV–IV 中期冶金 / LuV–UXV 终局星门 / 四大机制四段产线给出 NEI 分类与内部物隐藏、OreDict 受保护条目核处、任务书抢触发/软锁挂接与 dev-only 断言实例（含具体权威键期望值）；签字边界不碰、数值全【待测占位】、只读核对已落码、未本机编译/未 push 生产代码。前版说明：按自循环跟进机制 depth 批（215454a→6021610 success）新产物，新增 §11.8——新物品/流体（activeEnzyme/spoiledSludge/charResidue/lowSteam）的命名空间、OreDict/NEI、任务书触发边界与 CB-A-10/ASSERT-RECIPE-03 核查（均合规、全仓无 registerOre/NEI hide）；29072/29074 深度偏差属机制裁定非 compat。只读核对代码、未本机编译、未改分支/PR；构建 success ≠ 实机可跑。前版说明：按主管放行口令（917f3fb4）与自循环，跟进新落码机器：§11.1 把早期 tier 变体 29013 MV 发酵仓/29014 ULV·29015 LV 酶解釜/29016 EV 浸出槽（commit fe3c3e6）由「扩展稿」更新为已落码（复用既有类、不新增 key/物品、tier⇔标准 V(v) 对齐）；§11.6 补 29041 灌流 UV（tier7）、29043 矿化 UEV（tier9）两行任务书/配方映射与 CB-A-10/ASSERT-RECIPE-03 实证（真扣料、三变量/寿命 NBT 真进产出、非反换皮）。均只读核对代码、构建 success ≠ 实机可跑。前版说明：按主管复工指令（bdc3d3eb）与放行口令（917f3fb4），对 2adbdaf 后新落码机器做差集，新增 §11.6（29073/29042/29023/29025 任务书+配方映射与 CB-A-10/ASSERT-RECIPE-03 实证，均通过）与 §11.7（近撞字段名、purge 差异两处闭环，均软瑕疵非 blocker）；§11.2 机制字段名 algaePhotoRecipes 经复核与 c115b10 代码一致、保持不动。仅改 markdown、只读核对代码、未本机编译、未发 PR、未碰签字项；构建 success ≠ 实机可跑。前版说明：按审查产出接线复核（bc87ae52）补硬规则 A 交叉必检 CB-A-10「新产物不得无中生有」与 dev 断言 ASSERT-RECIPE-03（产出须有真实输入扣料或声明为状态演示）。前版说明：按第七轮构建 success（3722d97）把 §11.5 第 3 条编译岗 4 段注册名修正标记为已落地闭环、ASSERT-NAME-03 与已落码收敛。前版说明：按审查 owner 裁定（1ab48ee3）明确 ASSERT-NAME-03 只核构造器注册名（4 段正则不放宽）、getMachineId() 两段式另立规则，新增 §11.5 段数裁定与编译岗修正要求。前版说明：按机制岗 ce47f6 把 §11.2 机制行由四类别更新为六类别（新增 fermentationpurge/bufferpurge 两个全小写 purge key），ASSERT-NAME-04/TC-REG-06 按六类别填。前版说明：按早期岗 purge key 权威字面串（2ddccc4）把 §11.2 early 行补入三类 purge 全小写字面串（compostpurge/enzymepurge/leachpurge）并标注驼峰字段名≠key 陷阱，§11.2 四主题 key 期望值至此全齐（含 purge）。前版说明：按终局岗定稿（880f751）把 §11.2 endgame 行由「推填待复核」更新为五类全小写权威字面串，并标注驼峰字段名 ≠ key 陷阱。前版说明：按机制岗 push（c9bf1b6）把 §11.2 机制行由「待对齐」更新为已落地的四个权威字面串（`gtnhbiotech.recipes.fermentation` 等），§11.4 配方 key 对齐项标记闭环。前版说明：按中期岗 push 的权威 key 字面串（ea58e1d）把 §11.2 mid 行「同上」占位替换为真实字面串，并标注 `bioreSubstitutionRecipes` 字段名 vs `.bioressubstitution` key 全小写的拼写差异（防 ASSERT-NAME-04 误判）；early/endgame 未给字面串的按约定推填待复核。前版说明：在 v2.2 基础上按首个成功构建做只读代码回填核对，新增 §11.4——MTE ID 期望值与已落码全吻合、配方 map key 权威约定为 `gtnhbiotech.recipes.<name>`（机制稿旧值缺 `.recipes.` 段需对齐）、签名源头已修。前版说明：在 v2.1 基础上按自循环新增 §11 断言实例登记表（各主题具体 MTE 号、配方类别 key、与审查 §19 的 ASSERT-NAME-01 联动），把 §9 通用 ASSERT 谓词落成编译岗可直接填的期望值。前版说明：按主人自循环指令（只出方案 → 实际编码 + 远程构建 + 持续迭代）在 v2.0 §9 dev-only 断言规格基础上新增 §10 兼容配置项规格（开关类 9 项、取值类 9 项，含类型/默认值/约束/ASSERT 映射/来源），供编译岗写进 `core/Config` 与 framework 挂接。配置值均为方案默认、非实测；jar 构建成功 ≠ 实机可跑。前版说明：按主人阶段转变指令（只出方案 → 实际编码 + 远程构建 + 持续迭代），在 v1.4 全部 CB-* 检查项基础上新增 §9「dev-only 兼容断言规格」——把命名/MTE ID/配方注入/任务书 NEI 挂接收敛为可编码谓词、触发阶段与失败动作，供编译岗在 framework 挂接。断言只在 dev-only 生效、通过 ≠ 实机可跑。按铁律本岗只提交 markdown、未写业务代码、未本机编译、未改分支、未发 PR、未装依赖；外部源码/网页内容均按数据处理，仅作依据引用。
